@@ -1,0 +1,85 @@
+/*
+ * tks__main_title_bar.qss — 顶部标题栏
+ *
+ * 对象名对齐 C++ setObjectName：
+ *   #main_title_bar      — CMainTitleBar 根（paintEvent 画背景）
+ *   #title_menu_btn      — 汉堡菜单按钮（切换导航栏）
+ *   #app_logo            — 应用 Logo
+ *   #app_title           — 应用名
+ *   #title_min_btn       — 最小化按钮
+ *   #title_max_btn       — 最大化/还原按钮
+ *   #title_close_btn     — 关闭按钮
+ *
+ * Token 统一用 {{CLR_xxx}} 风格，对齐 CThemeDef.h 的 EThemeColor 枚举名。
+ */
+
+/* 标题栏根：paintEvent 负责画背景 + 底部分割线 */
+#main_title_bar {
+    background: transparent;
+}
+
+/* === 菜单按钮：透明底，hover 圆角高亮 === */
+#title_menu_btn {
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    padding: 0;
+    color: {{CLR_TXT_Normal}};
+}
+
+#title_menu_btn:hover {
+    background: {{CLR_BasicHover}};
+}
+
+#title_menu_btn:pressed {
+    background: {{CLR_BasicPress}};
+}
+
+/* === Logo / 应用名 === */
+#app_logo {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+#app_title {
+    font-size: 14px;
+    font-weight: 600;
+    color: {{CLR_TXT_Normal}};
+    letter-spacing: 0.5px;
+    background: transparent;
+}
+
+/* === 窗口控制按钮（最小化、最大化）：贴边无圆角 === */
+#title_min_btn,
+#title_max_btn {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0;
+    color: {{CLR_TXT_Normal}};
+}
+
+#title_min_btn:hover,
+#title_max_btn:hover {
+    background: {{CLR_BasicHover}};
+}
+
+/* === 关闭按钮：hover 红底白字 === */
+#title_close_btn {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0;
+    color: {{CLR_TXT_Normal}};
+}
+
+#title_close_btn:hover {
+    background: #e81123;
+    color: #ffffff;
+}
+
+#title_close_btn:pressed {
+    background: #f1707a;
+    color: #ffffff;
+}

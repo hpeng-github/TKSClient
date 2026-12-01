@@ -1,0 +1,87 @@
+{
+    "quote": {
+        "active": {
+            "centralized_idx": 1,
+            "normal_idx": 0,
+            "provider": 0
+        },
+        "markets": [
+            {
+                "initialized": true,
+                "market": "SH",
+                "selected": true
+            },
+            {
+                "initialized": true,
+                "market": "SZ",
+                "selected": true
+            },
+            {
+                "initialized": false,
+                "market": "IF",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "SF",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "DF",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "ZF",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "INE",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "GF",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "IFO",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "SHO",
+                "selected": false
+            },
+            {
+                "initialized": false,
+                "market": "SZO",
+                "selected": false
+            }
+        ],
+        "sources": [
+            {
+                "host": "111.202.66.195",
+                "name": "主行情",
+                "password": "",
+                "port": 50887,
+                "provider": 0,
+                "sub_mode": 0,
+                "user": ""
+            },
+            {
+                "host": "113.250.13.213",
+                "name": "集中行情",
+                "password": "123456",
+                "port": 55300,
+                "provider": 0,
+                "sub_mode": 1,
+                "user": "rzrk"
+            }
+        ]
+    },
+    "version": 1
+}

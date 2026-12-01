@@ -1,0 +1,78 @@
+﻿/****************************************************************************
+ *  @brief  ：K线
+ *  @author  hxp
+ *  @date   : 2026.04.01
+ *  @notices：
+ *     - 1.0：负责K线的绘制
+ ****************************************************************************/
+
+#ifndef __TKB_LIBRARY_KLINEWIDGET_CKLINEGRAPHWIDGET_H__
+#define __TKB_LIBRARY_KLINEWIDGET_CKLINEGRAPHWIDGET_H__
+
+#include <QWidget/BaseWidget/CWidget.h>
+#include <Quote/tks_QuoteStructs_Def.h>
+#include <utils/Func/CTypes.h>
+#include <boost/signals2.hpp>
+
+class QTimer;
+
+namespace tkb
+{
+    // K线显示模式
+    enum EKLineMode
+    {
+        KLINE_MODE_TIMESHARE = 0,  // 分时
+        KLINE_MODE_DAILY     = 1,  // 日线
+    };
+
+    // 前项声明
+    class CKLineDataModel;
+    using CKLineDataModelQtr = QSharedPointer<CKLineDataModel>;
+
+    class DLL_TRANS_KLINEWIDGET CKLineGraphWidget : public tkb::CWidget
+    {
+        TK_CLS_SUP_DECL(tkb::CWidget);
+    public:
+        CKLineGraphWidget(QWidget* parent = nullptr);
+        virtual ~CKLineGraphWidget();
+
+        void drawPixmap();
+        void setStockKey(r_uint64 uKey);
+        void setExchangeName(const QString& strExchange);
+        void setInstrumentName(const QString& strName);
+        void setKLineMode(EKLineMode mode);
+        void setVisibleBars(int n);
+        void setCrossHairState(bool bVisible, const QPoint& pos);
+
+    protected:
+        virtual void paintEvent(QPaintEvent* e)override;
+
+        void drawGraph(QPainter* painter, const QRect& rt, int nPriceTick = -1);
+        void drawGraphItem(QPainter* painter, const QRect& rt, int nStart, int nEnd, int nPriceTick = -1);
+        void drawYAxis(QPainter* painter, const QRect& rt);
+        void drawGrid(QPainter* painter, const QRect& rt);
+        void drawCrossHair(QPainter* painter, const QRect& rt);
+        void drawInfoBox(QPainter* painter, const QRect& rt);
+        void onRefreshTick();
+
+    private:
+        CKLineDataModelQtr                              m_qModel;
+        r_uint64                                        m_uStockKey;
+        QString                                         m_strExchange;
+        QString                                         m_strInstrumentName;
+        EKLineMode                                      m_nKLineMode;
+        int                                             m_nVisibleBars;  // 0=显示全部, >0=显示最近N根
+        int                                             m_nViewStart;    // 当前可见范围起始索引
+        int                                             m_nViewEnd;      // 当前可见范围结束索引
+        bool                                            m_bCrossVisible;
+        QPoint                                          m_crossPos;
+
+        map<r_int32, tks::CDailyKLinePtr>               m_dailyCache;
+        vector<tks::CTimeShareKLinePtr>                 m_timeShareCache;
+        boost::signals2::connection                     m_dailyConn;
+        boost::signals2::connection                     m_timeShareConn;
+        QTimer*                                         m_pRefreshTimer = nullptr;
+        bool                                            m_bDataDirty = false;
+    }; // class CKLineGraphWidget
+} // namespace tkb
+#endif // __TKB_LIBRARY_KLINEWIDGET_CKLINEGRAPHWIDGET_H__

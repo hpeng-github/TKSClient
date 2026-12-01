@@ -1,0 +1,193 @@
+﻿#include "CDockWidget.h"
+#include "CDockManager.h"
+#include "CDockOverlay.h"
+#include "CDockFrameContainer.h"
+
+namespace LKB
+{
+    /************************************************************************/
+    /* class CDockWidget                                                    */
+    /************************************************************************/
+    CDockWidget::CDockWidget(int nID, QWidget* parent /*= NULL*/)
+        : m_pDockFrameContainer(NULL)
+        , m_eDragState(EDRAG_INACTIVE)
+    {
+        m_pDockFrameContainer = new CDockFrameContainer(nID, this);
+        connect(m_pDockFrameContainer, SIGNAL(sigDockAreasAdded()), this, SLOT(onDockAreasAddedOrRemoved()));
+        connect(m_pDockFrameContainer, SIGNAL(sigDockAreasRemoved()), this, SLOT(onDockAreasAddedOrRemoved()));
+
+        setWindowFlags(Qt::Window | Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
+        QBoxLayout* layout = new QBoxLayout(QBoxLayout::TopToBottom);
+        layout->setSpacing(0);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->addWidget(m_pDockFrameContainer);
+        setLayout(layout);
+
+        CDockManager::instance()->registerDockWidget(this);
+    }
+
+    CDockWidget::CDockWidget(int nID, CDockArea* pArea, QWidget* parent /*= NULL*/)
+    {
+
+    }
+
+    CDockWidget::CDockWidget(int nID, CDockFrame* pArea, QWidget* parent /*= NULL*/)
+    {
+
+    }
+
+    CDockWidget::~CDockWidget()
+    {
+
+    }
+
+    CDockFrameContainer* CDockWidget::dockFrameContainer() const
+    {
+        return m_pDockFrameContainer;
+    }
+
+    CDockFrame* CDockWidget::topLevelDockFrame() const
+    {
+
+    }
+
+    QList<CDockFrame*> CDockWidget::dockFrames() const
+    {
+
+    }
+
+    bool CDockWidget::isClosable() const
+    {
+
+    }
+
+    bool CDockWidget::hasTopLevelDockWidget() const
+    {
+
+    }
+
+    void CDockWidget::hideAndDeleteLater()
+    {
+
+    }
+
+    void CDockWidget::titleMouseReleaseEvent()
+    {
+        m_eDragState = EDRAG_INACTIVE;
+        if (NULL == m_pDockFrameContainer)
+        {
+            return;
+        }
+
+        if ((NULL != CDockManager::instance()->dockAreaOverlay()
+            && EAREA_INVALIDDOCK != CDockManager::instance()->dockAreaOverlay()->dropAreaUnderCursor())
+            || (NULL != CDockManager::instance()->containerOverlay()
+                && EAREA_INVALIDDOCK != CDockManager::instance()->containerOverlay()->dropAreaUnderCursor())
+            )
+        {
+            CDockOverlay* pOverlay = CDockManager::instance()->containerOverlay();
+            if (!pOverlay->dropOverlayRect().isValid())
+            {
+                pOverlay = CDockManager::instance()->dockAreaOverlay();
+            }
+
+            QRect rt = pOverlay->dropOverlayRect();
+            int nFrameWidth = (frameSize().width() - rect().width()) / 2;
+            int nTitleBarHeight = frameSize().height() - rect().height() - nFrameWidth;
+            if (rt.isValid())
+            {
+                QPoint ptTopLeft = pOverlay->mapToGlobal(rt.topLeft());
+                ptTopLeft.ry() += nTitleBarHeight;
+                setGeometry(QRect(ptTopLeft, QSize(rt.width(), rt.height() - nTitleBarHeight)));
+                QApplication::processEvents();
+            }
+            m_pDockFrameContainer->dropDockWidget(this, QCursor::pos());
+        }
+
+        if (NULL != CDockManager::instance()->dockAreaOverlay())
+        {
+            CDockManager::instance()->dockAreaOverlay()->hideOverlay();
+        }
+
+        if (NULL != CDockManager::instance()->containerOverlay())
+        {
+            CDockManager::instance()->containerOverlay()->hideOverlay();
+        }
+    }
+
+    void CDockWidget::onDockAreasAddedOrRemoved()
+    {
+
+    }
+
+    void CDockWidget::onDockAreaCurrentChanged(int nIndex)
+    {
+
+    }
+
+    bool CDockWidget::nativeEvent(const QByteArray& array, void* msg, long* ret)
+    {
+
+    }
+
+    bool CDockWidget::nativeEvent(const QByteArray& array, void* msg, qintptr* ret)
+    {
+
+    }
+
+    void CDockWidget::hideEvent(QHideEvent* event)
+    {
+
+    }
+
+    void CDockWidget::showEvent(QShowEvent* event)
+    {
+
+    }
+
+    void CDockWidget::changeEvent(QEvent* event)
+    {
+
+    }
+
+    void CDockWidget::closeEvent(QCloseEvent* event)
+    {
+
+    }
+
+    void CDockWidget::moveFloating()
+    {
+
+    }
+
+    void CDockWidget::finishDragging()
+    {
+
+    }
+
+    void CDockWidget::startFloating(const QPoint& pt, const QSize& sz, EDragState eState, QWidget* pMouseEventHandler)
+    {
+
+    }
+
+    void CDockWidget::updateWindowTitle()
+    {
+
+    }
+
+    void CDockWidget::initFloatingGeometry(const QPoint& pt, const QSize& sz)
+    {
+
+    }
+
+    void CDockWidget::startDragging(const QPoint& pt, const QSize& sz, QWidget* pMouseEventHandler)
+    {
+
+    }
+
+    bool CDockWidget::restoreState(CDockXmlReader& reader, bool bTest)
+    {
+
+    }
+
+}

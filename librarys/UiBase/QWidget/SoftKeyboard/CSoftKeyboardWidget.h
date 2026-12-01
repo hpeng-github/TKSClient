@@ -1,0 +1,46 @@
+﻿/**
+ *  全按键软键盘控件
+ *
+ *  @since: 2022-9-6
+ */
+
+#ifndef __TKB_LIBRARY_SOFTKEYBOARD_CSOFTKEYBOARDWIDGET_H__
+#define __TKB_LIBRARY_SOFTKEYBOARD_CSOFTKEYBOARDWIDGET_H__
+
+#include "ISoftKeyboardWidget.H"
+#include <QWidget/BaseWidget/CLineEdit.h>
+
+namespace tkb
+{
+    // 前项声明
+    class CSoftKeyboardButton;
+
+    class CSoftKeyboardWidget : public ISoftKeyboardWidget
+    {
+    public:
+        CSoftKeyboardWidget(QWidget* parent = nullptr);
+        ~CSoftKeyboardWidget();
+
+        ESoftKeyboardType type() const;
+        void setEchoEnable(bool bEnable);
+
+    protected:
+        bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        void createUi();
+
+        int                 m_nKeyHeight;
+        int                 m_nKeyDefaultWidth;
+        int                 m_nKeyShiftWidth;
+        int                 m_nKeyCapsWidth;
+        int                 m_nKeyBackWidth;
+        int                 m_nHSpace;
+        int                 m_nVSpace;
+        bool                m_bShifted;
+        bool                m_bCapsLocked;
+
+        QVector<QHBoxLayout*>              m_vLayouts;
+        QVector<CSoftKeyboardButton*>         m_vKeys;
+    };
+}
+
+#endif

@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="">
+  <ImportGroup Label="PropertySheets">
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros">
+    <SRC_DIR>$(SolutionDir)src\</SRC_DIR>
+    <BUFFERIX_DIR>$(SolutionDir)bufferix\</BUFFERIX_DIR>
+    <EXTERNAL_DIR>$(SolutionDir)external\</EXTERNAL_DIR>
+    <LIBRARYS_DIR>$(SolutionDir)librarys\</LIBRARYS_DIR>
+    <PROTOCOL_DIR>$(SolutionDir)protocol\</PROTOCOL_DIR>
+    <LIBCOMMON_DIR>$(SolutionDir)librarys\Common\</LIBCOMMON_DIR>
+    <LIBUIBASE_DIR>$(SolutionDir)librarys\UiBase\</LIBUIBASE_DIR>
+    <UNCLASSIFY_DIR>$(SolutionDir)src\UnClassify\</UNCLASSIFY_DIR>
+  </PropertyGroup>
+  <PropertyGroup>
+    <_ProjectFileVersion>14.0.25431.1</_ProjectFileVersion>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>USE_NEW_BSON;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <DisableSpecificWarnings>4251;4661;4996;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ForcedIncludeFiles>
+      </ForcedIncludeFiles>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(SolutionDir)\_runtime\$(Platform).$(Configuration)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <BuildMacro Include="SRC_DIR">
+      <Value>$(SRC_DIR)</Value>
+    </BuildMacro>
+    <BuildMacro Include="LIBRARYS_DIR">
+      <Value>$(LIBRARYS_DIR)</Value>
+    </BuildMacro>
+	<BuildMacro Include="LIBCOMMON_DIR">
+      <Value>$(LIBCOMMON_DIR)</Value>
+    </BuildMacro>
+    <BuildMacro Include="UNCLASSIFY_DIR">
+      <Value>$(UNCLASSIFY_DIR)</Value>
+	</BuildMacro>
+    <BuildMacro Include="EXTERNAL_DIR">
+      <Value>$(EXTERNAL_DIR)</Value>
+    </BuildMacro>
+    <BuildMacro Include="PROTOCOL_DIR">
+      <Value>$(PROTOCOL_DIR)</Value>
+    </BuildMacro>
+    <BuildMacro Include="BUFFERIX_DIR">
+      <Value>$(BUFFERIX_DIR)</Value>
+    </BuildMacro>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,102 @@
+﻿/****************************************************************************
+ *  @brief   高性能表格model（High Performance Table Model）
+ *
+ *  @author  hxp
+ *  @date    2025-08-04
+ *
+ *  @details
+ *    用于高性能表格相关属性和数据
+ *
+ *  @notes
+ *    - 1.0：none
+ *
+ ****************************************************************************/
+
+#ifndef __TKB_LIBRARY_BASETABLE_CHPFTABLEMODEL_H__
+#define __TKB_LIBRARY_BASETABLE_CHPFTABLEMODEL_H__
+
+#include "CTableStruct.h"
+#include <utils/Auxiliary/IncSumContainer.h>
+
+namespace tkb
+{
+    // 前置申明
+    enum EThemeFont;
+    enum EThemeColor;
+    class CHpfTableModel;
+
+    class DLL_TRANS_BASETABLE CHpfDataCompareTraits
+    {
+    public:
+        CHpfDataCompareTraits(CHpfTableModel* pModel);
+
+        virtual int compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
+
+    protected:
+        CHpfTableModel*                     m_pModel;
+    };
+    using CHpfDataCompareTraitsQtr = QSharedPointer<CHpfDataCompareTraits>;
+
+
+    class DLL_TRANS_BASETABLE CHpfTableModel
+    {
+    public:
+        CHpfTableModel(r_int8 nSortOrder = Qt::DescendingOrder);
+        virtual ~CHpfTableModel();
+
+        virtual r_int32 columnCount() const = 0;
+        virtual QString columnHeader(r_int32 nColID) const = 0;
+        virtual QVariant::Type columnType(r_int32 nColID) const = 0;
+        virtual EThemeFont columnFont(r_int32 nColID) const;
+        virtual EThemeColor getBackgroundColor(r_int32 nRowIndex) const;
+
+        virtual r_int32 rowHeight() const;
+        virtual r_int32 rowTotalHeight() const; // 总行高
+        virtual r_int32 borderWidth() const;
+        virtual r_int32 rowHeightWithLine() const;
+        virtual r_int32 customCompare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
+
+        virtual bool isCustomSort() const;
+        virtual bool isAscendingOrder() const;
+
+        void updateData(IBaseTableDataQtr qtrData);
+
+        /// 批量替换所有数据: 内部排序一次 O(n log n), 替代逐个 updateData 的 O(n²)
+        void reloadData(QList<IBaseTableDataQtr>& datas);
+
+        /// 清空所有数据 (用于重新加载/过滤前清理)
+        virtual void clearData();
+
+        r_int32 rowCount() const;
+
+        QString getDisplayQString(r_int32 nColumnID, r_int32 nRowIndex) const;
+        IBaseTableDataQtr getDataByKey(r_uint64 uHashKey) const;
+        IBaseTableDataQtr getDataByKey(const QString& qsKey) const;
+        IBaseTableDataQtr getDataByIndex(r_int32 nRowIndex) const;
+
+        /// 双缓冲: 对所有 data 调 snapshotDisplay() (CHpfTable::onRefreshTick 调用)
+        void snapshotAllDisplay();
+
+        /// 双缓冲: 对所有 data 开启/关闭双缓冲模式
+        void enableAllDualDisplay(bool b);
+
+    protected:
+
+        r_int8                                                          m_nSortOrder;
+        CHpfDataCompareTraitsQtr                                        m_traits;
+
+        mutable tku::RWMutex                                            m_mutex;
+        QList<IBaseTableDataQtr>                                        m_datas;
+        QHash<r_uint64, IBaseTableDataQtr>                              m_allDatas;
+
+    private:
+        void doAddData(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
+        void doUpdateData(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
+
+        int getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
+
+        r_int16                                                         m_nRowHeight; // 单行高度
+    };
+    using CHpfTableModelQtr = QSharedPointer<CHpfTableModel>;
+}
+#endif // __TKB_LIBRARY_BASETABLE_CHPFTABLEMODEL_H__

@@ -1,0 +1,84 @@
+/*
+ * tks__main_navigation.qss — 主导航栏
+ *
+ * 所有选择器严格对齐 C++ 中 setObjectName 的实际值：
+ *   #main_navigation_widget      — CMainNavigationWidget 根
+ *   #nav_btn_<id>                — 导航按钮（id 对应菜单 ID）
+ *   #nav_profile_btn             — 个人中心按钮
+ *   #nav_settings_btn            — 设置按钮
+ *
+ * 注意：导航栏的背景、右侧分割线、选中项左侧指示条
+ *       均由 CMainNavigationWidget::paintEvent 绘制，
+ *       QSS 只负责按钮等子控件的样式，避免两层同时画冲突。
+ *
+ * Token 统一用 {{CLR_xxx}} 风格，对齐 CThemeDef.h 的 EThemeColor 枚举名。
+ */
+
+/* 导航栏根容器 */
+#main_navigation_widget {
+    background: transparent; /* paintEvent 已负责 */
+}
+
+/* === 导航按钮通用样式 ===
+ *
+ * 菜单 ID：行情10000 / 交易20000 / 首页30000 / 策略40000 / 工具80000
+ */
+QPushButton#nav_btn_10000,
+QPushButton#nav_btn_20000,
+QPushButton#nav_btn_30000,
+QPushButton#nav_btn_40000,
+QPushButton#nav_btn_80000 {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 0;
+    margin: 2px 0;
+    color: {{CLR_TXT_Normal}};
+}
+
+QPushButton#nav_btn_10000:hover,
+QPushButton#nav_btn_20000:hover,
+QPushButton#nav_btn_30000:hover,
+QPushButton#nav_btn_40000:hover,
+QPushButton#nav_btn_80000:hover {
+    background: {{CLR_Nav_Hover}};
+}
+
+QPushButton#nav_btn_10000:pressed,
+QPushButton#nav_btn_20000:pressed,
+QPushButton#nav_btn_30000:pressed,
+QPushButton#nav_btn_40000:pressed,
+QPushButton#nav_btn_80000:pressed {
+    background: {{CLR_BasicPress}};
+}
+
+/* 选中态：弱高亮背景 + 强调色图标（左侧指示条由 paintEvent 绘制） */
+QPushButton#nav_btn_10000[active="true"],
+QPushButton#nav_btn_20000[active="true"],
+QPushButton#nav_btn_30000[active="true"],
+QPushButton#nav_btn_40000[active="true"],
+QPushButton#nav_btn_80000[active="true"] {
+    background: {{CLR_Nav_Hover}};
+    color: {{CLR_Nav_Indicator}};
+}
+
+/* === 底部按钮（个人中心 / 设置） === */
+#nav_profile_btn,
+#nav_settings_btn {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    padding: 0;
+    margin: 2px 0;
+    color: {{CLR_TXT_Normal}};
+}
+
+#nav_profile_btn:hover,
+#nav_settings_btn:hover {
+    background: {{CLR_Nav_Hover}};
+}
+
+#nav_profile_btn:pressed,
+#nav_settings_btn:pressed {
+    background: {{CLR_BasicPress}};
+}

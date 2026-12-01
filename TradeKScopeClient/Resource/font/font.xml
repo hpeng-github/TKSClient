@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<fonts>
+	<font enun=0, key="fnt_about_dialog" family="WenQuanYi Micro Hei" size="13" pointsize="9" weight="50" italic="0" underline="0" scalefactor="1"/>
+	<font enun=1, key="fnt_navigation_menu_text" family="楷体" size="22" pointsize="18" weight="50" italic="0" underline="0" scalefactor="1"/>
+	<font enun=2, key="fnt_navigation_menu_text1" family="隶书" size="22" pointsize="18" weight="50" italic="0" underline="0" scalefactor="1"/>
+	<font enun=3, key="fnt_account_panel_title_text" family="WenQuanYi Micro Hei" size="12" pointsize="9" weight="50" italic="0" underline="0" scalefactor="1"/>
+</fonts>
+    

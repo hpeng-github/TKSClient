@@ -1,0 +1,118 @@
+/*
+ * tks__button.qss — 图标按钮专用
+ *
+ * 通用按钮已在 tks__base.qss 定义。
+ * 这里只处理 CIconButton 等自定义按钮。
+ *
+ * Token 统一用 {{CLR_xxx}} 风格，对齐 CThemeDef.h 的 EThemeColor 枚举名。
+ */
+
+CIconButton {
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    padding: 4px;
+    color: {{CLR_TXT_Normal}};
+}
+
+CIconButton:hover {
+    background: {{CLR_BasicBaseDeep}};
+}
+
+CIconButton:pressed {
+    background: {{CLR_BasicBase}};
+}
+
+/* === 筛选标签栏（CFilterTabBar 通用组件） === */
+
+/* 单选标签按钮 */
+#filter_tab_btn {
+    background: transparent;
+    border: none;
+    color: {{CLR_TXT_QuoteNormal}};
+    padding: 2px 10px;
+    font-size: 13px;
+}
+
+#filter_tab_btn:hover {
+    color: {{CLR_TXT_Normal}};
+    background: {{CLR_BasicBaseDeepAlpha}};
+    border-radius: 2px;
+}
+
+#filter_tab_btn:checked {
+    color: {{CLR_Nav_Indicator}};
+    background: {{CLR_BasicBaseDeepAlpha}};
+    border-radius: 2px;
+}
+
+/* 下拉多选标签按钮（MenuButtonPopup：左区文字可选中，右区箭头弹菜单） */
+#filter_tab_dropdown {
+    background: transparent;
+    border: none;
+    color: {{CLR_TXT_QuoteNormal}};
+    padding: 2px 14px 2px 10px;
+    font-size: 13px;
+}
+
+/* 右侧箭头按钮区域 */
+#filter_tab_dropdown::menu-button {
+    border: none;
+    background: transparent;
+    width: 16px;
+    subcontrol-origin: padding;
+    subcontrol-position: right center;
+}
+
+#filter_tab_dropdown::menu-button:hover {
+    background: {{CLR_BasicBaseDeepAlpha}};
+    border-radius: 2px;
+}
+
+/* 箭头图标（向上箭头，与登录框同款） */
+#filter_tab_dropdown::menu-arrow {
+    image: url(:/dialog_login/image/svg/button/dialog/tk_img_dialog_arrow_up.svg);
+    width: 12px;
+    height: 8px;
+}
+
+#filter_tab_dropdown:hover {
+    color: {{CLR_TXT_Normal}};
+    background: {{CLR_BasicBaseDeepAlpha}};
+    border-radius: 2px;
+}
+
+#filter_tab_dropdown:pressed,
+#filter_tab_dropdown:checked {
+    color: {{CLR_Nav_Indicator}};
+    background: {{CLR_BasicBaseDeepAlpha}};
+    border-radius: 2px;
+}
+
+/* 分隔线 */
+#filter_tab_sep {
+    color: {{CLR_BasicBorderDeep}};
+    background: transparent;
+}
+
+/* 下拉弹出菜单 */
+#filter_tab_menu {
+    background: {{CLR_WIDGET_Quote}};
+    border: 1px solid {{CLR_BasicBorderDeep}};
+    border-radius: 3px;
+    padding: 2px 0;
+}
+
+#filter_tab_menu::item {
+    padding: 4px 16px 4px 40px;
+    border-radius: 0;
+    color: {{CLR_TXT_QuoteNormal}};
+}
+
+#filter_tab_menu::item:checked {
+    color: {{CLR_Nav_Indicator}};
+}
+
+#filter_tab_menu::item:selected {
+    background: {{CLR_BasicBaseDeepAlpha}};
+}

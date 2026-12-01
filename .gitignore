@@ -1,0 +1,61 @@
+# ============================================================
+# TKS Project .gitignore
+# ============================================================
+
+# --- VCS metadata ---
+.git/
+.svn/
+
+# --- IDE / Editor ---
+.vs/
+.vscode/
+.trae/
+*.suo
+*.user
+*.userosscache
+*.sdf
+*.opensdf
+*.opendb
+*.VC.db
+*.VC.VC.opendb
+*.aps
+*.ipch
+*.tlog
+*.idb
+
+# --- Build output directories (recursive) ---
+_builder/
+GeneratedFiles/
+x64/
+Debug/
+Release/
+
+# --- _runtime: keep config/, ignore build output and runtime data ---
+_runtime/x64.Debug/
+_runtime/x64.Release/
+_runtime/data/
+_runtime/userdata/
+
+# --- Build artifacts ---
+*.obj
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.map
+*.cache
+*.log
+*.bak
+*.bak1
+*.tmp
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+
+# --- Screenshots / temp ---
+.screenshots/
+

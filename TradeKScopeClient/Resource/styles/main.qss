@@ -1,0 +1,26 @@
+/*
+ * main.qss — TradeKScope 全局样式表入口
+ *
+ * 所有子文件通过 @import 引入。
+ * 颜色使用 {{CLR_xxx}} 占位符（对齐 CThemeDef.h 的 EThemeColor 枚举名），
+ * 度量使用 {{MTR_xxx}} 占位符（对齐 EThemeMetrics 枚举名），
+ * 由 CStyleSheetCenter::resolveTokens() 在运行时替换为实际值。
+ */
+
+/* 基础控件（必须第一个引入，让通用规则先生效） */
+@import "tks__base.qss";
+
+/* 滚动条 */
+@import "tks__scrollbar.qss";
+
+/* 主窗口、导航、标题栏（UI 框架层） */
+@import "tks__main_window.qss";
+@import "tks__main_navigation.qss";
+@import "tks__main_title_bar.qss";
+
+/* Dock 面板 */
+@import "tks__dock.qss";
+
+/* 通用控件皮肤（按钮、徽章） */
+@import "tks__button.qss";
+@import "tks__badge.qss";

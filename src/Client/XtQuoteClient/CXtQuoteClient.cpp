@@ -1,0 +1,2172 @@
+#include "CXtQuoteClient.h"
+#include "XtDataDecoder.h"
+#include "XtMetaDef.h"
+#include "CMirrorDecoder.h"
+
+#include <DataCenter/CInstrumentCenter.h>
+#include <DataCenter/CQuotePriceCenter.h>
+#include <utils/Template/CAutoSingletonT.hpp>
+#include <utils/Func/STLHelper.h>
+#include <utils/Log/CLogCenter.h>
+#include <utils/Concurrency/CExecutorHub.h>
+#include <Quote/tks_QuoteStructs.h>
+#include <quoter/QuoteFunc.h>
+#include <quoter/QuoteMeta.h>
+#include <quoter/SecurityClassifier.h>
+
+#include <net_xt/rpc/XtRpcSession.h>
+#include <net_xt/rpc/XtRpcDispatcher.h>
+
+#include <jsoncons/json.hpp>
+
+#include <chrono>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <string>
+#include <limits>
+
+#include <QCryptographicHash>
+#include <QCoreApplication>
+
+// ── jsoncons convenience alias ──────────────────────────────────────────
+using json = jsoncons::json;
+
+// ── XtServer 行情协议常量见 XtMetaDef.h ─────────────────────────────────
+namespace
+{
+    // L1 订阅字段 (对齐 demo CPyQuoteClient::subscribeMirrorQuoter 的 21 字段)
+    const char* L1_FIELDS[] = {
+        XT_MQ_FIELD_LAST_PRICE,       // 当前价
+        XT_MQ_FIELD_VOLUME,           // 成交总量
+        XT_MQ_FIELD_AVG_PRICE,        // 均价 (全量快照amount主要来源)
+        XT_MQ_FIELD_OPEN_INT,         // 持仓量
+        XT_MQ_FIELD_PRE_SETTLE,       // 昨结算
+        XT_MQ_FIELD_TRADE_COUNT,      // 成交笔数
+        XT_MQ_FIELD_PE2,              // 动态市盈率
+        XT_MQ_FIELD_OPEN,             // 开盘价
+        XT_MQ_FIELD_HIGH,             // 最高价
+        XT_MQ_FIELD_LOW,              // 最低价
+        XT_MQ_FIELD_SETTLE,           // 今结算
+        XT_MQ_FIELD_PRE_CLOSE,        // 前收盘
+        XT_MQ_FIELD_BID_PRICE,        // 多档委买价 (NewMirror格式: 交错打包买卖价量)
+        XT_MQ_FIELD_STATUS,           // 证券状态
+        XT_MQ_FIELD_AMOUNT_DIFF,      // 成交额差
+        XT_MQ_FIELD_PRICE_EX,         // 综合成交最新价
+        XT_MQ_FIELD_VOLUME_EX,        // 综合成交成交量
+        XT_MQ_FIELD_AMOUNT_EX,        // 综合成交成交额
+        XT_MQ_FIELD_RAW_VOLUME,       // 原始成交总量
+        XT_MQ_FIELD_EST_SETTLE,       // 估结算
+        XT_MQ_FIELD_EST_SETTLE1,      // 估结算1
+        XT_MQ_FIELD_EXCHANGE_TIME,    // 交易所时间
+    };
+
+    /// Convert millisecond timestamp to YYYYMMDD integer (Beijing time)
+    r_int32 msToDate(r_int64 ms)
+    {
+        // Add 8 hours for Beijing timezone, then convert to date
+        std::time_t seconds = static_cast<std::time_t>((ms / 1000) + 8 * 3600);
+        std::tm tm{};
+        gmtime_s(&tm, &seconds);
+        return (tm.tm_year + 1900) * 10000
+             + (tm.tm_mon + 1) * 100
+             + tm.tm_mday;
+    }
+
+    /// Convert YYYYMMDD date integer to millisecond timestamp
+    r_int64 dateToMs(r_int64 date)
+    {
+        int year  = static_cast<int>(date / 10000);
+        int month = static_cast<int>((date / 100) % 100);
+        int day   = static_cast<int>(date % 100);
+
+        std::tm tm{};
+        tm.tm_year = year - 1900;
+        tm.tm_mon  = month - 1;
+        tm.tm_mday = day;
+        tm.tm_hour = 0;
+        tm.tm_min  = 0;
+        tm.tm_sec  = 0;
+        // mktime uses local time (Beijing on server), subtract 8h for UTC
+        std::time_t t = std::mktime(&tm);
+        return static_cast<r_int64>(t) * 1000;
+    }
+
+    /// Dispatcher for unmatched server notifications (e.g. trade_date_changed)
+    class TradeDateDispatcher : public tkn::xt::XtRpcDispatcher
+    {
+    public:
+        std::function<void(const tkn::DecodedMessage&)> onUnmatched;
+        void dispatch(const tkn::DecodedMessage& msg, tkn::TcpSessionPtr) override
+        {
+            if (onUnmatched) onUnmatched(msg);
+        }
+    };
+}
+
+namespace tksc
+{
+    /************************************************************************/
+    /* class CXtQuoteClientPrivate                                         */
+    /************************************************************************/
+    class CXtQuoteClientPrivate
+    {
+    public:
+        CXtQuoteClientPrivate(CXtQuoteClient* _this)
+            : impl(_this)
+            , m_eMode(XTQM_NORMAL)
+            , m_bConnected(false)
+            , m_bLogined(false)
+        {
+
+        }
+
+        CXtQuoteClient*       impl;
+        XunTouQuoteMode       m_eMode;
+        XtQuoteClientConfig   m_config;
+        bool                  m_bConnected;
+        bool                  m_bLogined;
+
+        // ── 连接状态信号 ──────────────────────────────────────────────
+        boost::signals2::signal<void()> m_sigConnected;
+        boost::signals2::signal<void()> m_sigDisconnected;
+        boost::signals2::signal<void()> m_sigLogined;
+
+        // ── Network layer (managed by XtRpcSession) ──────────────────
+        std::unique_ptr<tkn::xt::XtRpcSession> m_session;
+        std::shared_ptr<TradeDateDispatcher>   m_tradeDateDispatcher;
+
+        // decodeShards 解码缓存 (单线程调用, 无需加锁)
+        json m_lastDecoded;
+
+        set<string> m_subscribedMarkets;
+
+        // ── K线订阅跟踪 ──────────────────────────────────────────────
+        set<string> m_subscribedTimeShare;   // key = "market:code"
+        set<string> m_subscribedAllDaily;    // key = market
+        boost::signals2::signal<void(const string&, const string&,
+                                     const vector<tks::CTimeShareKLinePtr>&)> m_sigTimeShareKLine;
+
+        // Price cache for incremental updates
+        unordered_map<r_uint64, tks::CInstrumentPricePtr> m_priceCache;
+        tku::RWMutex m_priceMutex;
+
+        // Mirror decoder per market (handles B/T push format)
+        unordered_map<string, CMirrorDecoder> m_mirrorDecoders;
+
+        // ── 集中行情登录 (参考 CPyProxyQuoteClient::loginToProxy) ────────
+        // SHA1+hex 加密密码, 发送 login RPC, 设置 m_bLogined
+        bool doLogin()
+        {
+            if (!m_bConnected || m_eMode != XTQM_CENTRALIZED)
+                return false;
+            if (m_config.strUser.empty())
+                return false;
+
+            LOGI("[CONN] doLogin: user={}, passwordLen={}",
+                 m_config.strUser, m_config.strPassword.size());
+
+            // SHA1+hex 加密密码
+            QByteArray sha1 = QCryptographicHash::hash(
+                QByteArray::fromStdString(m_config.strPassword),
+                QCryptographicHash::Sha1);
+            std::string strEncPass = sha1.toHex().toStdString();
+
+            // 构造 login 参数: cmd=0, user, pass, clientip, clientmac, clientprocessid
+            json params;
+            params["cmd"] = 0;
+            params["user"] = m_config.strUser;
+            params["pass"] = strEncPass;
+            params["clientip"] = "127.0.0.1";
+            params["clientmac"] = "";
+            params["clientprocessid"] = static_cast<int>(QCoreApplication::applicationPid());
+
+            // 发送 login RPC (10s 超时)
+            json resp = m_session->bsonRequest("login", params, std::chrono::seconds(10));
+            if (resp.empty())
+            {
+                LOGW("[CONN] doLogin: bsonRequest returned empty (timeout or error)");
+                return false;
+            }
+
+            int nResult = -1;
+            if (resp.contains("result"))
+                nResult = resp["result"].as<int>();
+
+            if (nResult == 0) // RESULT_SUCCESS
+            {
+                m_bLogined = true;
+                return true;
+            }
+
+            LOGW("[CONN] doLogin: server rejected login, result={}", nResult);
+            return false;
+        }
+
+        // ── 解码多分片响应并合并 "C" 数组 ─────────────────────────────
+        // 每个分片是独立 p4delta 压缩的, 逐片解码后把 "C" 数组合并
+        // 单分片直接返回; 多分片用字符串拼接合并 (jsoncons array push_back 是 O(n), 避免 O(n²))
+        // @param bUseDecodeRows true=行式 BSON (ETF), false=列式 p4delta (stock list)
+        // @return 合并后的 JSON (含 "C" 数组); 失败返回空 object
+        json decodeShards(const std::vector<json>& shards, bool bUseDecodeRows = false)
+        {
+            // 解码单个分片, 返回其 "C" 数组 (无则 null)
+            std::function<const json*(const json&)> decodeContent =
+                [this, bUseDecodeRows](const json& shard) -> const json*
+            {
+                if (shard.empty())
+                    return nullptr;
+
+                if (shard.contains(XT_RSP_ZLIB))
+                {
+                    m_lastDecoded = bUseDecodeRows
+                        ? XtDataDecoder::decodeRows(shard)
+                        : XtDataDecoder::decode(shard);
+                    if (m_lastDecoded.empty() || !m_lastDecoded.contains(XT_RSP_CONTENT))
+                        return nullptr;
+                    return &m_lastDecoded[XT_RSP_CONTENT];
+                }
+
+                if (shard.contains(XT_RSP_CONTENT) && shard[XT_RSP_CONTENT].is_array())
+                    return &shard[XT_RSP_CONTENT];
+                return nullptr;
+            };
+
+            // 单分片: 直接返回解码结果 (move, 避免拷贝)
+            if (shards.size() == 1)
+            {
+                const json* pContent = decodeContent(shards[0]);
+                if (pContent == nullptr)
+                    return json::object();
+                return std::move(m_lastDecoded);
+            }
+
+            // 多分片: 字符串拼接合并 "C" 数组
+            std::string strMerged = "[";
+            bool bAny = false;
+            for (const json& shard : shards)
+            {
+                const json* pContent = decodeContent(shard);
+                if (pContent == nullptr || !pContent->is_array())
+                    continue;
+
+                std::string strArr;
+                pContent->dump(strArr);
+                // strArr 形如 "[...]", 去掉首尾括号
+                if (strArr.size() >= 2)
+                {
+                    if (bAny)
+                        strMerged += ",";
+                    strMerged += strArr.substr(1, strArr.size() - 2);
+                    bAny = true;
+                }
+            }
+            strMerged += "]";
+
+            if (!bAny)
+                return json::object();
+
+            json result = json::object();
+            result[XT_RSP_CONTENT] = json::parse(strMerged);
+            return result;
+        }
+
+        // ── 带耗时的多分片请求 + 解码 ─────────────────────────────────
+        // 分别计时 bsonRequestAll (网络等待) 和 decodeShards (解码合并),
+        // 便于定位瓶颈。返回合并后的 JSON; 失败返回空 object。
+        // @param strLabel 日志标签 (用于区分不同业务请求)
+        json requestAllAndDecode(const char* strLabel, const char* strFunc, const json& params)
+        {
+            using clock = std::chrono::steady_clock;
+
+            clock::time_point t0 = clock::now();
+            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            clock::time_point t1 = clock::now();
+            if (resp.empty())
+            {
+                LOGI("[DATA] {}: net={}ms shards=0 (empty)",
+                     strLabel,
+                     std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
+                return json::object();
+            }
+
+            json merged = decodeShards(resp);
+            clock::time_point t2 = clock::now();
+            if (merged.empty())
+            {
+                LOGI("[DATA] {}: net={}ms decode={}ms shards={} (decode empty)",
+                     strLabel,
+                     std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+                     std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count(),
+                     resp.size());
+                return json::object();
+            }
+
+            LOGI("[DATA] {}: net={}ms decode={}ms shards={} rows={}",
+                 strLabel,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count(),
+                 resp.size(),
+                 merged.contains(XT_RSP_CONTENT) ? merged[XT_RSP_CONTENT].size() : 0);
+            return merged;
+        }
+
+        // ── 快速路径: 多分片请求 + 列式解码 (跳过 JSON 行式中转) ───────
+        // 仅解压 stock_list 所需的 9 个字段, 直接填 CInstrumentDetail,
+        // 避免 decodeFields pass2 构造 26765 行 JSON 的开销
+        bool requestStockListFast(const char* strLabel, const char* strFunc,
+            const json& params, const string& strMarket,
+            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+        {
+            using clock = std::chrono::steady_clock;
+
+            static const std::unordered_set<std::string> kStockListFields = {
+                XT_FIELD_STOCK_CODE,         XT_FIELD_STOCK_NAME,
+                XT_FIELD_STOCK_LAST_CLOSE,   XT_FIELD_STOCK_UP_STOP,
+                XT_FIELD_STOCK_DN_STOP,      XT_FIELD_STOCK_TOTAL_VOLUMN,
+                XT_FIELD_STOCK_FLOAT_VOLUMN, XT_FIELD_STOCK_OPEN_DATE,
+                XT_FIELD_STOCK_SUSPEND
+            };
+
+            clock::time_point t0 = clock::now();
+            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            clock::time_point t1 = clock::now();
+            if (resp.empty())
+            {
+                LOGI("[DATA] {}: net={}ms shards=0 (empty)",
+                     strLabel,
+                     std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
+                return false;
+            }
+
+            r_uint32 nTotalRows = 0;
+            clock::time_point tDecode = clock::now();
+            for (const json& shard : resp)
+            {
+                if (shard.empty())
+                    continue;
+
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn> columns =
+                    XtDataDecoder::decodeColumnsFiltered(shard, kStockListFields);
+                if (columns.empty())
+                    continue;
+
+                auto itCode = columns.find(XT_FIELD_STOCK_CODE);
+                if (itCode != columns.end())
+                    nTotalRows += itCode->second.rowCount();
+
+                fillInstrumentsFromColumns(strMarket, columns, instruments);
+            }
+            clock::time_point t2 = clock::now();
+
+            LOGI("[DATA] {}: net={}ms decode={}ms shards={} rows={}",
+                 strLabel,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t2 - tDecode).count(),
+                 resp.size(), nTotalRows);
+
+            return nTotalRows > 0;
+        }
+
+        // ── Parse trade dates from response params ────────────────────
+        bool parseTradeDates(const json& params, set<r_int64>& dates)
+        {
+            if (!params.contains(XT_RSP_CONTENT))
+                return false;
+
+            const json& content = params[XT_RSP_CONTENT];
+            if (!content.is_array())
+                return false;
+
+            // 直接遍历成员取 "G" (jsoncons 的 contains/operator[] 是 O(log n), 8766 行下很慢)
+            for (std::size_t i = 0; i < content.size(); ++i)
+            {
+                const json& elem = content[i];
+                if (!elem.is_object())
+                    continue;
+
+                for (const json::key_value_type& member : elem.object_range())
+                {
+                    if (member.key() == XT_FIELD_TRADE_DATE)
+                    {
+                        // G 是秒级时间戳 (交易日 timetag 精度 1000, 按秒存储)
+                        r_int64 timeTag = member.value().as<r_int64>();
+                        r_int32 date = msToDate(timeTag * 1000);
+                        if (date > 0)
+                            dates.insert(date);
+                        break;
+                    }
+                }
+            }
+            return !dates.empty();
+        }
+
+        // ── Parse stock list from response params ─────────────────────
+        bool parseStockList(const string& strMarket, const json& params,
+                            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+        {
+            const json* pContent = nullptr;
+            if (params.contains(XT_RSP_CONTENT) && params[XT_RSP_CONTENT].is_array())
+            {
+                pContent = &params[XT_RSP_CONTENT];
+            }
+            else if (params.is_object())
+            {
+                pContent = &params;
+            }
+
+            if (!pContent)
+                return false;
+
+            if (pContent->is_array())
+            {
+                for (std::size_t i = 0; i < pContent->size(); ++i)
+                {
+                    parseStockElement(strMarket, (*pContent)[i], instruments);
+                }
+            }
+            else if (pContent->is_object())
+            {
+                for (const json::key_value_type& member : pContent->object_range())
+                {
+                    if (member.value().is_object())
+                        parseStockElement(strMarket, member.value(), instruments);
+                }
+            }
+
+            return !instruments.empty();
+        }
+
+        void parseStockElement(const string& strMarket, const json& elem,
+                               unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+        {
+            if (!elem.is_object())
+                return;
+
+            string strCode;
+            string strName;
+            double dPrevClose   = 0;
+            double dLimitUp     = 0;
+            double dLimitDown   = 0;
+            double dTotalVolume = 0;
+            double dFloatVolume = 0;
+            int32_t nIpoDate    = 0;
+            int32_t nSuspend    = 0;
+
+            for (const json::key_value_type& member : elem.object_range())
+            {
+                int nField = atoi(member.key().c_str());
+                switch (nField)
+                {
+                case XT_STOCK_FIELD_CODE:
+                    {
+                        if (member.value().is<int64_t>())
+                        {
+                            int code = member.value().as<int>();
+                            char buf[8];
+                            snprintf(buf, sizeof(buf), "%06d", code);
+                            strCode = buf;
+                        }
+                        else if (member.value().is_string())
+                        {
+                            strCode = member.value().as<std::string>();
+                        }
+                    }
+                    break;
+                case XT_STOCK_FIELD_NAME:
+                    if (member.value().is_string())
+                        strName = member.value().as<std::string>();
+                    break;
+                case XT_STOCK_FIELD_LAST_CLOSE:
+                    dPrevClose = member.value().as<double>();
+                    break;
+                case XT_STOCK_FIELD_UP_STOP:
+                    dLimitUp = member.value().as<double>();
+                    break;
+                case XT_STOCK_FIELD_DN_STOP:
+                    dLimitDown = member.value().as<double>();
+                    break;
+                case XT_STOCK_FIELD_TOTAL_VOL:
+                    dTotalVolume = member.value().as<double>();
+                    break;
+                case XT_STOCK_FIELD_FLOAT_VOL:
+                    dFloatVolume = member.value().as<double>();
+                    break;
+                case XT_STOCK_FIELD_OPEN_DATE:
+                    if (member.value().is_string())
+                    {
+                        string dateStr = member.value().as<std::string>();
+                        nIpoDate = atoi(dateStr.c_str());
+                    }
+                    else if (member.value().is_int64())
+                    {
+                        nIpoDate = member.value().as<int>();
+                    }
+                    break;
+                case XT_STOCK_FIELD_SUSPEND:
+                    nSuspend = member.value().as<int>();
+                    break;
+                default:
+                    break;
+                }
+            }
+
+            if (strCode.empty())
+                return;
+
+            r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+            tks::CInstrumentDetailPtr ptrIns = boost::make_shared<tks::CInstrumentDetail>();
+            ptrIns->m_stock.m_strExchangeID     = strMarket;
+            ptrIns->m_stock.m_strInstrumentID   = strCode;
+            ptrIns->m_stock.m_strInstrumentName = strName;
+            ptrIns->m_dPrevClosePrice           = dPrevClose;
+            ptrIns->m_dLimitUpPrice             = dLimitUp;
+            ptrIns->m_dLimitDownPrice           = dLimitDown;
+            ptrIns->m_dTotalVolume              = dTotalVolume;
+            ptrIns->m_dFloatVolume              = dFloatVolume;
+            ptrIns->m_nIpoDate                  = nIpoDate;
+            ptrIns->m_nSuspend                  = nSuspend;
+            ptrIns->m_stock.m_uSecurityID           = tkq::classify(strMarket, strCode);
+
+            instruments[uKey] = ptrIns;
+        }
+
+        // ── 快速路径: 从列数据直接填 CInstrumentDetail ─────────────────
+        void fillInstrumentsFromColumns(const string& strMarket,
+            const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
+            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+        {
+            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                auto it = columns.find(fieldName);
+                return (it != columns.end()) ? &it->second : nullptr;
+            };
+
+            const XtDataDecoder::DecodedColumn* pCode      = findCol(XT_FIELD_STOCK_CODE);
+            const XtDataDecoder::DecodedColumn* pName      = findCol(XT_FIELD_STOCK_NAME);
+            const XtDataDecoder::DecodedColumn* pLastClose = findCol(XT_FIELD_STOCK_LAST_CLOSE);
+            const XtDataDecoder::DecodedColumn* pUpStop    = findCol(XT_FIELD_STOCK_UP_STOP);
+            const XtDataDecoder::DecodedColumn* pDnStop    = findCol(XT_FIELD_STOCK_DN_STOP);
+            const XtDataDecoder::DecodedColumn* pTotalVol  = findCol(XT_FIELD_STOCK_TOTAL_VOLUMN);
+            const XtDataDecoder::DecodedColumn* pFloatVol  = findCol(XT_FIELD_STOCK_FLOAT_VOLUMN);
+            const XtDataDecoder::DecodedColumn* pOpenDate  = findCol(XT_FIELD_STOCK_OPEN_DATE);
+            const XtDataDecoder::DecodedColumn* pSuspend   = findCol(XT_FIELD_STOCK_SUSPEND);
+
+            if (!pCode)
+                return;
+
+            r_uint32 nRowCount = pCode->rowCount();
+
+            // 诊断: 列出所有找到的列和前3行的值 (disabled - too verbose for production)
+            // LOGI("requestStockListFast: columns found: code={} name={} lastClose={} upStop={} dnStop={} totalVol={} floatVol={} openDate={} suspend={} rows={}",
+            //      pCode ? "Y" : "N", pName ? "Y" : "N", pLastClose ? "Y" : "N",
+            //      pUpStop ? "Y" : "N", pDnStop ? "Y" : "N",
+            //      pTotalVol ? "Y" : "N", pFloatVol ? "Y" : "N",
+            //      pOpenDate ? "Y" : "N", pSuspend ? "Y" : "N", nRowCount);
+            if (pLastClose || pUpStop || pDnStop)
+            {
+                for (r_uint32 i = 0; i < nRowCount && i < 3; ++i)
+                {
+                    string strCode;
+                    if (pCode->isStringType())
+                        strCode = pCode->getString(i);
+                    else
+                    {
+                        char buf[8];
+                        snprintf(buf, sizeof(buf), "%06d", pCode->getInt(i));
+                        strCode = buf;
+                    }
+                    double dRaw = pLastClose ? pLastClose->getDouble(i) : 0;
+                    double dPrec = (dRaw > 100000.0) ? 1000.0 : 100.0;
+                    double dUpChg = pUpStop ? pUpStop->getDouble(i) : 0;
+                    double dDnChg = pDnStop ? pDnStop->getDouble(i) : 0;
+                }
+            }
+
+            for (r_uint32 i = 0; i < nRowCount; ++i)
+            {
+                // 提取股票代码 (INT32 -> %06d 格式化; STRING -> 直接取)
+                string strCode;
+                if (pCode->isStringType())
+                    strCode = pCode->getString(i);
+                else
+                {
+                    char buf[8];
+                    snprintf(buf, sizeof(buf), "%06d", pCode->getInt(i));
+                    strCode = buf;
+                }
+
+                if (strCode.empty())
+                    continue;
+
+                string strName       = (pName && pName->isStringType()) ? pName->getString(i) : "";
+                // 服务端价格存储为整数, 需要按精度缩放
+                // 股票精度: 0.01元 (÷100); 指数精度: 0.001 (÷1000)
+                // 字段5/6存的是涨跌停变动额(±10%前收), 不是涨停价本身
+                double dPrevCloseRaw = pLastClose ? pLastClose->getDouble(i) : 0;
+                double dLimitUpChg   = pUpStop    ? pUpStop->getDouble(i)    : 0;
+                double dLimitDnChg   = pDnStop    ? pDnStop->getDouble(i)    : 0;
+                // 按证券分类判断精度: 股票/优先股÷100, 其他÷1000
+                tkq::TKSecuClass secID = tkq::classify(strMarket, strCode);
+                tkq::SecurityType secType(secID);
+                tkq::SecurityType::MajorKind mk = static_cast<tkq::SecurityType::MajorKind>(secType.majorKind());
+                r_int32 nPrecision = (mk == tkq::SecurityType::MAJOR_KIND_STOCK || mk == tkq::SecurityType::MAJOR_KIND_PREFERRED)
+                                   ? PRICE_PRECISION_STOCK : PRICE_PRECISION_OTHER;
+                double dPrecision = static_cast<double>(nPrecision);
+                double dPrevClose = dPrevCloseRaw / dPrecision;
+                // 涨停价 = (前收原始值 + 变动额) / 精度; 跌停价 = (前收原始值 - 变动额) / 精度
+                double dLimitUp   = (dPrevCloseRaw + dLimitUpChg) / dPrecision;
+                double dLimitDown = (dPrevCloseRaw - dLimitDnChg) / dPrecision;
+                double dTotalVolume  = pTotalVol  ? pTotalVol->getDouble(i)  : 0;
+                double dFloatVolume  = pFloatVol  ? pFloatVol->getDouble(i)  : 0;
+
+                int32_t nIpoDate = 0;
+                if (pOpenDate)
+                {
+                    if (pOpenDate->isStringType())
+                        nIpoDate = atoi(pOpenDate->getString(i).c_str());
+                    else
+                        nIpoDate = pOpenDate->getInt(i);
+                }
+
+                int32_t nSuspend = pSuspend ? pSuspend->getInt(i) : 0;
+
+                r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+                tks::CInstrumentDetailPtr ptrIns = boost::make_shared<tks::CInstrumentDetail>();
+                ptrIns->m_stock.m_strExchangeID     = strMarket;
+                ptrIns->m_stock.m_strInstrumentID   = strCode;
+                ptrIns->m_stock.m_strInstrumentName = strName;
+                ptrIns->m_dPrevClosePrice           = dPrevClose;
+                ptrIns->m_dLimitUpPrice             = dLimitUp;
+                ptrIns->m_dLimitDownPrice           = dLimitDown;
+                ptrIns->m_dTotalVolume              = dTotalVolume;
+                ptrIns->m_dFloatVolume              = dFloatVolume;
+                ptrIns->m_nIpoDate                  = nIpoDate;
+                ptrIns->m_nSuspend                  = nSuspend;
+                ptrIns->m_nPrecision                = nPrecision;
+                ptrIns->m_stock.m_uSecurityID           = tkq::classify(strMarket, strCode);
+
+                instruments[uKey] = ptrIns;
+            }
+        }
+
+        // ── 快速路径: 从列数据直接填 CFutureInstrumentDetail (期货合约) ──
+        void fillFutureInstrumentsFromColumns(const string& strMarket,
+            const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
+            unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
+        {
+            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                auto it = columns.find(fieldName);
+                return (it != columns.end()) ? &it->second : nullptr;
+            };
+
+            const XtDataDecoder::DecodedColumn* pCode       = findCol(XT_FIELD_STOCK_CODE);
+            const XtDataDecoder::DecodedColumn* pName       = findCol(XT_FIELD_STOCK_NAME);
+            const XtDataDecoder::DecodedColumn* pLastClose  = findCol(XT_FIELD_STOCK_LAST_CLOSE);
+            const XtDataDecoder::DecodedColumn* pUpStop     = findCol(XT_FIELD_STOCK_UP_STOP);
+            const XtDataDecoder::DecodedColumn* pDnStop     = findCol(XT_FIELD_STOCK_DN_STOP);
+            const XtDataDecoder::DecodedColumn* pLastOI     = findCol(XT_FIELD_STOCK_LAST_OPEN_INT);
+            const XtDataDecoder::DecodedColumn* pVolMult    = findCol(XT_FIELD_FUTURE_VOL_MULT);
+            const XtDataDecoder::DecodedColumn* pDelivYear  = findCol(XT_FIELD_FUTURE_DELIV_YEAR);
+            const XtDataDecoder::DecodedColumn* pDelivMonth = findCol(XT_FIELD_FUTURE_DELIV_MONTH);
+            const XtDataDecoder::DecodedColumn* pExpireDate = findCol(XT_FIELD_FUTURE_EXPIRE_DATE);
+            const XtDataDecoder::DecodedColumn* pLongMargin = findCol(XT_FIELD_FUTURE_LONG_MARGIN);
+            const XtDataDecoder::DecodedColumn* pShortMargin= findCol(XT_FIELD_FUTURE_SHORT_MARGIN);
+            const XtDataDecoder::DecodedColumn* pMain       = findCol(XT_FIELD_FUTURE_MAIN);
+            const XtDataDecoder::DecodedColumn* pRecent     = findCol(XT_FIELD_FUTURE_RECENT);
+            const XtDataDecoder::DecodedColumn* pNight      = findCol(XT_FIELD_FUTURE_NIGHT);
+            const XtDataDecoder::DecodedColumn* pPosMain    = findCol(XT_FIELD_FUTURE_POS_MAIN);
+
+            if (!pCode)
+                return;
+
+            r_uint32 nRowCount = pCode->rowCount();
+            for (r_uint32 i = 0; i < nRowCount; ++i)
+            {
+                // 提取合约代码 (期货代码不固定6位, 用 %d 而非 %06d)
+                string strCode;
+                if (pCode->isStringType())
+                    strCode = pCode->getString(i);
+                else
+                {
+                    char buf[16];
+                    snprintf(buf, sizeof(buf), "%d", pCode->getInt(i));
+                    strCode = buf;
+                }
+
+                if (strCode.empty())
+                    continue;
+
+                string strName = (pName && pName->isStringType()) ? pName->getString(i) : "";
+                // 服务端价格存储为整数, 需按精度缩放
+                double dPrevCloseRaw = pLastClose ? pLastClose->getDouble(i) : 0;
+                double dLimitUpChg   = pUpStop    ? pUpStop->getDouble(i)    : 0;
+                double dLimitDnChg   = pDnStop    ? pDnStop->getDouble(i)    : 0;
+                tkq::TKSecuClass secID = tkq::classify(strMarket, strCode);
+                tkq::SecurityType secType(secID);
+                tkq::SecurityType::MajorKind mkFut = static_cast<tkq::SecurityType::MajorKind>(secType.majorKind());
+                r_int32 nPrecisionFut = (mkFut == tkq::SecurityType::MAJOR_KIND_STOCK || mkFut == tkq::SecurityType::MAJOR_KIND_PREFERRED)
+                                      ? PRICE_PRECISION_STOCK : PRICE_PRECISION_OTHER;
+                double dPrecision    = static_cast<double>(nPrecisionFut);
+                double dPrevClose    = dPrevCloseRaw / dPrecision;
+                double dLimitUp      = (dPrevCloseRaw + dLimitUpChg) / dPrecision;
+                double dLimitDown    = (dPrevCloseRaw - dLimitDnChg) / dPrecision;
+
+                r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+                tks::CFutureInstrumentDetailPtr ptrIns = boost::make_shared<tks::CFutureInstrumentDetail>();
+                ptrIns->m_stock.m_strExchangeID     = strMarket;
+                ptrIns->m_stock.m_strInstrumentID   = strCode;
+                ptrIns->m_stock.m_strInstrumentName = strName;
+                ptrIns->m_dPrevClosePrice           = dPrevClose;
+                ptrIns->m_dLimitUpPrice             = dLimitUp;
+                ptrIns->m_dLimitDownPrice           = dLimitDown;
+                ptrIns->m_nPrecision                = nPrecisionFut;
+                ptrIns->m_stock.m_uSecurityID       = tkq::classify(strMarket, strCode);
+
+                // 期货特有字段
+                ptrIns->m_nVolumeMultiple       = pVolMult    ? pVolMult->getInt(i)        : 0;
+                ptrIns->m_nDeliveryYear         = pDelivYear  ? pDelivYear->getInt(i)      : 0;
+                ptrIns->m_nDeliveryMonth        = pDelivMonth ? pDelivMonth->getInt(i)     : 0;
+                ptrIns->m_strExpireDate         = (pExpireDate && pExpireDate->isStringType())
+                                                  ? pExpireDate->getString(i) : "";
+                ptrIns->m_dLongMarginRatio      = pLongMargin ? pLongMargin->getDouble(i)  : 0;
+                ptrIns->m_dShortMarginRatio     = pShortMargin? pShortMargin->getDouble(i) : 0;
+                ptrIns->m_nMainContract         = pMain       ? pMain->getInt(i)           : 0;
+                ptrIns->m_nPositionMainContract = pPosMain    ? pPosMain->getInt(i)        : 0;
+                ptrIns->m_bIsRecent             = pRecent     ? (pRecent->getInt(i) != 0)  : false;
+                ptrIns->m_bNightFuture          = pNight      ? (pNight->getInt(i) != 0)   : false;
+                ptrIns->m_dPreOpenInterest      = pLastOI     ? pLastOI->getDouble(i)      : 0;
+
+                instruments[uKey] = ptrIns;
+            }
+        }
+
+        // ── 快速路径: 期货合约列表多分片请求 + 列式解码 ───────────────
+        bool requestFutureListFast(const char* strLabel, const char* strFunc,
+            const json& params, const string& strMarket,
+            unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
+        {
+            using clock = std::chrono::steady_clock;
+
+            static const std::unordered_set<std::string> kFutureListFields = {
+                XT_FIELD_STOCK_CODE,         XT_FIELD_STOCK_NAME,
+                XT_FIELD_STOCK_LAST_CLOSE,   XT_FIELD_STOCK_UP_STOP,
+                XT_FIELD_STOCK_DN_STOP,      XT_FIELD_STOCK_LAST_OPEN_INT,
+                XT_FIELD_FUTURE_VOL_MULT,    XT_FIELD_FUTURE_DELIV_YEAR,
+                XT_FIELD_FUTURE_DELIV_MONTH, XT_FIELD_FUTURE_EXPIRE_DATE,
+                XT_FIELD_FUTURE_LONG_MARGIN, XT_FIELD_FUTURE_SHORT_MARGIN,
+                XT_FIELD_FUTURE_MAIN,        XT_FIELD_FUTURE_RECENT,
+                XT_FIELD_FUTURE_NIGHT,       XT_FIELD_FUTURE_POS_MAIN
+            };
+
+            clock::time_point t0 = clock::now();
+            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            clock::time_point t1 = clock::now();
+            if (resp.empty())
+            {
+                LOGI("[DATA] {}: net={}ms shards=0 (empty)",
+                     strLabel,
+                     std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
+                return false;
+            }
+
+            r_uint32 nTotalRows = 0;
+            clock::time_point tDecode = clock::now();
+            for (const json& shard : resp)
+            {
+                if (shard.empty())
+                    continue;
+
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn> columns =
+                    XtDataDecoder::decodeColumnsFiltered(shard, kFutureListFields);
+                if (columns.empty())
+                    continue;
+
+                auto itCode = columns.find(XT_FIELD_STOCK_CODE);
+                if (itCode != columns.end())
+                    nTotalRows += itCode->second.rowCount();
+
+                fillFutureInstrumentsFromColumns(strMarket, columns, instruments);
+            }
+            clock::time_point t2 = clock::now();
+
+            LOGI("[DATA] {}: net={}ms decode={}ms shards={} rows={}",
+                 strLabel,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t2 - tDecode).count(),
+                 resp.size(), nTotalRows);
+
+            return nTotalRows > 0;
+        }
+
+        // ── 快速路径: 从列数据直接填 CETFDetail (ETF 申赎清单) ──────────
+        void fillETFDetailsFromColumns(const string& strMarket,
+            const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
+            unordered_map<r_uint64, tks::CETFDetailPtr>& etfList)
+        {
+            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                auto it = columns.find(fieldName);
+                return (it != columns.end()) ? &it->second : nullptr;
+            };
+
+            const XtDataDecoder::DecodedColumn* pCode    = findCol(XT_FIELD_ETF_CR_CODE);
+            const XtDataDecoder::DecodedColumn* pName    = findCol(XT_FIELD_ETF_CR_NAME);
+            const XtDataDecoder::DecodedColumn* pCash    = findCol(XT_FIELD_ETF_CR_CASH_COMPONENT);
+            const XtDataDecoder::DecodedColumn* pNavPer  = findCol(XT_FIELD_ETF_CR_NAV_PER_CU);
+            const XtDataDecoder::DecodedColumn* pNav     = findCol(XT_FIELD_ETF_CR_NAV);
+            const XtDataDecoder::DecodedColumn* pEcc     = findCol(XT_FIELD_ETF_CR_ECC);
+            const XtDataDecoder::DecodedColumn* pMaxCash = findCol(XT_FIELD_ETF_CR_MAX_CASH_RATIO);
+            const XtDataDecoder::DecodedColumn* pPublish = findCol(XT_FIELD_ETF_CR_PUBLISH);
+            const XtDataDecoder::DecodedColumn* pCU      = findCol(XT_FIELD_ETF_CR_CU);
+            const XtDataDecoder::DecodedColumn* pCanCre  = findCol(XT_FIELD_ETF_CR_CAN_CREATION);
+            const XtDataDecoder::DecodedColumn* pCanRed  = findCol(XT_FIELD_ETF_CR_CAN_REDEMPTION);
+            const XtDataDecoder::DecodedColumn* pCreLim  = findCol(XT_FIELD_ETF_CR_CREATION_LIMIT);
+            const XtDataDecoder::DecodedColumn* pRedLim  = findCol(XT_FIELD_ETF_CR_REDEMPTION_LIMIT);
+
+            if (!pCode)
+                return;
+
+            r_uint32 nRowCount = pCode->rowCount();
+
+            for (r_uint32 i = 0; i < nRowCount; ++i)
+            {
+                string strCode;
+                if (pCode->isStringType())
+                    strCode = pCode->getString(i);
+                else
+                {
+                    char buf[8];
+                    snprintf(buf, sizeof(buf), "%06d", pCode->getInt(i));
+                    strCode = buf;
+                }
+
+                if (strCode.empty())
+                    continue;
+
+                tks::CETFDetailPtr ptrETF = boost::make_shared<tks::CETFDetail>();
+                ptrETF->m_etfExchID        = strMarket;
+                ptrETF->m_etfCode          = strCode;
+                ptrETF->m_etfName          = (pName && pName->isStringType()) ? pName->getString(i) : "";
+                ptrETF->m_cashBalance      = pCash    ? pCash->getDouble(i)    : 0;
+                ptrETF->m_navPerCU         = pNavPer  ? pNavPer->getDouble(i)  : 0;
+                ptrETF->m_nav              = pNav     ? pNav->getDouble(i)     : 0;
+                ptrETF->m_ecc              = pEcc     ? pEcc->getDouble(i)     : 0;
+                ptrETF->m_maxCashRatio     = pMaxCash ? pMaxCash->getDouble(i) : 0;
+                ptrETF->m_needPublish      = pPublish ? pPublish->getInt(i)    : 0;
+                ptrETF->m_reportUnit       = pCU      ? pCU->getInt(i)         : 0;
+                ptrETF->m_enableCreation   = pCanCre  ? pCanCre->getInt(i)     : 0;
+                ptrETF->m_enableRedemption = pCanRed  ? pCanRed->getInt(i)     : 0;
+                ptrETF->m_creationLimit    = pCreLim  ? pCreLim->getInt(i)     : 0;
+                ptrETF->m_redemptionLimit  = pRedLim  ? pRedLim->getInt(i)     : 0;
+
+                r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+                etfList[uKey] = ptrETF;
+            }
+        }
+
+        // ── Update price cache ────────────────────────────────────────
+        void updatePriceCache(const string& strMarket, const string& strCode,
+                              double dLastPrice, double dHigh, double dLow,
+                              double dOpen, double dPreClose)
+        {
+            r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+
+            tks::CInstrumentPricePtr ptrPrice = tku::getMapValue(
+                m_priceCache, uKey, tks::CInstrumentPricePtr());
+            if (!ptrPrice)
+            {
+                ptrPrice = boost::make_shared<tks::CInstrumentPrice>();
+                ptrPrice->m_stock.m_strExchangeID   = strMarket;
+                ptrPrice->m_stock.m_strInstrumentID = strCode;
+                m_priceCache[uKey] = ptrPrice;
+            }
+
+            ptrPrice->m_dLastPrice    = dLastPrice;
+            ptrPrice->m_dHighestPrice = dHigh;
+            ptrPrice->m_dLowestPrice  = dLow;
+            ptrPrice->m_dOpenPrice    = dOpen;
+            if (dPreClose > 0)
+            {
+                ptrPrice->m_dUpDown     = dLastPrice - dPreClose;
+                ptrPrice->m_dUpDownRate = (ptrPrice->m_dUpDown / dPreClose) * 100.0;
+            }
+        }
+
+        // ── Handle quote subscription response ────────────────────────
+        void handleQuotePush(const string& strMarket, const json& resp)
+        {
+            if (!resp.contains(XT_RSP_PARAMS))
+                return;
+
+            const json& params = resp[XT_RSP_PARAMS];
+
+            // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
+            if (params.contains("B") && params["B"].is_byte_string())
+            {
+                // 获取或创建该市场的 decoder
+                CMirrorDecoder& decoder = m_mirrorDecoders[strMarket];
+
+                // 解码
+                std::unordered_map<r_uint64, tks::CInstrumentPricePtr> decoded =
+                    decoder.decode(strMarket, params);
+                if (decoded.empty())
+                {
+                    return;
+                }
+
+                // 更新 priceCache 并收集变更
+                unordered_map<r_uint64, tks::CInstrumentPricePtr> changedPrices;
+                {
+                    tku::WriteLock lk(m_priceMutex);
+                    for (const auto& pair : decoded)
+                    {
+                        m_priceCache[pair.first] = pair.second;
+                        changedPrices[pair.first] = pair.second;
+                    }
+                }
+
+                // 分发到 CQuotePriceCenter
+                if (!changedPrices.empty())
+                {
+                    tkd::CQuotePriceCenter::instance()->updatePrices(changedPrices);
+                }
+                return;
+            }
+
+            // ── Z/C 格式: 行式数据 (非镜像推送) ──
+            json decodedContent;
+            const json* pContent = nullptr;
+            if (params.contains(XT_RSP_ZLIB))
+            {
+                json decoded = XtDataDecoder::decode(params);
+                if (decoded.empty() || !decoded.contains(XT_RSP_CONTENT))
+                    return;
+                decodedContent = std::move(decoded[XT_RSP_CONTENT]);
+                pContent = &decodedContent;
+            }
+            else
+            {
+                if (params.contains(XT_RSP_HISTORY))
+                {
+                    int hisFlag = params[XT_RSP_HISTORY].as<int>();
+                    if (hisFlag != 0)
+                        return;
+                }
+                if (params.contains(XT_RSP_CONTENT) && params[XT_RSP_CONTENT].is_array())
+                    pContent = &params[XT_RSP_CONTENT];
+            }
+
+            if (pContent && pContent->is_array())
+            {
+                const json& content = *pContent;
+                unordered_map<r_uint64, tks::CInstrumentPricePtr> changedPrices;
+                {
+                    tku::WriteLock lk(m_priceMutex);
+                    for (std::size_t i = 0; i < content.size(); ++i)
+                    {
+                        const json& elem = content[i];
+                        if (!elem.is_object())
+                            continue;
+                        string strCode;
+                        double dPrice = 0, dHigh = 0, dLow = 0, dOpen = 0, dPreClose = 0;
+                        for (const json::key_value_type& m : elem.object_range())
+                        {
+                            int fid = atoi(m.key().c_str());
+                            switch (fid)
+                            {
+                            case XT_L1_FIELD_CODE:
+                                if (m.value().is_int64())
+                                {
+                                    int code = m.value().as<int>();
+                                    char buf[8];
+                                    snprintf(buf, sizeof(buf), "%06d", code);
+                                    strCode = buf;
+                                }
+                                else if (m.value().is_string())
+                                    strCode = m.value().as<std::string>();
+                                break;
+                            case XT_L1_FIELD_LAST_PRICE: dPrice    = m.value().as<double>(); break;
+                            case XT_L1_FIELD_HIGH:       dHigh     = m.value().as<double>(); break;
+                            case XT_L1_FIELD_LOW:        dLow      = m.value().as<double>(); break;
+                            case XT_L1_FIELD_OPEN:       dOpen     = m.value().as<double>(); break;
+                            case XT_L1_FIELD_PRE_CLOSE:  dPreClose = m.value().as<double>(); break;
+                            default: break;
+                            }
+                        }
+                        if (!strCode.empty())
+                        {
+                            updatePriceCache(strMarket, strCode,
+                                dPrice, dHigh, dLow, dOpen, dPreClose);
+                            r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+                            changedPrices[uKey] = m_priceCache[uKey];
+                        }
+                    }
+                }
+                if (!changedPrices.empty())
+                {
+                    tkd::CQuotePriceCenter::instance()->updatePrices(changedPrices);
+                }
+            }
+        }
+
+        // ── 期货全推行情处理 (独立于股票, 使用 CFutureMirrorDecoder) ──────
+        void handleFutureQuotePush(const string& strMarket, const json& resp)
+        {
+            if (!resp.contains(XT_RSP_PARAMS))
+                return;
+
+            const json& params = resp[XT_RSP_PARAMS];
+
+            // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
+            if (params.contains("B") && params["B"].is_byte_string())
+            {
+                // 获取或创建该市场的期货 decoder
+                CFutureMirrorDecoder& decoder = impl->m_futureMirrorDecoders[strMarket];
+
+                // 解码
+                std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> decoded =
+                    decoder.decode(strMarket, params);
+                if (decoded.empty())
+                {
+                    return;
+                }
+
+                // 更新 futurePriceCache + 收集变更
+                vector<tks::CFutureInstrumentPricePtr> changedPrices;
+                for (const auto& pair : decoded)
+                {
+                    impl->m_futurePriceCache[pair.first] = pair.second;
+                    changedPrices.push_back(pair.second);
+                }
+
+                // 更新 DataCenter 期货价格存储 + 发射信号
+                if (!changedPrices.empty())
+                {
+                    tkd::CQuotePriceCenter::instance()->updateFuturePrices(decoded);
+                    impl->m_sigFuturePriceChanged(changedPrices);
+                }
+                return;
+            }
+        }
+
+        // ── K线推送处理 ────────────────────────────────────────────────
+        // 订阅回调: resp 包含 "params", params 内有 "Z"(压缩) 或 "C"(非压缩)
+        // nPeriod: XT_PERIOD_ONE_DAY=日线, XT_PERIOD_ONE_MINUTE=分时
+        void handleKLinePush(const string& strMarket, const string& strCode,
+                             r_int64 nPeriod, const json& resp)
+        {
+            const json* pParams = nullptr;
+            if (resp.contains(XT_RSP_PARAMS))
+                pParams = &resp[XT_RSP_PARAMS];
+            else if (resp.is_object() && (resp.contains(XT_RSP_ZLIB) || resp.contains(XT_RSP_CONTENT)))
+                pParams = &resp;
+            if (!pParams) {
+                LOGW("[PUSH] handleKLinePush: no params in resp, market={} code={} period={}", strMarket, strCode, nPeriod);
+                return;
+            }
+
+            const json& params = *pParams;
+
+            // HIS 标记: 0=推送, 1=分段, 2=完成
+            int hisFlag = -1;
+            if (params.contains(XT_RSP_HISTORY))
+                hisFlag = params[XT_RSP_HISTORY].as<int>();
+
+            // 从 params 提取实际的 market/stock
+            string strActualMarket = strMarket;
+            string strActualCode   = strCode;
+            if (params.contains(XT_REQ_MARKET) && params[XT_REQ_MARKET].is_string())
+                strActualMarket = params[XT_REQ_MARKET].as<string>();
+            if (params.contains(XT_REQ_STOCK))
+            {
+                const json& sv = params[XT_REQ_STOCK];
+                if (sv.is_string())
+                    strActualCode = sv.as<string>();
+                else if (sv.is_int64())
+                {
+                    char buf[8];
+                    snprintf(buf, sizeof(buf), "%06d", sv.as<int>());
+                    strActualCode = buf;
+                }
+            }
+
+            // 处理推送(0)和分段历史(1); 完成标记(2)通常无数据, 跳过
+            if (hisFlag == 2)
+                return;
+
+            // 解码 K线 (decodeKLine 支持 "Z" zlib 和 "B" 非zlib)
+            if (!params.contains("Z") && !params.contains("B"))
+                return;
+
+            std::vector<XtDataDecoder::KLineRow> rows = XtDataDecoder::decodeKLine(params);
+            if (rows.empty()) {
+                // 推送数据为空 (非交易时段或无新K线), 正常行为, 不打印
+                return;
+            }
+
+            if (nPeriod == XT_PERIOD_ONE_DAY)
+                handleDailyKLineData(strActualMarket, strActualCode, rows);
+            else
+                handleTimeShareKLineData(strActualMarket, strActualCode, rows);
+        }
+
+        // ── 日线数据处理: KLineRow → CDailyKLine, 增量合并到 DataCenter ──
+        void handleDailyKLineData(const string& strMarket, const string& strCode,
+                                  const std::vector<XtDataDecoder::KLineRow>& rows)
+        {
+            if (strCode.empty() || strCode == XT_STOCK_ALL) {
+                LOGI("[PUSH] handleDailyKLineData: skip {} (code={} rows={})", strMarket, strCode, rows.size());
+                return;
+            }
+
+            r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+            map<r_int32, tks::CDailyKLinePtr> klineMap;
+
+            for (const XtDataDecoder::KLineRow& row : rows)
+            {
+                r_int32 tradeDate = msToDate(row.time);
+                if (tradeDate <= 0) continue;
+
+                tks::CDailyKLinePtr ptrK = boost::make_shared<tks::CDailyKLine>();
+                ptrK->m_dOpen    = row.open;
+                ptrK->m_dColse   = row.close;
+                ptrK->m_dLowest  = row.low;
+                ptrK->m_dHighest = row.high;
+                ptrK->m_dVolume  = static_cast<double>(row.volume);
+                ptrK->m_dAmount  = row.amount;
+                klineMap[tradeDate] = ptrK;
+            }
+
+            if (!klineMap.empty())
+            {
+                unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr>> updateMap;
+                updateMap[uKey] = std::move(klineMap);
+                tkd::CInstrumentCenter::instance()->updateDailyKLines(updateMap);
+            }
+        }
+
+        // ── 分时数据处理: KLineRow → CTimeShareKLine, 写入 DataCenter + 发射信号 ──
+        void handleTimeShareKLineData(const string& strMarket, const string& strCode,
+                                      const std::vector<XtDataDecoder::KLineRow>& rows)
+        {
+            if (strCode.empty()) return;
+
+            // 只保留今天交易日的数据 (服务器会推历史1分钟线, 不应混入分时图)
+            r_int32 nTodayDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+
+            r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+            vector<tks::CTimeShareKLinePtr> klines;
+            klines.reserve(rows.size());
+
+            for (const XtDataDecoder::KLineRow& row : rows)
+            {
+                // 过滤非今天的数据
+                r_int32 rowDate = msToDate(row.time);
+                if (rowDate != nTodayDate)
+                    continue;
+
+                tks::CTimeShareKLinePtr ptrK = boost::make_shared<tks::CTimeShareKLine>();
+                ptrK->m_nTime     = row.time;
+                ptrK->m_dOpen     = row.open;
+                ptrK->m_dHigh     = row.high;
+                ptrK->m_dLow      = row.low;
+                ptrK->m_dClose    = row.close;
+                ptrK->m_dPreClose = row.preClose;
+                ptrK->m_dVolume   = static_cast<double>(row.volume);
+                ptrK->m_dAmount   = row.amount;
+                klines.push_back(ptrK);
+            }
+
+            if (!klines.empty())
+            {
+                tkd::CInstrumentCenter::instance()->updateTimeShareKLine(uKey, klines);
+                m_sigTimeShareKLine(strMarket, strCode, klines);
+            }
+        }
+    };
+
+    /************************************************************************/
+    /* class CXtQuoteClient                                                */
+    /************************************************************************/
+    CXtQuoteClient::CXtQuoteClient(XunTouQuoteMode eMode)
+    {
+        impl = boost::make_shared<CXtQuoteClientPrivate>(this);
+        impl->m_eMode = eMode;
+    }
+
+    CXtQuoteClient::~CXtQuoteClient()
+    {
+        disconnect();
+    }
+
+    void CXtQuoteClient::setConfig(const XtQuoteClientConfig& config)
+    {
+        impl->m_config = config;
+    }
+
+    bool CXtQuoteClient::connect()
+    {
+        if (impl->m_bConnected)
+            return true;
+
+        // Create session and connect (NetFactory init + TcpSession + XtProtocolHandler all inside)
+        impl->m_session = std::make_unique<tkn::xt::XtRpcSession>();
+
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        impl->m_session->setConnectedHandler(
+            [pImpl]() {
+                pImpl->m_bConnected = true;
+                pImpl->m_sigConnected();
+                // 集中行情模式: 连接建立后异步登录
+                // (不能在 IO 线程同步 bsonRequest, 会死锁; 也不能在 connect() 里同步调,
+                //  因为 connect() 返回时连接尚未建立, m_bConnected 还是 false)
+                if (pImpl->m_eMode == XTQM_CENTRALIZED)
+                {
+                    std::thread([pImpl]() {
+                        if (pImpl->doLogin())
+                        {
+                            LOGI("[CONN] login success, mode={}",
+                                 static_cast<int>(pImpl->m_eMode));
+                            pImpl->m_sigLogined();
+                            // 登录成功后重新订阅 (断线重连场景)
+                            pImpl->impl->resubscribeAll();
+                        }
+                        else
+                        {
+                            LOGW("[CONN] login failed");
+                        }
+                    }).detach();
+                }
+                else
+                {
+                    // 普通行情: 连接建立后直接重新订阅
+                    // (断线重连场景; 首次连接时订阅集合为空, no-op)
+                    pImpl->impl->resubscribeAll();
+                }
+            });
+        impl->m_session->setDisconnectedHandler(
+            [pImpl](std::error_code ec) {
+                pImpl->m_bConnected = false;
+                pImpl->m_bLogined = false;  // Reset login state, will re-login on reconnect
+                LOGW("[CONN] disconnected: mode={}, ec={}/{}",
+                     pImpl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
+                     ec.value(), ec.category().name());
+                pImpl->m_sigDisconnected();
+            });
+        impl->m_session->setErrorHandler(
+            [pImpl](std::error_code ec) {
+                pImpl->m_bConnected = false;
+                LOGE("[CONN] connection error: mode={}, ec={}/{}",
+                     pImpl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
+                     ec.value(), ec.category().name());
+            });
+
+        // 安装 dispatcher 接收服务器主动通知 (未匹配帧, 如 trade_date_changed)
+        impl->m_tradeDateDispatcher = std::make_shared<TradeDateDispatcher>();
+        impl->m_tradeDateDispatcher->onUnmatched =
+            [](const tkn::DecodedMessage& msg) {
+                // 服务器通知是简单 JSON 串: {"type":"trade_date_changed","date":20261121,...}
+                // 用轻量字符串解析, 避免 jsoncons/bson 重头导致编译器堆溢出
+                std::string str(reinterpret_cast<const char*>(msg.payload.data()),
+                                msg.payload.size());
+                if (str.find("\"trade_date_changed\"") == std::string::npos)
+                    return;
+                // 定位 "date": 后的整数
+                std::size_t pos = str.find("\"date\"");
+                if (pos == std::string::npos)
+                    return;
+                pos = str.find(':', pos);
+                if (pos == std::string::npos)
+                    return;
+                ++pos;
+                while (pos < str.size() && (str[pos] == ' ' || str[pos] == '\t')) ++pos;
+                r_int64 nDate = 0;
+                bool bNeg = (pos < str.size() && str[pos] == '-');
+                if (bNeg) ++pos;
+                bool bValid = false;
+                while (pos < str.size() && str[pos] >= '0' && str[pos] <= '9')
+                {
+                    nDate = nDate * 10 + (str[pos] - '0');
+                    ++pos;
+                    bValid = true;
+                }
+                if (bNeg) nDate = -nDate;
+                if (bValid)
+                    tkd::CInstrumentCenter::instance()->notifyTradeDateChanged(nDate);
+            };
+        impl->m_session->setDispatcher(impl->m_tradeDateDispatcher);
+
+        std::string_view strHost(impl->m_config.strHost);
+        std::uint16_t nPort = static_cast<std::uint16_t>(impl->m_config.nPort);
+
+        LOGI("[CONN] connect: mode={} host={} port={} user={}",
+             impl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
+             impl->m_config.strHost, nPort, impl->m_config.strUser);
+
+        if (!impl->m_session->connect(strHost, nPort))
+        {
+            LOGE("[CONN] connect: session->connect failed for {}:{}",
+                 impl->m_config.strHost, nPort);
+            return false;
+        }
+
+        // 集中行情登录已在 connectedHandler 里异步执行 (连接建立后 doLogin)
+        return true;
+    }
+
+    void CXtQuoteClient::disconnect()
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        // Unsubscribe L1 quotes
+        set<string> markets = impl->m_subscribedMarkets;
+        for (const string& strMkt : markets)
+        {
+            unsubscribeMirrorQuoter(strMkt);
+        }
+        impl->m_subscribedMarkets.clear();
+
+        // Unsubscribe time-share K-line
+        set<string> tsKeys = impl->m_subscribedTimeShare;
+        for (const string& strKey : tsKeys)
+        {
+            size_t nPos = strKey.find(':');
+            if (nPos != string::npos)
+                unsubscribeTimeShareKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
+        }
+        impl->m_subscribedTimeShare.clear();
+        impl->m_subscribedAllDaily.clear();
+
+        // Close session (cancels pending requests, closes TcpSession)
+        impl->m_session.reset();
+
+        impl->m_bConnected = false;
+        impl->m_bLogined = false;
+    }
+
+    bool CXtQuoteClient::isConnected() const
+    {
+        return impl->m_bConnected;
+    }
+
+    boost::signals2::connection CXtQuoteClient::connectOnConnected(std::function<void()> slot)
+    {
+        auto conn = impl->m_sigConnected.connect(slot);
+        // 若已连接, 立即触发 (信号可能在 connect() 时已发射, 此时无监听者)
+        if (impl->m_bConnected)
+            slot();
+        return conn;
+    }
+
+    boost::signals2::connection CXtQuoteClient::connectOnLogined(std::function<void()> slot)
+    {
+        auto conn = impl->m_sigLogined.connect(slot);
+        // 若已登录, 立即触发
+        if (impl->m_bLogined)
+            slot();
+        return conn;
+    }
+
+    boost::signals2::connection CXtQuoteClient::connectOnDisconnected(std::function<void()> slot)
+    {
+        return impl->m_sigDisconnected.connect(slot);
+    }
+
+    void CXtQuoteClient::resubscribeAll()
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        // 重新订阅全推行情 (服务器侧状态已丢失, 需重新发送订阅请求)
+        set<string> markets = impl->m_subscribedMarkets;
+        impl->m_subscribedMarkets.clear();
+        for (const string& strMkt : markets)
+        {
+            LOGI("[SUB] resubscribe mirror market={}", strMkt);
+            subscribeMirrorQuoter(strMkt);
+        }
+
+        // 重新订阅分时K线 (持续推送, 断线后需重订阅; 切换合约时有退订, 集合中仅当前合约)
+        set<string> tsKeys = impl->m_subscribedTimeShare;
+        impl->m_subscribedTimeShare.clear();
+        for (const string& strKey : tsKeys)
+        {
+            size_t nPos = strKey.find(':');
+            if (nPos != string::npos)
+            {
+                LOGI("[SUB] resubscribe timeshare {}", strKey);
+                subscribeTimeShareKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
+            }
+        }
+
+        // 重新订阅期货全推行情 (独立于股票, 断线后需重订阅)
+        set<string> futureMarkets = m_subscribedFutureMarkets;
+        m_subscribedFutureMarkets.clear();
+        for (const string& strMkt : futureMarkets)
+        {
+            LOGI("[SUB] resubscribe future market={}", strMkt);
+            subscribeFutureQuoter(strMkt);
+        }
+    }
+
+    XunTouQuoteMode CXtQuoteClient::mode() const
+    {
+        return impl->m_eMode;
+    }
+
+    bool CXtQuoteClient::login()
+    {
+        return impl->doLogin();
+    }
+
+    bool CXtQuoteClient::isLogined() const
+    {
+        return impl->m_bLogined;
+    }
+
+    bool CXtQuoteClient::requestTradeDates(const string& strMarket)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        json params;
+        params[XT_REQ_MARKET]     = strMarket;
+        params[XT_REQ_STOCK]      = XT_STOCK_SPECIAL;
+        params[XT_REQ_META_ID]    = META_ID_TRADE_DATE;
+        params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_START_TIME] = XT_TIMETAG_START;
+        params[XT_REQ_TIMETAG]    = XT_TIMETAG_LATEST;
+        params[XT_REQ_COMPRESS]   = true;
+        params["traderDate"] = 2;
+
+        // 多分片请求 + 解码合并 (带耗时日志)
+        json merged = impl->requestAllAndDecode("requestTradeDates", "requestByCount", params);
+        if (merged.empty())
+            return false;
+
+        set<r_int64> tradeDates;
+        if (!impl->parseTradeDates(merged, tradeDates))
+            return false;
+
+        tkd::CInstrumentCenter::instance()->setTradeDates(tradeDates);
+        return true;
+    }
+
+    bool CXtQuoteClient::requestStockList(const string& strMarket, r_int64 nDate)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        json params;
+        params["stockList"]  = true;
+        params[XT_REQ_MARKET]     = strMarket;
+        params[XT_REQ_META_ID]    = META_ID_STOCK_LIST;
+        params[XT_REQ_STOCK]      = XT_STOCK_ALL;
+        params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_TIMETAG]    = dateToMs(nDate);
+        params[XT_REQ_COMPRESS]   = true;
+
+        // Merge with existing instruments (avoid SH/SZ overwrite)
+        unordered_map<r_uint64, tks::CInstrumentDetailPtr> instruments;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> > ptrExisting =
+            tkd::CInstrumentCenter::instance()->getInstruments();
+        if (ptrExisting)
+            instruments = *ptrExisting;
+
+        // 快速路径: 列式解码, 跳过 JSON 行式中转 (pass2 col2row ~15s → ~0s)
+        std::string strLabel = "requestStockList_" + strMarket;
+        if (!impl->requestStockListFast(strLabel.c_str(), "requestByDaily",
+                                         params, strMarket, instruments))
+            return false;
+
+        tkd::CInstrumentCenter::instance()->setInstruments(instruments);
+        return true;
+    }
+
+    bool CXtQuoteClient::subscribeMirrorQuoter(const string& strMarket)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        if (impl->m_subscribedMarkets.count(strMarket))
+            return true;
+
+        // 构造 subscribeQuotesMirror 订阅参数 (对齐 demo CPyQuoteClient::subscribeMirrorQuoter)
+        json params;
+        params[XT_REQ_MARKET]   = strMarket;
+        params[XT_REQ_STOCK]    = XT_STOCK_ALL;
+        params[XT_REQ_COUNT]    = 5;
+        params[XT_REQ_META_ID]  = META_ID_L1_QUOTE;
+
+        json fields = json::array();
+        for (const char* f : L1_FIELDS)
+            fields.push_back(f);
+        params[XT_REQ_FIELDS] = fields;
+
+        // 订阅全推 L1 行情, 推送数据由 handleQuotePush → CMirrorDecoder 解码
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        string strMktCopy = strMarket;
+        impl->m_session->bsonSubscribe("subscribeQuotesMirror", params,
+            [pImpl, strMktCopy](const json& resp) {
+                // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
+                tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
+                    [pImpl, strMktCopy, respCopy = resp]() {
+                        pImpl->handleQuotePush(strMktCopy, respCopy);
+                    });
+            });
+
+        impl->m_subscribedMarkets.insert(strMarket);
+        return true;
+    }
+
+    void CXtQuoteClient::unsubscribeMirrorQuoter(const string& strMarket)
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        json params;
+        params[XT_REQ_MARKET]  = strMarket;
+        params[XT_REQ_STOCK]   = XT_STOCK_ALL;
+        params[XT_REQ_META_ID] = META_ID_L1_QUOTE;
+
+        impl->m_session->bsonNotify("unsubscribe", params);
+
+        impl->m_subscribedMarkets.erase(strMarket);
+    }
+
+    bool CXtQuoteClient::requestFutureList(const string& strMarket, r_int64 nDate)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        json params;
+        params["stockList"]  = true;
+        params[XT_REQ_MARKET]     = strMarket;
+        params[XT_REQ_META_ID]    = META_ID_STOCK_LIST;
+        params[XT_REQ_STOCK]      = XT_STOCK_ALL;
+        params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_TIMETAG]    = dateToMs(nDate);
+        params[XT_REQ_COMPRESS]   = true;
+
+        // 期货合约列表: 列式解码, 提取期货特有字段
+        unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> instruments;
+        std::string strLabel = "requestFutureList_" + strMarket;
+        if (!impl->requestFutureListFast(strLabel.c_str(), "requestByDaily",
+                                         params, strMarket, instruments))
+            return false;
+
+        tkd::CInstrumentCenter::instance()->setFutureInstruments(instruments);
+        return true;
+    }
+
+    bool CXtQuoteClient::subscribeFutureQuoter(const string& strMarket)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        if (m_subscribedFutureMarkets.count(strMarket))
+            return true;
+
+        // 构造 subscribeQuotesMirror 订阅参数 (对齐 subscribeMirrorQuoter)
+        json params;
+        params[XT_REQ_MARKET]   = strMarket;
+        params[XT_REQ_STOCK]    = XT_STOCK_ALL;
+        params[XT_REQ_COUNT]    = 5;
+        params[XT_REQ_META_ID]  = META_ID_L1_QUOTE;
+
+        json fields = json::array();
+        for (const char* f : L1_FIELDS)
+            fields.push_back(f);
+        params[XT_REQ_FIELDS] = fields;
+
+        // 订阅期货全推 L1 行情, 推送数据由 handleFutureQuotePush → CFutureMirrorDecoder 解码
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        string strMktCopy = strMarket;
+        impl->m_session->bsonSubscribe("subscribeQuotesMirror", params,
+            [pImpl, strMktCopy](const json& resp) {
+                // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
+                tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
+                    [pImpl, strMktCopy, respCopy = resp]() {
+                        pImpl->handleFutureQuotePush(strMktCopy, respCopy);
+                    });
+            });
+
+        m_subscribedFutureMarkets.insert(strMarket);
+        return true;
+    }
+
+    void CXtQuoteClient::unsubscribeFutureQuoter(const string& strMarket)
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        json params;
+        params[XT_REQ_MARKET]  = strMarket;
+        params[XT_REQ_STOCK]   = XT_STOCK_ALL;
+        params[XT_REQ_META_ID] = META_ID_L1_QUOTE;
+
+        impl->m_session->bsonNotify("unsubscribe", params);
+
+        m_subscribedFutureMarkets.erase(strMarket);
+        m_futureMirrorDecoders.erase(strMarket);
+    }
+
+    boost::signals2::connection CXtQuoteClient::connectFuturePriceChanged(
+        std::function<void(const vector<tks::CFutureInstrumentPricePtr>&)> slot)
+    {
+        return m_sigFuturePriceChanged.connect(slot);
+    }
+
+    bool CXtQuoteClient::requestETFList(const string& strMarket, r_int64 nDate)
+    {
+        if (!impl->m_bConnected)
+            return false;
+
+        json params;
+        params["stockList"]  = true;
+        params[XT_REQ_MARKET]     = strMarket;
+        params[XT_REQ_META_ID]    = META_ID_ETF_LIST;
+        params[XT_REQ_STOCK]      = XT_STOCK_ALL;
+        params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_TIMETAG]    = dateToMs(nDate);
+        params[XT_REQ_COMPRESS]   = true;
+
+        // ETF 响应是行式 BSON (zlib 压缩, 无 p4delta 列压缩)
+        // 流式解析: zlib 解压 → 直接遍历 BSON 行 → 提取 13 个字段, 不建 JSON 树
+        std::string strLabel = "requestETFList_" + strMarket;
+        using clock = std::chrono::steady_clock;
+        clock::time_point t0 = clock::now();
+        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByDaily", params);
+        clock::time_point t1 = clock::now();
+        if (resp.empty())
+        {
+            LOGI("[DATA] {}: net={}ms shards=0 (empty)",
+                 strLabel,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
+            return false;
+        }
+
+        // ── BSON 行解析辅助 (内联, 避免 JSON 树开销) ──────────────────
+        auto readU32 = [](const r_uint8* p) -> r_uint32 {
+            return static_cast<r_uint32>(p[0]) | (static_cast<r_uint32>(p[1]) << 8)
+                 | (static_cast<r_uint32>(p[2]) << 16) | (static_cast<r_uint32>(p[3]) << 24);
+        };
+        auto readI32 = [](const r_uint8* p) -> int32_t {
+            return static_cast<int32_t>(static_cast<r_uint32>(p[0])
+                 | (static_cast<r_uint32>(p[1]) << 8)
+                 | (static_cast<r_uint32>(p[2]) << 16)
+                 | (static_cast<r_uint32>(p[3]) << 24));
+        };
+        auto readDouble = [](const r_uint8* p) -> double {
+            double v; std::memcpy(&v, p, 8); return v;
+        };
+        auto readI64 = [](const r_uint8* p) -> int64_t {
+            return static_cast<int64_t>(static_cast<r_uint64>(p[0])
+                 | (static_cast<r_uint64>(p[1]) << 8)
+                 | (static_cast<r_uint64>(p[2]) << 16)
+                 | (static_cast<r_uint64>(p[3]) << 24)
+                 | (static_cast<r_uint64>(p[4]) << 32)
+                 | (static_cast<r_uint64>(p[5]) << 40)
+                 | (static_cast<r_uint64>(p[6]) << 48)
+                 | (static_cast<r_uint64>(p[7]) << 56));
+        };
+        auto cstrLen = [](const r_uint8* p, const r_uint8* pEnd) -> r_uint32 {
+            const r_uint8* s = p;
+            while (p < pEnd && *p != 0) ++p;
+            return static_cast<r_uint32>(p - s);
+        };
+        // 跳过 BSON value (已读过 type + key)
+        auto skipValue = [](const r_uint8*& p, const r_uint8* pEnd, r_uint8 type) {
+            switch (type) {
+            case 0x01: case 0x12: p += 8; break;  // double, int64
+            case 0x02: { r_uint32 l = p[0] | (p[1]<<8) | (p[2]<<16) | (p[3]<<24); p += 4; p += l; break; } // string
+            case 0x03: case 0x04: { r_uint32 s = p[0] | (p[1]<<8) | (p[2]<<16) | (p[3]<<24); p += s; break; } // doc/array
+            case 0x05: { r_uint32 l = p[0] | (p[1]<<8) | (p[2]<<16) | (p[3]<<24); p += 4; p += 1; p += l; break; } // binary
+            case 0x08: p += 1; break;  // bool
+            case 0x10: p += 4; break;  // int32
+            default: p = pEnd; break;
+            }
+        };
+
+        // ── 逐分片流式解析 ────────────────────────────────────────────
+        unordered_map<r_uint64, tks::CETFDetailPtr> etfList;
+        unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock>> allComponents;
+        r_uint32 nTotalRows = 0;
+        clock::time_point tDecode = clock::now();
+
+        for (const json& shard : resp)
+        {
+            if (shard.empty())
+                continue;
+
+            // 非压缩分片: 跳过 (ETF 都是 "Z" 压缩)
+            if (!shard.contains(XT_RSP_ZLIB))
+                continue;
+
+            // zlib 解压 → BSON 字节
+            std::vector<r_uint8> bsonBuf;
+            if (!XtDataDecoder::decompressZlib(shard, bsonBuf))
+                continue;
+
+            const r_uint8* p = bsonBuf.data();
+            const r_uint8* pEnd = p + bsonBuf.size();
+            if (bsonBuf.size() < 5)
+                continue;
+
+            // 顶层 BSON 文档: int32 size + elements + 0x00
+            r_uint32 topSize = readU32(p); p += 4;
+
+            // 遍历顶层元素 (每行是一个 BSON_DOCUMENT, key 是 "0","1",...)
+            while (p < pEnd && *p != 0x00)
+            {
+                r_uint8 topType = *p; ++p;
+                r_uint32 topKeyLen = cstrLen(p, pEnd);
+                p += topKeyLen + 1;
+
+                if (topType != 0x03) // BSON_DOCUMENT
+                {
+                    skipValue(p, pEnd, topType);
+                    continue;
+                }
+
+                // 行文档: int32 size + fields + 0x00
+                const r_uint8* pRow = p;
+                r_uint32 rowSize = readU32(p); p += 4;
+                const r_uint8* rowEnd = pRow + rowSize - 4;
+
+                tks::CETFDetailPtr ptrETF = boost::make_shared<tks::CETFDetail>();
+                ptrETF->m_etfExchID = strMarket;
+
+                // 遍历行内字段
+                while (p < rowEnd && *p != 0x00)
+                {
+                    r_uint8 fType = *p; ++p;
+                    const char* fKey = reinterpret_cast<const char*>(p);
+                    r_uint32 fKeyLen = cstrLen(p, rowEnd);
+                    p += fKeyLen + 1;
+
+                    int nField = atoi(fKey);
+
+                    switch (fType)
+                    {
+                    case 0x02: // BSON_STRING
+                    {
+                        r_uint32 sLen = readU32(p); p += 4;
+                        const char* strPtr = reinterpret_cast<const char*>(p);
+                        p += sLen; // string + 0x00
+                        if (nField == 0 && sLen > 1)
+                            ptrETF->m_etfCode.assign(strPtr, sLen - 1);
+                        else if (nField == 1 && sLen > 1)
+                            ptrETF->m_etfName.assign(strPtr, sLen - 1);
+                    } break;
+                    case 0x01: // BSON_DOUBLE
+                    {
+                        double val = readDouble(p); p += 8;
+                        switch (nField) {
+                        case 2:  ptrETF->m_cashBalance = val; break;
+                        case 3:  ptrETF->m_navPerCU = val; break;
+                        case 4:  ptrETF->m_nav = val; break;
+                        case 5:  ptrETF->m_ecc = val; break;
+                        case 6:  ptrETF->m_maxCashRatio = val; break;
+                        case 11: ptrETF->m_creationLimit = static_cast<r_int64>(val); break;
+                        case 12: ptrETF->m_redemptionLimit = static_cast<r_int64>(val); break;
+                        }
+                    } break;
+                    case 0x10: // BSON_INT32
+                    {
+                        int32_t val = readI32(p); p += 4;
+                        switch (nField) {
+                        case 7:  ptrETF->m_needPublish = val; break;
+                        case 8:  ptrETF->m_reportUnit = val; break;
+                        case 9:  ptrETF->m_enableCreation = val; break;
+                        case 10: ptrETF->m_enableRedemption = val; break;
+                        }
+                    } break;
+                    case 0x12: // BSON_INT64
+                    {
+                        int64_t val = readI64(p); p += 8;
+                        switch (nField) {
+                        case 11: ptrETF->m_creationLimit = val; break;
+                        case 12: ptrETF->m_redemptionLimit = val; break;
+                        }
+                    } break;
+                    case 0x04: // BSON_ARRAY — field 13 = MEM_INFO (成分股列表)
+                    {
+                        if (nField == 13)
+                        {
+                            const r_uint8* pArr = p;
+                            r_uint32 arrSize = readU32(p); p += 4;
+
+                            // 边界检查: 数组不能超出行文档范围 (rowEnd=pRow+rowSize-4, 实际行末=pRow+rowSize)
+                            if (arrSize < 5 || pArr + arrSize > rowEnd + 4)
+                            {
+                                p = (pArr + arrSize <= rowEnd) ? (pArr + arrSize) : rowEnd;
+                                break;
+                            }
+                            const r_uint8* pArrEnd = pArr + arrSize - 4;
+
+                            vector<tkd::CInstrumentCenter::SETFComponentStock> components;
+
+                            while (p < pArrEnd && *p != 0x00)
+                            {
+                                r_uint8 elemType = *p; ++p;
+                                const char* elemKey = reinterpret_cast<const char*>(p);
+                                r_uint32 elemKeyLen = cstrLen(p, pArrEnd);
+                                p += elemKeyLen + 1;
+
+                                if (elemType == 0x03) // BSON_DOCUMENT — 单只成分股
+                                {
+                                    const r_uint8* pComp = p;
+                                    r_uint32 compSize = readU32(p); p += 4;
+                                    // 边界检查: 成分股文档不能超出数组范围 (pArrEnd=pArr+arrSize-4)
+                                    if (compSize < 5 || pComp + compSize > pArrEnd + 4)
+                                    {
+                                        p = (pComp + compSize <= pArrEnd) ? (pComp + compSize) : pArrEnd;
+                                        continue;
+                                    }
+                                    const r_uint8* pCompEnd = pComp + compSize - 4;
+
+                                    tkd::CInstrumentCenter::SETFComponentStock cs;
+
+                                    while (p < pCompEnd && *p != 0x00)
+                                    {
+                                        r_uint8 cType = *p; ++p;
+                                        const char* cKey = reinterpret_cast<const char*>(p);
+                                        r_uint32 cKeyLen = cstrLen(p, pCompEnd);
+                                        p += cKeyLen + 1;
+                                        int cField = atoi(cKey);
+
+                                        switch (cType)
+                                        {
+                                        case 0x02: // STRING
+                                        {
+                                            r_uint32 sLen = readU32(p); p += 4;
+                                            const char* strPtr = reinterpret_cast<const char*>(p);
+                                            p += sLen;
+                                            if (cField == 14 && sLen > 1) cs.strCode.assign(strPtr, sLen - 1);
+                                            else if (cField == 15 && sLen > 1) cs.strName.assign(strPtr, sLen - 1);
+                                        } break;
+                                        case 0x10: // INT32
+                                        {
+                                            int32_t val = readI32(p); p += 4;
+                                            if (cField == 16) cs.nVolume = val;
+                                            else if (cField == 17) cs.nCashSubFlag = val;  // 现金替代标志
+                                            else if (cField == 22)
+                                            {
+                                                // 1=SH, 2=SZ, 3=HK, 4=BJ
+                                                if (val == 1)      cs.strMarket = "SH";
+                                                else if (val == 2) cs.strMarket = "SZ";
+                                                else               cs.strMarket = strMarket;
+                                            }
+                                        } break;
+                                        default:
+                                            skipValue(p, pCompEnd, cType);
+                                            break;
+                                        }
+                                    }
+
+                                    p = pComp + compSize; // 跳过整个成分股文档
+
+                                    if (!cs.strCode.empty())
+                                    {
+                                        if (cs.strMarket.empty())
+                                            cs.strMarket = strMarket;
+                                        components.push_back(std::move(cs));
+                                    }
+                                }
+                                else
+                                {
+                                    skipValue(p, pArrEnd, elemType);
+                                }
+                            }
+
+                            p = pArr + arrSize; // 跳过整个数组
+
+                            // 收集成分股 (循环后批量存储, 避免逐条加锁)
+                            if (!components.empty())
+                            {
+                                r_uint64 uETFKey = tks::CETFDetail::genHashKey(ptrETF->m_etfExchID, ptrETF->m_etfCode);
+                                allComponents[uETFKey] = std::move(components);
+                            }
+                        }
+                        else
+                        {
+                            skipValue(p, rowEnd, fType);
+                        }
+                    } break;
+                    default:
+                        skipValue(p, rowEnd, fType);
+                        break;
+                    }
+                }
+
+                // 确保 p 跳过整个行文档
+                p = pRow + rowSize;
+                if (p < pEnd && *p == 0x00) ++p; // 行文档终止符 (已在 rowSize 内, 此处保险)
+
+                // "S" 字段回退: atoi("S")=0, 可能是代码字符串
+                // (已在 case 0x02 nField==0 处理, 此处无需额外处理)
+
+                if (!ptrETF->m_etfCode.empty())
+                {
+                    r_uint64 nKey = tks::CETFDetail::genHashKey(ptrETF->m_etfExchID, ptrETF->m_etfCode);
+                    etfList[nKey] = ptrETF;
+                    ++nTotalRows;
+                }
+            }
+        }
+
+        clock::time_point t2 = clock::now();
+        LOGI("[DATA] {}: net={}ms decode={}ms shards={} rows={}",
+             strLabel,
+             std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+             std::chrono::duration_cast<std::chrono::milliseconds>(t2 - tDecode).count(),
+             resp.size(), nTotalRows);
+
+        if (etfList.empty())
+            return false;
+
+        tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
+        pCenter->setETFList(strMarket, etfList);
+        pCenter->setETFComponentsBatch(allComponents);
+        pCenter->notifyETFDataChanged();
+        return true;
+    }
+
+    // ====================================================================
+    //  K线数据接口 (仅 proxy 集中行情模式)
+    // ====================================================================
+
+    bool CXtQuoteClient::requestDailyKLine(const string& strMarket, const string& strCode,
+                                           r_int64 nStartDate, r_int64 nEndDate)
+    {
+        if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
+        {
+            LOGW("[DATA] requestDailyKLine: proxy mode required (mode={} logined={})",
+                 static_cast<int>(impl->m_eMode), impl->m_bLogined);
+            return false;
+        }
+
+        // 构造请求参数 (参考 CPyProxyQuoteClient::queryKlineDataFromNetByMarket)
+        json params;
+        params["requestId"]       = 1;
+        params[XT_REQ_META_ID]    = META_ID_L1_KLINE;
+        params[XT_REQ_COUNT]      = std::numeric_limits<int>::max();
+        params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_MARKET]     = strMarket;
+        params[XT_REQ_STOCK]      = strCode;
+        params[XT_REQ_START_TIME] = dateToMs(nStartDate);
+        r_int64 nEndTimeMs = dateToMs(nEndDate);
+        params[XT_REQ_END_TIME]   = nEndTimeMs;
+        params[XT_REQ_TIMETAG]    = nEndTimeMs;
+        params[XT_REQ_COMPRESS]   = true;
+
+        // 多分片请求
+        using clock = std::chrono::steady_clock;
+        clock::time_point t0 = clock::now();
+        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByCount", params);
+        clock::time_point t1 = clock::now();
+        if (resp.empty())
+        {
+            LOGI("[DATA] requestDailyKLine({}{}): bsonRequestAll={}ms shards=0",
+                 strMarket, strCode,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
+            return false;
+        }
+
+        // 逐分片解码 K线
+        r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+        map<r_int32, tks::CDailyKLinePtr> klineMap;
+        r_uint32 nTotalRows = 0;
+
+        for (const json& shard : resp)
+        {
+            if (shard.empty()) continue;
+            // 诊断: 打印分片的字段
+            if (nTotalRows == 0)
+            {
+                string fields;
+                for (const auto& m : shard.object_range())
+                    fields += m.key() + ",";
+            }
+            // bsonRequestAll 返回的每个分片含 "Z"(zlib) 或 "B"(非zlib) 压缩字段
+            if (!shard.contains("Z") && !shard.contains("B")) continue;
+
+            std::vector<XtDataDecoder::KLineRow> rows = XtDataDecoder::decodeKLine(shard);
+            for (const XtDataDecoder::KLineRow& row : rows)
+            {
+                r_int32 tradeDate = msToDate(row.time);
+                if (tradeDate <= 0) continue;
+
+                tks::CDailyKLinePtr ptrK = boost::make_shared<tks::CDailyKLine>();
+                ptrK->m_dOpen    = row.open;
+                ptrK->m_dColse   = row.close;
+                ptrK->m_dLowest  = row.low;
+                ptrK->m_dHighest = row.high;
+                ptrK->m_dVolume  = static_cast<double>(row.volume);
+                ptrK->m_dAmount  = row.amount;
+                klineMap[tradeDate] = ptrK;
+                ++nTotalRows;
+            }
+        }
+
+        clock::time_point t2 = clock::now();
+        LOGI("[DATA] requestDailyKLine({}{}): request={}ms decode={}ms shards={} rows={}",
+             strMarket, strCode,
+             std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count(),
+             std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count(),
+             resp.size(), nTotalRows);
+
+        if (klineMap.empty())
+            return false;
+
+        // 增量合并到 DataCenter
+        unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr>> updateMap;
+        updateMap[uKey] = std::move(klineMap);
+        tkd::CInstrumentCenter::instance()->updateDailyKLines(updateMap);
+        return true;
+    }
+
+    bool CXtQuoteClient::subscribeTimeShareKLine(const string& strMarket, const string& strCode)
+    {
+        if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
+        {
+            LOGW("[SUB] subscribeTimeShareKLine: proxy mode required");
+            return false;
+        }
+
+        string strKey = strMarket + ":" + strCode;
+        if (impl->m_subscribedTimeShare.count(strKey))
+            return true; // 已订阅
+
+        // 构造订阅参数 (参考 CPyProxyQuoteClient::subscribeRealTimeKLine)
+        // startTime = 最大交易日 00:00 (ms), timeTag = 最大交易日 16:10 (ms)
+        r_int64 nMaxTradeDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nTodayStart = dateToMs(nMaxTradeDate);
+
+        json params;
+        params["requestId"]     = 1;
+        params[XT_REQ_MARKET]   = strMarket;
+        params[XT_REQ_STOCK]    = strCode;
+        params[XT_REQ_META_ID]  = META_ID_L1_KLINE;  // 分时K线 (参考 CPyProxyQuoteClient)
+        params[XT_REQ_COUNT]    = 240;  // 一个交易日240条1分钟线
+        params[XT_REQ_PERIOD]   = XT_PERIOD_ONE_MINUTE;
+        params[XT_REQ_START_TIME] = nTodayStart;
+        params[XT_REQ_TIMETAG]  = nTodayStart + 16 * 3600 * 1000 + 10 * 60 * 1000; // 今天16:10 (参考 demo)
+
+        // 订阅推送
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        string strMktCopy = strMarket;
+        string strCodeCopy = strCode;
+        impl->m_session->bsonSubscribe("subscribeByCount", params,
+            [pImpl, strMktCopy, strCodeCopy](const json& resp) {
+                // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
+                tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
+                    [pImpl, strMktCopy, strCodeCopy, respCopy = resp]() {
+                        pImpl->handleKLinePush(strMktCopy, strCodeCopy, XT_PERIOD_ONE_MINUTE, respCopy);
+                    });
+            });
+
+        impl->m_subscribedTimeShare.insert(strKey);
+        LOGI("[SUB] subscribeTimeShareKLine({}{}): subscribed", strMarket, strCode);
+        return true;
+    }
+
+    void CXtQuoteClient::unsubscribeTimeShareKLine(const string& strMarket, const string& strCode)
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        string strKey = strMarket + ":" + strCode;
+        if (!impl->m_subscribedTimeShare.count(strKey))
+            return;
+
+        json params;
+        params[XT_REQ_MARKET]  = strMarket;
+        params[XT_REQ_STOCK]   = strCode;
+        params[XT_REQ_META_ID] = META_ID_L1_KLINE;
+        params[XT_REQ_PERIOD]  = XT_PERIOD_ONE_MINUTE;
+
+        impl->m_session->bsonNotify("unsubscribe", params);
+        impl->m_subscribedTimeShare.erase(strKey);
+        LOGI("[SUB] unsubscribeTimeShareKLine({}{}): unsubscribed", strMarket, strCode);
+    }
+
+    bool CXtQuoteClient::subscribeAllDailyKLine(const string& strMarket)
+    {
+        if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
+        {
+            LOGW("[SUB] subscribeAllDailyKLine: proxy mode required");
+            return false;
+        }
+
+        if (impl->m_subscribedAllDaily.count(strMarket))
+            return true; // 已订阅
+
+        // 构造请求参数: startTime = 市场最大交易日, 用 requestByCount 主动获取历史数据
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nStartTimeMs = (nMaxDate > 0) ? dateToMs(nMaxDate) : 0;
+
+        json params;
+        params["requestId"]     = 1;
+        params[XT_REQ_MARKET]   = strMarket;
+        params[XT_REQ_STOCK]    = XT_STOCK_ALL;
+        params[XT_REQ_META_ID]  = META_ID_L1_KLINE;
+        params[XT_REQ_COUNT]    = std::numeric_limits<int>::max();
+        params[XT_REQ_PERIOD]   = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_START_TIME] = nStartTimeMs;
+        params[XT_REQ_TIMETAG]  = nStartTimeMs;
+        params[XT_REQ_COMPRESS] = true;
+
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        string strMktCopy = strMarket;
+
+        // 用 requestByCount 同步获取历史日线 (bsonRequestAll 返回多分片)
+        auto t0 = std::chrono::steady_clock::now();
+        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByCount", params);
+        auto t1 = std::chrono::steady_clock::now();
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+        LOGI("[SUB] subscribeAllDailyKLine({}): requestByCount={}ms shards={} startTime={} maxDate={}",
+             strMarket, ms, resp.size(), nStartTimeMs, nMaxDate);
+
+        // 逐分片处理
+        r_uint32 nTotalRows = 0;
+        for (const json& shard : resp)
+        {
+            if (shard.empty()) continue;
+            pImpl->handleKLinePush(strMktCopy, XT_STOCK_ALL, XT_PERIOD_ONE_DAY, shard);
+        }
+
+        impl->m_subscribedAllDaily.insert(strMarket);
+        LOGI("[SUB] subscribeAllDailyKLine({}): subscribed, startTime={} (maxDate={})",
+             strMarket, nStartTimeMs, nMaxDate);
+        return true;
+    }
+
+    boost::signals2::connection CXtQuoteClient::connectTimeShareKLine(
+        std::function<void(const string&, const string&,
+                           const vector<tks::CTimeShareKLinePtr>&)> slot)
+    {
+        return impl->m_sigTimeShareKLine.connect(slot);
+    }
+
+    void CXtQuoteClient::init()
+    {
+        // 1. Request trade dates (SH)
+        requestTradeDates(MARKET_SHANGHAI.str);
+
+        // 2. Get max trade date
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        if (nMaxDate == 0)
+            return;
+
+        // 3. Request stock list (SH + SZ)
+        requestStockList(MARKET_SHANGHAI.str, nMaxDate);
+        requestStockList(MARKET_SHENZHEN.str, nMaxDate);
+
+        // 4. Request ETF list
+        requestETFList(MARKET_SHANGHAI.str, nMaxDate);
+        requestETFList(MARKET_SHENZHEN.str, nMaxDate);
+    }
+
+}

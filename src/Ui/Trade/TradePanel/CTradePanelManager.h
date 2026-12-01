@@ -1,0 +1,31 @@
+﻿/*
+ *  主面板 - 交易
+ *  @since：  2026-11-11
+ */
+
+#ifndef __TKC_UI_UIMAIN_CTRADEPANELMANAGER_H__
+#define __TKC_UI_UIMAIN_CTRADEPANELMANAGER_H__
+
+#include <Ui/BasePanel/IBasePanelManager.h>
+
+namespace tkc
+{
+    TK_CLS_PTR_DECL(CTradePanelManagerPrivate);
+
+    // 前项声明
+    class DLL_TRANS_TRADEPANEL CTradePanelManager : public tkc::IBasePanelManager
+    {
+        TK_CLS_IMPL_DECL(CTradePanelManagerPrivate, tkc::IBasePanelManager);
+
+    public:
+        CTradePanelManager(QWidget* parent = nullptr);
+        virtual ~CTradePanelManager();
+
+
+    protected:
+        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+
+        void createUi();
+    }; // class CTradePanelManager
+} // namespace tkc
+#endif // __TKC_UI_UIMAIN_CTRADEPANELMANAGER_H__

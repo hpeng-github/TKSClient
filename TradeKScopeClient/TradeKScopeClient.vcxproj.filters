@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="_external">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000001}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_external\fmt">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_external\jsoncons">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000003}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_external\spdlog">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000004}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="_external\QtAwesome">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000005}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="CBootstrap.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CMetaTypeRegister.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\fmt\format.h">
+      <Filter>_external\fmt</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\jsoncons\json.hpp">
+      <Filter>_external\jsoncons</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\jsoncons_ext\bson\bson.hpp">
+      <Filter>_external\jsoncons</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\spdlog\spdlog.h">
+      <Filter>_external\spdlog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\spdlog\async.h">
+      <Filter>_external\spdlog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\spdlog\sinks\stdout_color_sinks.h">
+      <Filter>_external\spdlog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\spdlog\sinks\daily_file_sink.h">
+      <Filter>_external\spdlog</Filter>
+    </ClInclude>
+    <ClInclude Include="..\external\include\QtAwesome\QtAwesome.h">
+      <Filter>_external\QtAwesome</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="stdafx.cpp" />
+    <ClCompile Include="CBootstrap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CMetaTypeRegister.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Settings.ini">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Settings.ini.lock">
+      <Filter>Resource Files</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="Resource\TradeKScope.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="30" viewBox="0 0 120 30">
+  <!-- Normal -->
+  <g stroke="#505050" stroke-width="2" stroke-linecap="round" fill="none">
+    <line x1="10" y1="10" x2="20" y2="20"/>
+    <line x1="20" y1="10" x2="10" y2="20"/>
+  </g>
+  <!-- Hover -->
+  <g stroke="#E81123" stroke-width="2" stroke-linecap="round" fill="none">
+    <line x1="40" y1="10" x2="50" y2="20"/>
+    <line x1="50" y1="10" x2="40" y2="20"/>
+  </g>
+  <!-- Down -->
+  <g stroke="#B20019" stroke-width="2" stroke-linecap="round" fill="none">
+    <line x1="70" y1="10" x2="80" y2="20"/>
+    <line x1="80" y1="10" x2="70" y2="20"/>
+  </g>
+  <!-- Disabled -->
+  <g stroke="#AAAAAA" stroke-width="2" stroke-linecap="round" fill="none">
+    <line x1="100" y1="10" x2="110" y2="20"/>
+    <line x1="110" y1="10" x2="100" y2="20"/>
+  </g>
+</svg>

@@ -1,0 +1,145 @@
+#ifndef __TKC_UI_STATUSBAR_CSTATUSBARMANAGER_H__
+#define __TKC_UI_STATUSBAR_CSTATUSBARMANAGER_H__
+
+#include <QWidget/BaseWidget/CWidget.h>
+#include <QVariantAnimation>
+#include <QRect>
+#include <QList>
+#include <QDateTime>
+#include <QFontMetrics>
+#include <boost/signals2.hpp>
+#include <Quote/tks_QuoteStructs_Def.h>
+#include <UiResource/CThemeDef.h>
+
+namespace tkc
+{
+    struct IndexItem
+    {
+        QString name;
+        QString value;
+        QString change;     // 涨跌额
+        QString changePct;
+        tkb::EThemeColor colorId; // 涨跌颜色ID
+    };
+
+    struct WatchItem
+    {
+        QString name;
+        QString price;
+        QString change;     // 涨跌额
+        QString changePct;
+        tkb::EThemeColor colorId; // 涨跌颜色ID
+        // 缓存宽度 (在 refreshWatchlist 中一次性计算, paintEvent 复用)
+        int     nameW = 0;
+        int     priceW = 0;
+        int     changeW = 0;
+        int     changePctW = 0;
+    };
+
+    // 状态栏内建简易通知项（severity: 0=info, 1=warn, 2=error）
+    struct NotificationItem
+    {
+        QString     text;
+        QDateTime   time;
+        int         severity;
+    };
+
+    class DLL_TRANS_STATUSBAR CStatusBarManager : public tkb::CWidget
+    {
+    public:
+        // 行情连接状态
+        enum EQuoteConnState
+        {
+            QUOTE_OFFLINE = 0,   // 未连接
+            QUOTE_PARTIAL = 1,   // 部分连接
+            QUOTE_ONLINE  = 2,   // 已连接
+        };
+
+        CStatusBarManager(QWidget* parent = nullptr);
+        virtual ~CStatusBarManager();
+
+        // 行情服务连接状态（由信号驱动）
+        void setQuoteConnState(EQuoteConnState eState);
+        // 根据真实连接状态更新行情连接显示
+        void updateQuoteConnState();
+
+        // 消息通知
+        void addMessage(const QString& text, int severity);
+        void markAllRead();
+        void clearMessages();
+
+    protected:
+        virtual void paintEvent(QPaintEvent* e) override;
+        virtual void timerEvent(QTimerEvent* e) override;
+        virtual void mousePressEvent(QMouseEvent* e) override;
+        virtual void enterEvent(QEnterEvent* e) override;
+
+    private:
+        // 绘制连接状态文字（标签灰 + 状态着色），返回总宽；pRect 输出点击热区
+        int drawStatusText(QPainter& p, int x, const QString& label,
+                           const QString& statusText, const QColor& statClr, QRect* pRect = nullptr);
+
+        // 点击 pill：修改服务地址
+        void editQuoteAddress();
+        void editTradeAddress();
+
+        // 价格回调脏标记节流
+        void onPriceRefreshTick();
+        void ensureRefreshTimer();
+
+        // 滚动定时器按需启停 (内容宽度 > 可见宽度时才滚动)
+        void ensureScrollTimer(bool bNeedScroll);
+
+    private:
+        // 竖向轮播指数
+        QList<IndexItem>                            m_indices;
+        int                                         m_nCurIndex;
+        int                                         m_nIndexTimerId;
+        QVariantAnimation                           m_indexAnim;
+        qreal                                       m_indexOffset;     // 0=当前, -1=完全滑出
+
+        // 横向滚动自选股
+        QList<WatchItem>                            m_watchlist;
+        int                                         m_nScrollOffset;
+        int                                         m_nScrollTimerId;
+
+        // 时钟定时器 (1s, 仅刷新时钟显示)
+        int                                         m_nClockTimerId = -1;
+
+        // 价格回调节流: 脏标记 + 1s 定时器 (替代每次推送直接 refresh+update)
+        int                                         m_nRefreshTimerId = -1;
+        bool                                        m_bPriceDirty = false;
+
+        // 服务连接状态
+        bool                                        m_bTradeConnected; // Mock：恒 true
+        EQuoteConnState                             m_eQuoteConnState; // 行情连接状态
+        QRect                                       m_tradeRect;       // 交易 pill 点击热区
+        QRect                                       m_quoteRect;       // 行情 pill 点击热区
+
+        // 消息通知（内建简易存储）
+        QList<NotificationItem>                     m_notifications;
+        int                                         m_nUnread;
+        QRect                                       m_bellRect;        // 消息区点击热区
+        int                                         m_nCurMsg;         // 当前轮播消息索引
+        int                                         m_nMsgTimerId;     // 消息轮播定时器
+        QRect                                       m_indexZoneRect;   // 指数区点击热区
+        QRect                                       m_watchZoneRect;   // 自选区点击热区
+
+        // 布局参数
+        static const int LEFT_W = 300;              // 指数区宽度
+
+        // 缓存字体度量 (避免 paintEvent 中反复构造, 深层调用栈下减少栈开销)
+        QFontMetrics                               m_fmLabel;
+        QFontMetrics                               m_fmValue;
+
+        // 真实数据订阅
+        void refreshIndices();
+        void refreshWatchlist();
+        std::vector<r_uint64>                      m_indexKeys;         // 指数 stock keys
+        boost::signals2::scoped_connection         m_indexPriceConn;
+        boost::signals2::scoped_connection         m_watchlistChangedConn;
+        boost::signals2::scoped_connection         m_watchlistPriceConn;
+    };
+}
+
+#endif

@@ -1,0 +1,6 @@
+/*
+ * tks__navigation.qss — 【已废弃】
+ *
+ * 此文件已被 tks__main_navigation.qss 完全替代。
+ * 对象名对齐 C++ setObjectName（见 tks__main_navigation.qss 顶部注释）。
+ */

@@ -1,0 +1,352 @@
+﻿#include "CMarketSegmentTable.h"
+#include "CStockFilterPopup.h"
+
+#include <UiResource/CThemeDef.h>
+#include <UiResource/CThemeManager.h>
+#include <UiResource/CQtAwesomeHelper.h>
+#include <QtAwesome/QtAwesome.h>
+#include <utils/Func/CMathex.h>
+
+#include <QPainter>
+#include <QString>
+#include <QMouseEvent>
+
+namespace tkc
+{
+    static const int segIconChars[] = {
+        fa::fa_globe,       // 全市场
+        fa::fa_chart_line,  // 沪A
+        fa::fa_chart_bar,   // 深A
+        fa::fa_rocket,      // 创业板
+        fa::fa_flask,       // 科创板
+        fa::fa_layer_group, // ETF
+        fa::fa_random,      // 可转债
+        fa::fa_star,        // 自选
+    };
+    static const QColor segIconColors[] = {
+        QColor("#4A90D9"), QColor("#E74C3C"), QColor("#3498DB"),
+        QColor("#9B59B6"), QColor("#1ABC9C"), QColor("#2ECC71"),
+        QColor("#E67E22"), QColor("#F39C12"),
+    };
+
+    CMarketSegmentTable::CMarketSegmentTable(QWidget* parent)
+        : tkb::CWidget("market_segment_table", parent)
+    {
+        setFixedHeight(310);
+        setMouseTracking(true);
+        cacheFonts();
+        cacheIcons();
+    }
+
+    void CMarketSegmentTable::cacheIcons()
+    {
+        m_cachedIcons.clear();
+        m_cachedIcons.resize(8);
+        for (int i = 0; i < 8; ++i)
+        {
+            QVariantMap iconOpts;
+            iconOpts["color"] = QVariant::fromValue(segIconColors[i]);
+            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, segIconChars[i], iconOpts);
+        }
+    }
+
+    void CMarketSegmentTable::cacheFonts()
+    {
+        m_fontBase   = TK_FNT(tkb::FNT_StatusBar);
+        m_fontHeader = m_fontBase; m_fontHeader.setBold(true); m_fontHeader.setPointSize(11);
+        m_fontName   = m_fontBase; m_fontName.setPointSize(11);
+        m_fontValue  = m_fontBase; m_fontValue.setPointSize(11);
+    }
+
+    void CMarketSegmentTable::setSegmentStats(const std::vector<tkd::MarketStats>& stats)
+    {
+        m_segStats = stats;
+        update();
+    }
+
+    void CMarketSegmentTable::setCustomNames(const QStringList& names)
+    {
+        m_customNames = names;
+        update();
+    }
+
+    void CMarketSegmentTable::paintEvent(QPaintEvent* e)
+    {
+        Q_UNUSED(e);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::TextAntialiasing);
+
+        int nW = width();
+        int nH = height();
+
+        QColor clrBase = TK_CLR(tkb::CLR_BasicBase);
+        QColor clrBorder = TK_CLR(tkb::CLR_BasicBorder);
+        QColor clrUp   = TK_CLR(tkb::CLR_Price_Up_Bright);
+        QColor clrDown = TK_CLR(tkb::CLR_Price_Down_Bright);
+        QColor clrFlat = TK_CLR(tkb::CLR_Price_Flat_Bright);
+        QColor clrText = TK_CLR(tkb::CLR_TXT_Normal);
+        QColor clrDim  = TK_CLR(tkb::CLR_TXT_DetailsNormal);
+
+        bool bDark = clrBase.red() < 80;
+        QColor clrLine = bDark ? QColor(255, 255, 255, 20) : QColor(0, 0, 0, 15);
+
+        // 列宽按比例
+        int nPad = 16;
+        int nAvailW = nW - nPad * 2;
+
+        struct ColDef { QString header; int ratio; };
+        ColDef cols[] = {
+            { QStringLiteral("板块"),   14 },
+            { QStringLiteral("上涨"),   12 },
+            { QStringLiteral("下跌"),   12 },
+            { QStringLiteral("平盘"),   10 },
+            { QStringLiteral("涨停"),   10 },
+            { QStringLiteral("跌停"),   10 },
+            { QStringLiteral("成交额"), 18 },
+            { QStringLiteral("成交量"), 14 },
+        };
+        int nTotalRatio = 0;
+        for (const auto& c : cols) nTotalRatio += c.ratio;
+
+        int nHeaderH = 34;
+        int nRowH = 34;
+
+        int colWidths[8];
+        for (int i = 0; i < 8; ++i)
+            colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
+
+        // 表头文字 (粗体)
+        p.setFont(m_fontHeader);
+        p.setPen(clrDim);
+        int x = nPad;
+        for (int i = 0; i < 8; ++i)
+        {
+            int align = (i == 0) ? Qt::AlignLeft : Qt::AlignCenter;
+            p.drawText(x, 0, colWidths[i], nHeaderH, Qt::AlignVCenter | align, cols[i].header);
+            x += colWidths[i];
+        }
+
+        // 表头与数据之间的分隔线
+        p.setPen(QPen(clrLine, 1));
+        p.drawLine(nPad, nHeaderH, nW - nPad, nHeaderH);
+
+        // 数据行
+        const auto& segs = tkd::CMarketStatsCollector::segments();
+        int nRows = (int)segs.size();
+
+        for (int i = 0; i < nRows && i < (int)m_segStats.size(); ++i)
+        {
+            int rowY = nHeaderH + i * nRowH;
+            const auto& stat = m_segStats[i];
+
+            x = nPad;
+
+            // 板块图标 (Font Awesome)
+            int iconSize = 14;
+            const QIcon& icon = m_cachedIcons[i % 8];
+            icon.paint(&p, x, rowY + (nRowH - iconSize) / 2, iconSize, iconSize);
+
+            // 板块名
+            p.setFont(m_fontName);
+            p.setPen(clrText);
+            QString segName = (i < m_customNames.size())
+                ? m_customNames[i]
+                : QString::fromUtf8(segs[i].name);
+            p.drawText(x + iconSize + 6, rowY, colWidths[0] - iconSize - 6, nRowH,
+                       Qt::AlignVCenter | Qt::AlignLeft, segName);
+            x += colWidths[0];
+
+            // 上涨
+            p.setFont(m_fontValue);
+            p.setPen(clrUp);
+            p.drawText(x, rowY, colWidths[1], nRowH, Qt::AlignVCenter | Qt::AlignCenter,
+                       QString::number(stat.nUp));
+            x += colWidths[1];
+
+            // 下跌
+            p.setPen(clrDown);
+            p.drawText(x, rowY, colWidths[2], nRowH, Qt::AlignVCenter | Qt::AlignCenter,
+                       QString::number(stat.nDown));
+            x += colWidths[2];
+
+            // 平盘
+            p.setPen(clrFlat);
+            p.drawText(x, rowY, colWidths[3], nRowH, Qt::AlignVCenter | Qt::AlignCenter,
+                       QString::number(stat.nFlat));
+            x += colWidths[3];
+
+            // 涨停
+            p.setPen(clrUp);
+            p.drawText(x, rowY, colWidths[4], nRowH, Qt::AlignVCenter | Qt::AlignCenter,
+                       QString::number(stat.nLimitUp));
+            x += colWidths[4];
+
+            // 跌停
+            p.setPen(clrDown);
+            p.drawText(x, rowY, colWidths[5], nRowH, Qt::AlignVCenter | Qt::AlignCenter,
+                       QString::number(stat.nLimitDown));
+            x += colWidths[5];
+
+            // 成交额
+            p.setPen(clrText);
+            QString sAmount = stat.dTotalAmount > 0
+                ? QStringLiteral("%1亿").arg(stat.dTotalAmount / 1e8, 0, 'f', 1)
+                : QStringLiteral("--");
+            p.drawText(x, rowY, colWidths[6], nRowH, Qt::AlignVCenter | Qt::AlignCenter, sAmount);
+            x += colWidths[6];
+
+            // 成交量
+            QString sVolume = stat.dTotalVolume > 0
+                ? QStringLiteral("%1万").arg(stat.dTotalVolume / 1e4, 0, 'f', 0)
+                : QStringLiteral("--");
+            p.drawText(x, rowY, colWidths[7], nRowH, Qt::AlignVCenter | Qt::AlignCenter, sVolume);
+
+            // 行间分隔线 (细线)
+            if (i < nRows - 1)
+            {
+                p.setPen(QPen(clrLine, 1));
+                p.drawLine(nPad, rowY + nRowH, nW - nPad, rowY + nRowH);
+            }
+        }
+    }
+
+    void CMarketSegmentTable::mousePressEvent(QMouseEvent* e)
+    {
+        if (e->button() != Qt::LeftButton)
+        {
+            tkb::CWidget::mousePressEvent(e);
+            return;
+        }
+
+        // 布局常量 (与 paintEvent 一致)
+        int nPad     = 16;
+        int nHeaderH = 34;
+        int nRowH    = 34;
+
+        int nX = e->pos().x();
+        int nY = e->pos().y();
+
+        // 表头区域不响应
+        if (nY < nHeaderH)
+        {
+            tkb::CWidget::mousePressEvent(e);
+            return;
+        }
+
+        // 确定行 (板块索引)
+        int nRow = (nY - nHeaderH) / nRowH;
+        const auto& segs = tkd::CMarketStatsCollector::segments();
+        if (nRow < 0 || nRow >= (int)segs.size())
+        {
+            tkb::CWidget::mousePressEvent(e);
+            return;
+        }
+
+        // 确定列 (与 paintEvent 的列宽计算一致)
+        struct ColDef { QString header; int ratio; };
+        ColDef cols[] = {
+            { QStringLiteral("板块"),   14 },
+            { QStringLiteral("上涨"),   12 },
+            { QStringLiteral("下跌"),   12 },
+            { QStringLiteral("平盘"),   10 },
+            { QStringLiteral("涨停"),   10 },
+            { QStringLiteral("跌停"),   10 },
+            { QStringLiteral("成交额"), 18 },
+            { QStringLiteral("成交量"), 14 },
+        };
+        int nTotalRatio = 0;
+        for (const auto& c : cols) nTotalRatio += c.ratio;
+
+        int nAvailW = width() - nPad * 2;
+        int colWidths[8];
+        for (int i = 0; i < 8; ++i)
+            colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
+
+        int nCol = -1;
+        int x = nPad;
+        for (int i = 0; i < 8; ++i)
+        {
+            if (nX >= x && nX < x + colWidths[i])
+            {
+                nCol = i;
+                break;
+            }
+            x += colWidths[i];
+        }
+
+        // 列映射: 1=上涨(0), 2=下跌(1), 3=平盘(2), 4=涨停(3), 5=跌停(4)
+        if (nCol < 1 || nCol > 5)
+        {
+            tkb::CWidget::mousePressEvent(e);
+            return;
+        }
+
+        int nStatus = nCol - 1;
+
+        StockFilterCriteria criteria;
+        criteria.nSegmentIndex = nRow;
+        criteria.nStatus = nStatus;
+        criteria.nBucket = -1;
+
+        QPoint globalPos = e->globalPos();
+        CStockFilterPopup* pPopup = new CStockFilterPopup(criteria, globalPos, nullptr);
+        pPopup->show();
+    }
+
+    void CMarketSegmentTable::mouseMoveEvent(QMouseEvent* e)
+    {
+        int nPad     = 16;
+        int nHeaderH = 34;
+        int nRowH    = 34;
+        int nX = e->pos().x();
+        int nY = e->pos().y();
+
+        if (nY < nHeaderH)
+        {
+            setCursor(Qt::ArrowCursor);
+            tkb::CWidget::mouseMoveEvent(e);
+            return;
+        }
+
+        // 列宽计算 (与 paintEvent 一致)
+        struct ColDef { QString header; int ratio; };
+        ColDef cols[] = {
+            { QStringLiteral("板块"),   14 },
+            { QStringLiteral("上涨"),   12 },
+            { QStringLiteral("下跌"),   12 },
+            { QStringLiteral("平盘"),   10 },
+            { QStringLiteral("涨停"),   10 },
+            { QStringLiteral("跌停"),   10 },
+            { QStringLiteral("成交额"), 18 },
+            { QStringLiteral("成交量"), 14 },
+        };
+        int nTotalRatio = 0;
+        for (const auto& c : cols) nTotalRatio += c.ratio;
+
+        int nAvailW = width() - nPad * 2;
+        int colWidths[8];
+        for (int i = 0; i < 8; ++i)
+            colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
+
+        int nCol = -1;
+        int x = nPad;
+        for (int i = 0; i < 8; ++i)
+        {
+            if (nX >= x && nX < x + colWidths[i])
+            {
+                nCol = i;
+                break;
+            }
+            x += colWidths[i];
+        }
+
+        // 数据列 1-7 (上涨~成交量) 显示手指光标
+        if (nCol >= 1 && nCol <= 7)
+            setCursor(Qt::PointingHandCursor);
+        else
+            setCursor(Qt::ArrowCursor);
+
+        tkb::CWidget::mouseMoveEvent(e);
+    }
+}

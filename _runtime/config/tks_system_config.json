@@ -1,0 +1,25 @@
+{
+    "log": {
+        "dir": "userdata/log",
+        "level": "info",
+        "max_size_mb": 500,
+        "max_files": 10
+    },
+    "quote": {
+        "host": "127.0.0.1",
+        "port": 9999,
+        "reconnect_interval_ms": 3000
+    },
+    "trade": {
+        "host": "127.0.0.1",
+        "port": 8888
+    },
+    "thread_pools": {
+        "quote":       { "threads": 2 },
+        "quote_parse": { "threads": 2 },
+        "trade":   { "threads": 1 },
+        "data":    { "threads": 4 },
+        "net":     { "threads": 2 },
+        "general": { "threads": 0 }
+    }
+}

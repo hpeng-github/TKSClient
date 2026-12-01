@@ -1,0 +1,86 @@
+<RCC>
+    <qresource prefix="/image">
+        <file>image/svg/button/tk_img_error.svg</file>
+    </qresource>
+    <qresource prefix="/btn_main_menu">
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_home.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_quote.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_setting.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_strategy.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_tool.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_trade.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_profile.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_home_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_home_nt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_quote_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_quote_nt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_setting_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_setting_nt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_strategy_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_strategy_nt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_tool_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_tool_nt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_trade_dt.svg</file>
+        <file>image/svg/button/MainMenu/tk_img_mainmenu_trade_nt.svg</file>
+    </qresource>
+    <qresource prefix="/dialog_login">
+        <file>image/png/other/img_bg_login_dialog_horizontal.jpg</file>
+        <file>image/png/other/img_btn_dialog_close.png</file>
+        <file>image/svg/button/dialog/tk_img_dialog_close.svg</file>
+        <file>image/svg/button/dialog/tk_img_dialog_arrow_down.svg</file>
+        <file>image/svg/button/dialog/tk_img_dialog_arrow_up.svg</file>
+        <file>image/svg/button/dialog/tk_img_dialog_check.svg</file>
+    </qresource>
+    <qresource prefix="/main_window">
+        <file>image/png/other/tkc_img_main_window_max.png</file>
+        <file>image/png/other/tkc_img_main_window.png</file>
+        <file>image/png/button/img_btn_window_maxsize.png</file>
+        <file>image/png/button/img_btn_window_minsize.png</file>
+        <file>image/png/button/img_btn_window_restore.png</file>
+        <file>image/png/button/img_btn_window_unchecked.png</file>
+    </qresource>
+    <qresource prefix="/btn_system">
+        <file>image/svg/button/System/tk_img_system_theme_daytime.svg</file>
+        <file>image/svg/button/System/tk_img_system_theme_nighttime.svg</file>
+        <file>image/svg/button/System/tk_img_system_close_dt.svg</file>
+        <file>image/svg/button/System/tk_img_system_close_nt.svg</file>
+        <file>image/svg/button/System/tk_img_system_maximize_dt.svg</file>
+        <file>image/svg/button/System/tk_img_system_maximize_nt.svg</file>
+        <file>image/svg/button/System/tk_img_system_minimize_dt.svg</file>
+        <file>image/svg/button/System/tk_img_system_minimize_nt.svg</file>
+        <file>image/svg/button/System/tk_img_system_restore_dt.svg</file>
+        <file>image/svg/button/System/tk_img_system_restore_nt.svg</file>
+    </qresource>
+    <qresource prefix="/btn_quote">
+        <file>image/svg/button/Quote/tk_img_quote_packup.svg</file>
+        <file>image/svg/button/Quote/tk_img_quote_unfold.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_all.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_stock.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_stock_sz.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_etf.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_bond.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_index.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_growth.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_star.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_fund.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_market.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_future.svg</file>
+        <file>image/svg/button/Quote/tk_img_tab_option.svg</file>
+        <file>image/svg/button/Quote/tk_img_arrow_up.svg</file>
+    </qresource>
+    <qresource prefix="/style_sheet">
+        <file>styles/main.qss</file>
+        <file>styles/tks__base.qss</file>
+        <file>styles/tks__scrollbar.qss</file>
+        <file>styles/tks__main_window.qss</file>
+        <file>styles/tks__main_navigation.qss</file>
+        <file>styles/tks__main_title_bar.qss</file>
+        <file>styles/tks__dock.qss</file>
+        <file>styles/tks__button.qss</file>
+        <file>styles/tks__badge.qss</file>
+    </qresource>
+    <qresource prefix="/global">
+        <file>image/png/logo.png</file>
+        <file>image/png/login_logo.png</file>
+    </qresource>
+</RCC>

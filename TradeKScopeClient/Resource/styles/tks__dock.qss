@@ -1,0 +1,39 @@
+/*
+ * tks__dock.qss — Dock 面板
+ *
+ * Token 统一用 {{CLR_xxx}} 风格，对齐 CThemeDef.h 的 EThemeColor 枚举名。
+ */
+
+/* Dock 面板容器 */
+IDockableWidget {
+    background: transparent;
+    border: none;
+}
+
+/* Dock 区域容器、标签控件、标签页 — 去除 QFrame 默认边框 */
+CDockContainer, CDockTabControl, CDockTabPage {
+    border: none;
+}
+
+/* Dock 标题栏（DockManager 自动附加的） */
+CDockTitleBar {
+    background: {{CLR_BasicBase}};
+    border-bottom: 1px solid {{CLR_BasicBorder}};
+    color: {{CLR_TXT_Normal}};
+}
+
+CDockTitleBar QLabel {
+    color: {{CLR_TXT_Normal}};
+    font-weight: 500;
+    padding-left: 4px;
+}
+
+/* Dock 标签页 */
+CDockTabPage {
+    background: {{CLR_BasicBase}};
+}
+
+/* 分割线 */
+CDockSplitter::handle {
+    background: rgb(55, 65, 81);
+}

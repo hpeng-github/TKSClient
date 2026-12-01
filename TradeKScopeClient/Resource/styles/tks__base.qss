@@ -1,0 +1,95 @@
+/*
+ * tks__base.qss — 全局基础控件样式
+ *
+ * 设计原则：
+ *   - 基础规则只设 color / font / selection 等通用属性
+ *   - 不设 background / border / padding / min-height —— 这些由组件级 QSS 或内联样式负责
+ *   - 这样登录框等自定义样式不会被全局规则覆盖
+ *
+ * Token 统一用 {{CLR_xxx}} 风格，对齐 CThemeDef.h 的 EThemeColor 枚举名。
+ */
+
+/* === QWidget（顶层背景） === */
+QWidget {
+    background: {{CLR_WIDGET_Normal}};
+    color: {{CLR_TXT_Normal}};
+    font-family: "Microsoft YaHei UI", "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 13px;
+}
+
+/* === QLabel === */
+QLabel {
+    background: transparent;
+    color: {{CLR_TXT_Normal}};
+}
+
+/* === QPushButton（通用基础：透明无框，视觉态由组件 QSS 接管） === */
+QPushButton {
+    background: transparent;
+    border: none;
+    color: {{CLR_TXT_Normal}};
+}
+
+QPushButton:disabled {
+    color: {{CLR_TXT_DetailsNormal}};
+}
+
+/* === QLineEdit（通用基础：透明无框，边框/背景由组件 QSS 或内联样式负责） === */
+QLineEdit {
+    background: transparent;
+    border: none;
+    color: {{CLR_TXT_Normal}};
+    selection-background-color: {{CLR_Nav_Indicator}};
+}
+
+QLineEdit:disabled {
+    color: {{CLR_TXT_DetailsNormal}};
+}
+
+/* === QToolTip === */
+QToolTip {
+    background: {{CLR_BasicBase}};
+    color: {{CLR_TXT_Normal}};
+    border: 1px solid {{CLR_BasicBorderDeep}};
+    border-radius: 4px;
+    padding: 4px 8px;
+}
+
+/* === QMenu === */
+QMenu {
+    background: {{CLR_BasicBase}};
+    color: {{CLR_TXT_Normal}};
+    border: 1px solid {{CLR_BasicBorderDeep}};
+    border-radius: 4px;
+    padding: 4px 0;
+}
+
+QMenu::item {
+    padding: 6px 20px;
+    border-radius: 0;
+}
+
+QMenu::item:selected {
+    background: {{CLR_BasicBaseDeep}};
+    color: {{CLR_Nav_Indicator}};
+}
+
+/* === QComboBox（通用基础：透明无框，边框/背景由组件 QSS 负责） === */
+QComboBox {
+    background: transparent;
+    border: none;
+    color: {{CLR_TXT_Normal}};
+}
+
+QComboBox:disabled {
+    color: {{CLR_TXT_DetailsNormal}};
+}
+
+QComboBox QAbstractItemView {
+    background: {{CLR_BasicBase}};
+    color: {{CLR_TXT_Normal}};
+    border: 1px solid {{CLR_BasicBorderDeep}};
+    selection-background-color: {{CLR_BasicBaseDeep}};
+    selection-color: {{CLR_TXT_Normal}};
+    outline: none;
+}

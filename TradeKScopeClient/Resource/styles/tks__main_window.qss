@@ -1,0 +1,21 @@
+/*
+ * tks__main_window.qss — 主窗口
+ *
+ * C++ paintEvent 负责绘制渐变背景（性能更好、可控性强），
+ * 这里补充的是 Qt 自动附加的装饰元素。
+ */
+
+/* 主窗口背景由 paintEvent 绘制，QSS 中设为透明以避免覆盖 */
+QMainWindow {
+    background: transparent;
+}
+
+/* 中央内容区域 */
+#central_widget {
+    background: transparent;
+}
+
+/* 主容器 widget（CWidgetList 等） */
+QWidget#main_widget_list {
+    background: transparent;
+}

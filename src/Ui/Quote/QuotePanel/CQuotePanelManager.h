@@ -1,0 +1,62 @@
+﻿/****************************************************************************
+ *  @brief  ：行情主界面 — StackWidget 管理主合约列表/K线详情两个同级页面
+ *  @author  hxp
+ *  @date   : 2025.03.23
+ *  @notices：
+ *     - 3.0：(2026-11-30) StackWidget 架构重构
+ *         page0: 主合约列表 (CQuoteStockListPanel, 含底部分类栏)
+ *         page1: K线详情 (CQuoteChartPanel, 含底部简表菜单栏)
+ *         双击合约切到 page1, ESC 返回 page0
+ ****************************************************************************/
+
+#ifndef __TKC_UI_QUOTEPANEL_CQUOTEPANELMANAGER_H__
+#define __TKC_UI_QUOTEPANEL_CQUOTEPANELMANAGER_H__
+
+#include <Ui/BasePanel/IBasePanelManager.h>
+#include <quoter/SecurityCategory.h>
+
+namespace tkb
+{
+    class CDockArea;
+    class CStackedWidget;
+}
+
+namespace tkc
+{
+    // 前置声明
+    class CQuoteStockListPanel;
+    class CQuoteChartPanel;
+
+    class DLL_TRANS_QUOTEPANEL CQuotePanelManager : public tkc::IBasePanelManager
+    {
+    public:
+        CQuotePanelManager(QWidget* parent = nullptr);
+        virtual ~CQuotePanelManager();
+
+        /// 全局搜索选中合约后, 从外部跳转到该合约的明细视图
+        void showDetail(r_uint64 uKey);
+
+        /// 状态栏点击: 切到主合约列表 (所有股票)
+        void switchToMainList();
+
+        /// 状态栏点击: 切到自选合约列表
+        void switchToWatchlist();
+
+    protected:
+        virtual void keyPressEvent(QKeyEvent* e) override;
+        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+
+        void createUi();
+        void enterDetailMode(r_uint64 uKey);
+        void exitDetailMode();
+
+    private:
+        tkb::CStackedWidget*                        m_pStackedWidget;
+        CQuoteStockListPanel*                       m_pStockListPanel;     // page0
+        CQuoteChartPanel*                           m_pChartPanel;         // page1
+        tkb::CDockArea*                             m_pCenterArea;
+        bool                                        m_bDetailMode;
+    }; // class CQuotePanelManager
+} // namespace tkc
+#endif // __TKC_UI_QUOTEPANEL_CQUOTEPANELMANAGER_H__

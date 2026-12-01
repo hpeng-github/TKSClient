@@ -1,0 +1,103 @@
+/**
+ *  ReconnectPolicy.h — circuit-breaker reconnect with exponential backoff + jitter
+ *
+ *  States: Closed (normal) → Open (stop reconnecting) → HalfOpen (probe)
+ *
+ *  @since  2026-11-16
+ */
+#ifndef __TKN_NET_RECONNECTPOLICY_H__
+#define __TKN_NET_RECONNECTPOLICY_H__
+
+#include "core/NetDefs.h"
+
+#include <chrono>
+#include <random>
+#include <atomic>
+
+namespace tkn {
+
+class ReconnectPolicy {
+public:
+    enum class State { Closed, Open, HalfOpen };
+
+    ReconnectPolicy(std::chrono::milliseconds initialDelay = std::chrono::seconds(1),
+                    std::chrono::milliseconds maxDelay     = std::chrono::seconds(30),
+                    std::size_t failureThreshold            = 10)
+        : m_initialDelay(initialDelay)
+        , m_maxDelay(maxDelay)
+        , m_failureThreshold(failureThreshold)
+    {}
+
+    /// Next reconnect delay (exponential backoff + random jitter)
+    std::chrono::milliseconds nextDelay() {
+        if (m_state.load() == static_cast<int>(State::Open))
+            return std::chrono::milliseconds(-1);  // circuit open: don't reconnect
+
+        // Exponential backoff: initial * 2^failures, capped at max
+        std::size_t exp = m_consecutiveFailures.load();
+        if (exp > 20) exp = 20;  // prevent overflow
+
+        std::int64_t base = m_initialDelay.count() * (1LL << exp);
+        if (base > m_maxDelay.count())
+            base = m_maxDelay.count();
+
+        // Add random jitter [0, base/4)
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::uniform_int_distribution<std::int64_t> dist(0, base / 4);
+        std::int64_t jitter = dist(gen);
+
+        return std::chrono::milliseconds(base + jitter);
+    }
+
+    State state() const {
+        return static_cast<State>(m_state.load());
+    }
+
+    void recordSuccess() {
+        m_consecutiveFailures.store(0);
+        m_state.store(static_cast<int>(State::Closed));
+    }
+
+    void recordFailure() {
+        std::size_t n = m_consecutiveFailures.fetch_add(1) + 1;
+        if (n >= m_failureThreshold) {
+            m_state.store(static_cast<int>(State::Open));
+            m_lastFailure = std::chrono::steady_clock::now();
+        } else if (m_state.load() == static_cast<int>(State::HalfOpen)) {
+            // Half-open probe failed, go back to Open
+            m_state.store(static_cast<int>(State::Open));
+            m_lastFailure = std::chrono::steady_clock::now();
+        }
+    }
+
+    /// Check if circuit should transition from Open → HalfOpen (probe)
+    /// @param openDuration Duration to stay in Open before probing
+    bool tryHalfOpen(std::chrono::seconds openDuration = std::chrono::seconds(60)) {
+        if (static_cast<State>(m_state.load()) != State::Open)
+            return false;
+
+        std::chrono::steady_clock::duration elapsed = std::chrono::steady_clock::now() - m_lastFailure;
+        if (elapsed >= openDuration) {
+            m_state.store(static_cast<int>(State::HalfOpen));
+            return true;
+        }
+        return false;
+    }
+
+    std::size_t consecutiveFailures() const {
+        return m_consecutiveFailures.load();
+    }
+
+private:
+    std::chrono::milliseconds              m_initialDelay;
+    std::chrono::milliseconds              m_maxDelay;
+    std::size_t                            m_failureThreshold;
+    std::atomic<std::size_t>               m_consecutiveFailures{0};
+    std::atomic<int>                       m_state{static_cast<int>(State::Closed)};
+    std::chrono::steady_clock::time_point  m_lastFailure;
+};
+
+} // namespace tkn
+
+#endif // __TKN_NET_RECONNECTPOLICY_H__

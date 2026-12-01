@@ -1,0 +1,231 @@
+﻿# 行情相关结构 
+
+Namespace = tks
+ServiceName = QuoteStructs
+ExportMacro = DLL_TRANS_TKS_QUOTE
+
+Includes = (
+    fmt/format.h,
+    IData/IData.h,
+)
+
+CppIncludes = (
+)
+
+DefIncludes = (
+    Protocol/tks_QuoteStructs_Def.h,
+)
+
+# 格式说明 :
+# ID范围: 10001~10999
+# 字段名: 字段类型[=默认值] | name=字段名 | isKey=是否作为结构唯一标识 ; [// 备注]
+# base: <基类名>  — 继承指定基类（不写则继承 tks::IData）
+# alias: <别名>   — 生成 using <别名> = <类名>; 保持旧名称兼容
+
+###################################################################################################################################################
+########################################################     10001-10099: 基础合约信息    ##########################################################
+###################################################################################################################################################
+# 合约基础信息
+class_CInstrument: {
+id: 10001
+prop: ptr, proto
+fields: (
+    m_strExchangeID:#s| name=市场 | isKey= 1;             // 市场
+    m_strInstrumentID:#s| name=合约代码 | isKey= 1;       // 合约 or 代码
+    m_strInstrumentName:#s| name=合约名称 | isKey=;       // 合约名称
+    m_uSecurityID:#ull | name=证券分类ID | isKey= ;      // 64位分类ID
+)}
+
+###################################################################################################################################################
+########################################################     10100-10199: 合约详情类    ##############################################################
+###################################################################################################################################################
+# 合约详情基类 — 通用字段（跌停/涨停/前收/前结算/停牌）
+class_CInstrumentDetailBase: {
+id: 10100
+prop: ptr, proto
+fields: (
+    m_stock:#CInstrument | name= | isKey= 1;             // 合约
+    m_dLimitDownPrice:#d | name=跌停价 | isKey= ;         // 跌停价
+    m_dLimitUpPrice:#d | name=涨停价 | isKey= ;           // 涨停价
+    m_dPrevClosePrice:#d | name=前收价 | isKey= ;         // 前收价
+    m_dPrevSettlementPrice:#d | name=前结算价 | isKey= ;  // 前结算价
+    m_nSuspend:#i | name=停牌 | isKey= ;                  // 停牌: -1复牌; 0正常; 1当日停牌; >1已停牌天数
+    m_nPrecision:#i32 | name=精度 | isKey= ;              // 价格精度: 100(股票0.01) / 1000(指数ETF债券0.001)
+)}
+
+# 股票合约详情 — 总股本/流通盘/上市日期
+class_CStockInstrumentDetail: {
+id: 10101
+prop: ptr, proto
+base: CInstrumentDetailBase
+alias: CInstrumentDetail
+fields: (
+    m_dTotalVolume:#d | name=总股本 | isKey= ;            // 总股本
+    m_dFloatVolume:#d | name=流通盘 | isKey= ;            // 流通盘
+    m_nIpoDate:#i | name=上市日期 | isKey= ;              // 上市日期
+)}
+
+# 期货合约详情 — 合约乘数/交割年月/到期日/主力/持仓主力/近月/夜盘/多空保证金率/昨持仓
+class_CFutureInstrumentDetail: {
+id: 10102
+prop: ptr, proto
+base: CInstrumentDetailBase
+fields: (
+    m_nVolumeMultiple:#i | name=合约乘数 | isKey= ;       // 合约乘数
+    m_nDeliveryYear:#i | name=交割年 | isKey= ;           // 交割年
+    m_nDeliveryMonth:#i | name=交割月 | isKey= ;          // 交割月
+    m_strExpireDate:#s | name=到期日 | isKey= ;           // 到期日
+    m_nMainContract:#i | name=主力合约 | isKey= ;         // 主力合约: 0非主力; 1主力
+    m_nPositionMainContract:#i | name=持仓主力 | isKey= ; // 持仓主力: 0非; 1是
+    m_bIsRecent:#b | name=近月 | isKey= ;                 // 近月
+    m_bNightFuture:#b | name=夜盘 | isKey= ;              // 夜盘
+    m_dLongMarginRatio:#d | name=多头保证金率 | isKey= ;  // 多头保证金率
+    m_dShortMarginRatio:#d | name=空头保证金率 | isKey= ; // 空头保证金率
+    m_dPreOpenInterest:#d | name=昨持仓 | isKey= ;        // 昨持仓
+)}
+
+# 期权合约详情 — 继承期货详情, 增加合约单位/行权价/标的等
+class_COptionInstrumentDetail: {
+id: 10103
+prop: ptr, proto
+base: CFutureInstrumentDetail
+fields: (
+    m_dOptUnit:#d | name=合约单位 | isKey= ;              // 合约单位
+    m_dMarginUnit:#d | name=单位保证金 | isKey= ;         // 单位保证金
+    m_strOptUndlCode:#s | name=标的代码 | isKey= ;        // 标的代码
+    m_strOptUndlMarket:#s | name=标的市场 | isKey= ;      // 标的市场
+    m_strOptUndlName:#s | name=标的名称 | isKey= ;        // 标的名称
+    m_nOptLotSize:#i | name=整手数 | isKey= ;             // 整手数
+    m_dOptExercisePrice:#d | name=行权价 | isKey= ;       // 行权价
+    m_nOptType:#i | name=期权类型 | isKey= ;              // 期权类型: -1非期权; 0认购; 1认沽
+    m_dOptUndlRiskFreeRate:#d | name=无风险利率 | isKey= ;// 无风险利率
+    m_dOptUndlHistoryRate:#d | name=历史波动率 | isKey= ; // 历史波动率
+)}
+
+###################################################################################################################################################
+########################################################     10200-10299: 价格类    #################################################################
+###################################################################################################################################################
+# 合约价格基类 — 通用价格字段（最新价/涨跌幅/涨跌/开高低/量额/5档买卖）
+class_CInstrumentPriceBase: {
+id: 10200
+prop: ptr, proto
+fields: (
+    m_stock:#CInstrument | name= | isKey= 1;               // 合约
+    m_dLastPrice:#d | name=最新价 | isKey= ;               // 最新价
+    m_dUpDownRate:#d | name=涨跌幅 | isKey= ;              // 涨跌幅
+    m_dUpDown:#d | name=涨跌 | isKey= ;                    // 涨跌
+    m_dLowestPrice:#d | name=最低价 | isKey= ;             // 最低价
+    m_dHighestPrice:#d | name=最高价 | isKey= ;            // 最高价
+    m_dOpenPrice:#d | name=开盘价 | isKey= ;               // 开盘价
+    m_dVolume:#d | name=成交量 | isKey= ;                  // 成交量(手)
+    m_dAmount:#d | name=成交额 | isKey= ;                  // 成交额(元)
+    m_dBidPrice1:#d | name=申买价1 | isKey= ;              // 申买价1
+    m_dBidVolume1:#d | name=申买量1 | isKey= ;             // 申买量1
+    m_dBidPrice2:#d | name=申买价2 | isKey= ;              // 申买价2
+    m_dBidVolume2:#d | name=申买量2 | isKey= ;             // 申买量2
+    m_dBidPrice3:#d | name=申买价3 | isKey= ;              // 申买价3
+    m_dBidVolume3:#d | name=申买量3 | isKey= ;             // 申买量3
+    m_dBidPrice4:#d | name=申买价4 | isKey= ;              // 申买价4
+    m_dBidVolume4:#d | name=申买量4 | isKey= ;             // 申买量4
+    m_dBidPrice5:#d | name=申买价5 | isKey= ;              // 申买价5
+    m_dBidVolume5:#d | name=申买量5 | isKey= ;             // 申买量5
+    m_dAskPrice1:#d | name=申卖价1 | isKey= ;              // 申卖价1
+    m_dAskVolume1:#d | name=申卖量1 | isKey= ;             // 申卖量1
+    m_dAskPrice2:#d | name=申卖价2 | isKey= ;              // 申卖价2
+    m_dAskVolume2:#d | name=申卖量2 | isKey= ;             // 申卖量2
+    m_dAskPrice3:#d | name=申卖价3 | isKey= ;              // 申卖价3
+    m_dAskVolume3:#d | name=申卖量3 | isKey= ;             // 申卖量3
+    m_dAskPrice4:#d | name=申卖价4 | isKey= ;              // 申卖价4
+    m_dAskVolume4:#d | name=申卖量4 | isKey= ;             // 申卖量4
+    m_dAskPrice5:#d | name=申卖价5 | isKey= ;              // 申卖价5
+    m_dAskVolume5:#d | name=申卖量5 | isKey= ;             // 申卖量5
+)}
+
+# 股票价格 — 换手率/委比/委差/动态市盈率
+class_CStockInstrumentPrice: {
+id: 10201
+prop: ptr, proto
+base: CInstrumentPriceBase
+alias: CInstrumentPrice
+fields: (
+    m_dTurnoverRate:#d | name=换手率 | isKey= ;            // 换手率
+    m_dCommRatio:#d | name=委比 | isKey= ;                 // 委比
+    m_dCommDiff:#d | name=委差 | isKey= ;                  // 委差
+    m_dPE2:#d | name=动态市盈率 | isKey= ;                 // 动态市盈率
+)}
+
+# 期货价格 — 持仓量/前结算/结算价/昨持仓/虚实度/预估结算/涨跌停板
+class_CFutureInstrumentPrice: {
+id: 10202
+prop: ptr, proto
+base: CInstrumentPriceBase
+fields: (
+    m_dOpenInterest:#d | name=持仓量 | isKey= ;            // 持仓量
+    m_dPreSettlementPrice:#d | name=前结算价 | isKey= ;    // 前结算价
+    m_dSettlementPrice:#d | name=结算价 | isKey= ;         // 结算价
+    m_dPreOpenInterest:#d | name=昨持仓 | isKey= ;         // 昨持仓
+    m_dPreDelta:#d | name=昨虚实度 | isKey= ;              // 昨虚实度
+    m_dCurrDelta:#d | name=今虚实度 | isKey= ;             // 今虚实度
+    m_dEstimateSettlementPrice:#d | name=预估结算价 | isKey= ; // 预估结算价
+    m_dUpperLimitPrice:#d | name=涨停板 | isKey= ;         // 涨停板
+    m_dLowerLimitPrice:#d | name=跌停板 | isKey= ;         // 跌停板
+)}
+
+###################################################################################################################################################
+########################################################     10300-10399: K线类    ###################################################################
+###################################################################################################################################################
+# 日K线
+class_CDailyKLine: {
+id: 10300
+prop: ptr, proto
+fields: (
+    m_dOpen:#d | name=开盘价 | isKey= ;                    // 开盘价
+    m_dColse:#d | name=收盘价 | isKey= ;                   // 收盘价
+    m_dLowest:#d | name=最低价 | isKey= ;                  // 最低价
+    m_dHighest:#d | name=最高价 | isKey= ;                 // 最高价
+    m_dVolume:#d | name=成交量 | isKey= ;                  // 成交量(手)
+    m_dAmount:#d | name=成交额 | isKey= ;                  // 成交额(元)
+)}
+
+# 分时K线 (1分钟K线, 含时间和昨收)
+class_CTimeShareKLine: {
+id: 10301
+prop: ptr, proto
+fields: (
+    m_nTime:#i64 | name=时间 | isKey= ;                     // 时间 (ms timetag)
+    m_dOpen:#d | name=开盘价 | isKey= ;                    // 开盘价
+    m_dHigh:#d | name=最高价 | isKey= ;                    // 最高价
+    m_dLow:#d | name=最低价 | isKey= ;                     // 最低价
+    m_dClose:#d | name=收盘价 | isKey= ;                   // 收盘价
+    m_dPreClose:#d | name=昨收价 | isKey= ;                // 昨收价
+    m_dVolume:#d | name=成交量 | isKey= ;                  // 成交量
+    m_dAmount:#d | name=成交额 | isKey= ;                  // 成交额
+)}
+
+###################################################################################################################################################
+########################################################     10400-10499: ETF/基金类    ##############################################################
+###################################################################################################################################################
+# ETF 申赎清单详情 (补充合约列表中 ETF 的额外字段)
+class_CETFDetail: {
+id: 10400
+prop: ptr, proto
+fields: (
+    m_etfExchID:#s | name=市场 | isKey= 1;                 // 市场
+    m_etfCode:#s | name=申赎代码 | isKey= 1;               // 申赎代码
+    m_etfName:#s | name=申赎名称 | isKey= ;                // 申赎名称
+    m_cashBalance:#d | name=现金差额 | isKey= ;            // 现金差额
+    m_navPerCU:#d | name=单位净值 | isKey= ;               // 单位净值
+    m_nav:#d | name=净值 | isKey= ;                        // 净值
+    m_ecc:#d | name=预估差额 | isKey= ;                    // 预估差额
+    m_maxCashRatio:#d | name=现金替代比例 | isKey= ;       // 现金替代比例上限
+    m_needPublish:#i | name=是否公布 | isKey= ;            // 是否公布
+    m_reportUnit:#i | name=最小申赎单位 | isKey= ;         // 最小申赎单位 (CU)
+    m_enableCreation:#i | name=是否可申购 | isKey= ;       // 是否可申购
+    m_enableRedemption:#i | name=是否可赎回 | isKey= ;     // 是否可赎回
+    m_creationLimit:#i | name=申购上限 | isKey= ;          // 申购上限
+    m_redemptionLimit:#i | name=赎回上限 | isKey= ;        // 赎回上限
+)}
+
+###################################################################################################################################################
+########################################################     10500-10999: 未来扩展预留    ############################################################
+###################################################################################################################################################

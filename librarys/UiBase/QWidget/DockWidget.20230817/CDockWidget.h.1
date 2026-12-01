@@ -1,0 +1,62 @@
+﻿#ifndef __LKB_LIBRARY_CUSTOMWIDGET_CDOCKWIDGET_H__
+#define __LKB_LIBRARY_CUSTOMWIDGET_CDOCKWIDGET_H__
+
+#include "IDockWidget.h"
+#include <QWidget/BaseWidget/CWidget.h>
+
+namespace LKB
+{
+    // 前项声明
+    class CDockArea;
+    class CDockFrame;
+    class CDockContainer;
+    class CDockFrameContainer;
+
+    class DLL_TRANS_DOCKWIDGET CDockWidget : public CWidget, public IDockWidget
+    {
+        Q_OBJECT
+    public:
+        CDockWidget(int nID, QWidget* parent = NULL);
+        CDockWidget(int nID, CDockArea* pArea, QWidget* parent = NULL);
+        CDockWidget(int nID, CDockFrame* pArea, QWidget* parent = NULL);
+        virtual ~CDockWidget();
+
+        CDockFrame* topLevelDockFrame() const;
+        CDockFrameContainer* dockFrameContainer() const;
+        QList<CDockFrame*> dockFrames() const;
+
+        bool isClosable() const;
+        bool hasTopLevelDockWidget() const;
+        void updateWindowTitle();
+        void hideAndDeleteLater();
+        void titleMouseReleaseEvent();
+
+    protected Q_SLOTS:
+        void onDockAreasAddedOrRemoved();
+        void onDockAreaCurrentChanged(int nIndex);
+
+    protected:
+#if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
+        virtual bool nativeEvent(const QByteArray& array, void* msg, long* ret) override;
+#else
+        virtual bool nativeEvent(const QByteArray& array, void* msg, qintptr* ret) override;
+#endif
+        virtual void hideEvent(QHideEvent* event) override;
+        virtual void showEvent(QShowEvent* event) override;
+        virtual void changeEvent(QEvent* event) override;
+        virtual void closeEvent(QCloseEvent* event) override;
+
+    protected:
+        virtual void moveFloating() override;
+        virtual void finishDragging() override;
+        virtual void startFloating(const QPoint& pt, const QSize& sz, EDragState eState, QWidget* pMouseEventHandler) override;
+        
+        void initFloatingGeometry(const QPoint& pt, const QSize& sz);
+        void startDragging(const QPoint& pt, const QSize& sz, QWidget* pMouseEventHandler);
+        bool restoreState(CDockXmlReader& reader, bool bTest);
+
+        EDragState                                            m_eDragState;
+        CDockFrameContainer*                                  m_pDockFrameContainer;
+    };
+}
+#endif

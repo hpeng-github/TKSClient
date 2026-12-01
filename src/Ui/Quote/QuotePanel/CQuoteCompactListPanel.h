@@ -1,0 +1,80 @@
+﻿/*
+ *  行情面板 - 左侧精简合约列表 + 自选股
+ *  @since：  2026-11-12
+ */
+
+#ifndef __TKC_UI_QUOTE_CQUOTECOMPACTLISTPANEL_H__
+#define __TKC_UI_QUOTE_CQUOTECOMPACTLISTPANEL_H__
+
+#include <QWidget/DockWidget/IDockableWidget.h>
+#include <quoter/SecurityCategory.h>
+#include <boost/signals2.hpp>
+#include <QTimer>
+#include <QHash>
+
+namespace tkb
+{
+    class CToolButton;
+    class CStackedWidget;
+    class CHpfTable;
+    class CHpfTableModel;
+    class CFilterTabBar;
+    class CLineEdit;
+}
+
+class QToolButton;
+
+namespace tkc
+{
+    class DLL_TRANS_QUOTEPANEL CQuoteCompactListPanel : public tkb::IDockableWidget
+    {
+    public:
+        CQuoteCompactListPanel(QWidget* parent = nullptr);
+        virtual ~CQuoteCompactListPanel();
+
+        void populateStockList();
+        void populateFavoritesList();
+
+        // ── 外部控制接口 (菜单栏移出到 CQuotePanelManager) ──
+        void setLocalMarketType(int nType);                 // 0=股票 1=期货 2=期权
+        void setCompactCategoryFilter(tkq::TKSecuClass cat); // 设置分类过滤并刷新
+        void setFutureMarketFilter(const QString& exchange, int nVarietyIndex = -1); // 期货模式: 按交易所+品种过滤
+
+    protected:
+        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        void createUi();
+
+    private:
+        void subscribeStockPriceChanges();
+        void onPriceTick();
+        void populateFutureList();
+        void populateOptionList();
+
+    private:
+        tkb::CToolButton*                           m_pBtnContracts;
+        tkb::CToolButton*                           m_pBtnFavorites;
+        QToolButton*                                m_pBtnMenu;
+        tkb::CLineEdit*                             m_pSearchBox;
+        tkb::CHpfTable*                             m_pTable;
+        tkb::CHpfTable*                             m_pFavoritesTable;
+        QSharedPointer<tkb::CHpfTableModel>         m_pModel;
+        QSharedPointer<tkb::CHpfTableModel>         m_pFavModel;
+        tkb::CStackedWidget*                        m_pStackedLayout;
+        int                                         m_nLocalMarketType = 0;
+        tkq::TKSecuClass                            m_filterCategory = 0;
+        QString                                     m_strFutureExchange;
+        int                                         m_nFutureVarietyIndex = -1;  // -1=全部
+        QString                                     m_strSearchText;
+        QTimer*                                     m_pRefreshTimer = nullptr;
+        bool                                        m_bDataDirty = false;
+        boost::signals2::connection                 m_priceConn;
+        boost::signals2::connection                 m_favPriceConn;
+        boost::signals2::connection                 m_instrumentsConn;
+        boost::signals2::connection                 m_futureInstrConn;
+
+        // stockHash → 行号索引 (价格回调直接定位, 避免 sToQs + getDataByKey)
+        QHash<r_uint64, r_int32>                    m_rowIndexByStockHash;
+        QHash<r_uint64, r_int32>                    m_favRowIndexByStockHash;
+    }; // class CQuoteCompactListPanel
+} // namespace tkc
+#endif // __TKC_UI_QUOTE_CQUOTECOMPACTLISTPANEL_H__

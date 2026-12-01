@@ -1,0 +1,6 @@
+/*
+ * tks__title_bar.qss — 【已废弃】
+ *
+ * 此文件已被 tks__main_title_bar.qss 完全替代。
+ * 对象名对齐 C++ setObjectName（见 tks__main_title_bar.qss 顶部注释）。
+ */

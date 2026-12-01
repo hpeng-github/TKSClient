@@ -1,0 +1,245 @@
+﻿#include "CHpfTableModel.h"
+#include <utils/Algorithm/SortAlgorithm.hpp>
+#include <UiResource/CThemeDef.h>
+
+namespace tkb
+{
+    /************************************************************************/
+    /* class CHpfDataCompareTraits                                          */
+    /************************************************************************/
+    CHpfDataCompareTraits::CHpfDataCompareTraits(CHpfTableModel* pModel)
+        : m_pModel(pModel)
+    {
+
+    }
+
+    int CHpfDataCompareTraits::compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const
+    {
+        int nResult = 0;
+        if (NULL == left)
+        {
+            nResult = -1;
+        }
+        else if (NULL == right)
+        {
+            nResult = 1;
+        }
+        else if (NULL != m_pModel)
+        {
+            if (m_pModel->isCustomSort())
+            {
+                nResult = m_pModel->customCompare(left, right);
+            }
+            else
+            {
+                int n = left->m_nAddSeq - right->m_nAddSeq;
+                nResult = (m_pModel->isAscendingOrder() ? n : -n);
+            }
+        }
+        return nResult;
+    }
+
+
+    /************************************************************************/
+    /* class CHpfTableModel                                                 */
+    /************************************************************************/
+    CHpfTableModel::CHpfTableModel(r_int8 nSortOrder/* = Qt::DescendingOrder*/)
+        : m_nSortOrder(nSortOrder)
+        , m_nRowHeight(TABLE_DEFAULT_ROW_HEIGHT)
+    {
+        m_traits = QSharedPointer<CHpfDataCompareTraits>::create(this);
+    }
+
+    CHpfTableModel::~CHpfTableModel()
+    {
+
+    }
+
+    IBaseTableDataQtr CHpfTableModel::getDataByKey(r_uint64 uHashKey) const
+    {
+        tku::ReadLock lk(m_mutex);
+        return tkb::getMapValue(m_allDatas, uHashKey, IBaseTableDataQtr());
+    }
+
+    IBaseTableDataQtr CHpfTableModel::getDataByKey(const QString& qsKey) const
+    {
+        r_uint64 uHashKey = tkb::hash(qsKey);
+        return getDataByKey(uHashKey);
+    }
+
+    EThemeFont CHpfTableModel::columnFont(r_int32 nColID) const
+    {
+        return FNT_Normal;
+    }
+
+    EThemeColor CHpfTableModel::getBackgroundColor(r_int32 nRowIndex) const
+    {
+        return CLR_NONE;
+    }
+
+    r_int32 CHpfTableModel::rowHeight() const
+    {
+        return m_nRowHeight;
+    }
+
+    r_int32 CHpfTableModel::rowTotalHeight() const
+    {
+        return borderWidth() + rowHeightWithLine() * rowCount();
+    }
+
+    r_int32 CHpfTableModel::borderWidth() const
+    {
+        return 1;
+    }
+
+    r_int32 CHpfTableModel::rowHeightWithLine() const
+    {
+        return m_nRowHeight + 1;
+    }
+
+    r_int32 CHpfTableModel::customCompare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const
+    {
+        if (!left) return -1;
+        if (!right) return 1;
+
+        return QString::compare(left->key(), right->key());
+    }
+
+    void CHpfTableModel::clearData()
+    {
+        tku::WriteLock lk(m_mutex);
+        m_datas.clear();
+        m_allDatas.clear();
+    }
+
+    void CHpfTableModel::reloadData(QList<IBaseTableDataQtr>& datas)
+    {
+        tku::WriteLock lk(m_mutex);
+        // 内部排序一次 O(n log n), 替代逐个 updateData 的 O(n²) 二分插入
+        if (m_traits)
+        {
+            std::sort(datas.begin(), datas.end(),
+                [this](const IBaseTableDataQtr& a, const IBaseTableDataQtr& b) {
+                    return m_traits->compare(a, b) < 0;
+                });
+        }
+        m_datas = std::move(datas);
+        // 重建 hash 索引
+        m_allDatas.clear();
+        m_allDatas.reserve(m_datas.size());
+        for (const IBaseTableDataQtr& d : m_datas)
+        {
+            if (d)
+                m_allDatas[d->hashKey(true)] = d;
+        }
+    }
+
+    void CHpfTableModel::updateData(IBaseTableDataQtr qtrData)
+    {
+        if (qtrData)
+        {
+            r_uint64 llHashKey = qtrData->hashKey(true);
+            IBaseTableDataQtr qtrRawData = getDataByKey(llHashKey);
+            if (qtrRawData)
+            {
+                doUpdateData(llHashKey, qtrData);
+            }
+            else
+            {
+                doAddData(llHashKey, qtrData);
+            }
+        }
+    }
+
+    r_int32 CHpfTableModel::rowCount() const
+    {
+        tku::ReadLock lk(m_mutex);
+        return m_datas.size();
+    }
+
+    QString CHpfTableModel::getDisplayQString(r_int32 nColumnID, r_int32 nRowIndex) const
+    {
+        IBaseTableDataQtr qData = getDataByIndex(nRowIndex);
+        return TK_GETFUNC(qData, getDisplayQString, "", nColumnID);
+    }
+
+    IBaseTableDataQtr CHpfTableModel::getDataByIndex(r_int32 nRowIndex) const
+    {
+        tku::ReadLock lk(m_mutex);
+        if (m_datas.size() > nRowIndex)
+        {
+            return m_datas[nRowIndex];
+        }
+        return IBaseTableDataQtr();
+    }
+
+    void CHpfTableModel::snapshotAllDisplay()
+    {
+        tku::ReadLock lk(m_mutex);
+        for (const IBaseTableDataQtr& qData : m_datas)
+        {
+            if (qData)
+                qData->snapshotDisplay();
+        }
+    }
+
+    void CHpfTableModel::enableAllDualDisplay(bool b)
+    {
+        tku::ReadLock lk(m_mutex);
+        for (const IBaseTableDataQtr& qData : m_datas)
+        {
+            if (qData)
+                qData->enableDualDisplay(b);
+        }
+    }
+
+    bool CHpfTableModel::isCustomSort() const
+    {
+        return false;
+    }
+
+    bool CHpfTableModel::isAscendingOrder() const
+    {
+        return Qt::AscendingOrder == m_nSortOrder;
+    }
+
+    void CHpfTableModel::doAddData(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
+    {
+        tku::WriteLock lk(m_mutex);
+        int idx = getInsertIndex(llHashKey, qtrData);
+        if (idx < 0)
+            idx = 0;  // 防御: blurResult 极端情况返回 -1
+        m_datas.insert(idx, qtrData);
+        m_allDatas[llHashKey] = qtrData;
+    }
+
+    void CHpfTableModel::doUpdateData(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
+    {
+        tku::WriteLock lk(m_mutex);
+
+        auto it = m_allDatas.find(llHashKey);
+        if (it == m_allDatas.end())
+            return;
+
+        IBaseTableDataQtr qtrOldData = it.value();
+
+        // 从 m_datas 中删除旧数据 (用旧数据做二分查找定位)
+        int idx = tku::binarySearch(m_datas, m_datas.size(), qtrOldData, m_traits, tku::BSM_ACCURATE);
+        if (idx >= 0)
+            m_datas.removeAt(idx);
+
+        // 用新数据重新二分查找插入位置 (key 可能变了, 排序位置可能不同)
+        int newIdx = getInsertIndex(llHashKey, qtrData);
+        if (newIdx < 0)
+            newIdx = 0;
+        m_datas.insert(newIdx, qtrData);
+
+        m_allDatas[llHashKey] = qtrData;
+    }
+
+    int CHpfTableModel::getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
+    {
+        return tku::binarySearch(m_datas, m_datas.size(), qtrData, m_traits, tku::BSM_BLUR);
+    }
+
+}

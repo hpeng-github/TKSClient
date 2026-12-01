@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Base">
+      <UniqueIdentifier>{11e3bf55-6d9e-49d8-87d8-74a6a696d700}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\table">
+      <UniqueIdentifier>{db53d5af-198f-426f-a827-5a3a551b50f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\table">
+      <UniqueIdentifier>{9cdc0edd-836f-41f9-9d2a-04c7d039a03b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\common">
+      <UniqueIdentifier>{53250fd3-6786-4f37-8ad0-57990a2468b3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\common">
+      <UniqueIdentifier>{014da191-c1f7-4216-8597-f675f20cb2d5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\delegate">
+      <UniqueIdentifier>{d5991abc-6d46-4b16-b52b-757739f9660b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\delegate">
+      <UniqueIdentifier>{8be5a514-452f-4997-b2dc-930086de378a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="stdafx.cpp" />
+    <ClCompile Include="CHpfTable.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfTableBody.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfTableBodyColumn.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfTableHeader.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfTableHeaderColumn.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfTableModel.cpp">
+      <Filter>Source Files\table</Filter>
+    </ClCompile>
+    <ClCompile Include="CTableStruct.cpp">
+      <Filter>Source Files\common</Filter>
+    </ClCompile>
+    <ClCompile Include="IBaseTableDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
+    <ClCompile Include="CFlashDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="IBaseTable.h">
+      <Filter>Base</Filter>
+    </ClInclude>
+    <ClInclude Include="IBaseTableBody.h">
+      <Filter>Base</Filter>
+    </ClInclude>
+    <ClInclude Include="IBaseTableHeader.h">
+      <Filter>Base</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTable.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTableBody.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTableBodyColumn.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTableHeader.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTableHeaderColumn.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfTableModel.h">
+      <Filter>Header Files\table</Filter>
+    </ClInclude>
+    <ClInclude Include="CTableDef.h">
+      <Filter>Header Files\common</Filter>
+    </ClInclude>
+    <ClInclude Include="CTableStruct.h">
+      <Filter>Header Files\common</Filter>
+    </ClInclude>
+    <ClInclude Include="IBaseTableDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+    <ClInclude Include="CFlashDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
