@@ -1,0 +1,282 @@
+# TKS 项目编码规范
+
+> 本文件为项目强制规范，IDE 自动加载到每次对话上下文。所有代码（含 AI 生成）必须严格遵守。
+
+---
+
+## 1. 项目架构概览
+
+### 目录结构
+
+| 目录 | 职责 |
+|---|---|
+| `librarys/Common/` | 底层工具库：类型定义、数学、线程、序列化、日志、网络 |
+| `librarys/UiBase/` | Qt UI 基础组件库：基础控件、表格、停靠、K线、主题 |
+| `src/` | 应用层代码：行情/交易/策略/工具面板、客户端、环境配置 |
+| `protocol/` | 数据协议定义：IData 接口、Quote 结构体（部分代码生成） |
+| `bufferix/` | 数据中心：合约管理、行情缓存、自选股、统计 |
+| `external/` | 第三方依赖：fmt、jsoncons、spdlog、QtAwesome |
+| `TradeKScopeClient/` | 程序入口：main.cpp、启动引导、资源文件 |
+
+### 依赖关系
+
+```
+TradeKScopeClient → src → librarys(Common + UiBase) → external
+                              ↓
+                          protocol + bufferix
+```
+
+### 模块职责
+
+- **`librarys/Common/utils/`** — 类型别名、数学函数、线程池、序列化、日志、单例模板
+- **`librarys/Common/quoter/`** — 证券分类、市场定义、行情元数据
+- **`librarys/Common/net_xt/`** — Xt 协议网络层
+- **`librarys/UiBase/QWidget/BaseWidget/`** — CWidget、CWidgetList、CPushButton 等基础控件
+- **`librarys/UiBase/QWidget/BaseTable/`** — CHpfTable 高性能表格框架
+- **`librarys/UiBase/QWidget/CustomWidget/`** — CFilterTabBar、CCustomWindow 等复合控件
+- **`librarys/UiBase/QWidget/DockWidget/`** — IDockableWidget 停靠面板系统
+- **`librarys/UiBase/QWidget/KLineWidget/`** — CKLineMainWidget K线图表
+- **`librarys/UiBase/UiResource/`** — CThemeManager 主题、CImageCenter 图标、CColorCenter 颜色
+- **`src/Ui/Quote/QuotePanel/`** — 行情面板：合约列表、K线详情、盘口
+- **`src/Client/XtQuoteClient/`** — Xt 行情客户端、镜像解码器
+- **`src/Env/`** — 用户设置、路径管理
+
+---
+
+## 2. 强制编码规范
+
+### 2.1 禁止项
+
+- **【强制】禁止 `auto`**：所有变量必须显式写出完整类型名
+- **【强制】禁止基本类型**：必须使用 `CTypes.h` 中的别名
+  - `int` → `r_int32`，`unsigned int` → `r_uint32`
+  - `short` → `r_int16`，`unsigned short` → `r_uint16`
+  - `long long` → `r_int64`，`unsigned long long` → `r_uint64`
+  - `unsigned char` → `r_uint8`，`char` 保留（字符串用）
+  - 例外：`size_t` 保留、`unsigned long` 保留（Windows API 要求）
+- **【强制】禁止浮点直接比较**：必须使用 `CMathex.h` 中的函数
+  - `a == b` → `tku::isEqual(a, b)`
+  - `a > b` → `tku::isGreater(a, b)`
+  - `a < b` → `tku::isLess(a, b)`
+  - `a == 0` → `tku::isZero(a)`
+  - `a > 0` → `tku::isGreaterThanZero(a)`
+  - 例外：整数类型直接用 `>` `<` `==`
+- **【强制】禁止魔法数字**：`0/1/2` 等离散值必须用枚举或常量替代
+  - 禁止：`if (nIndex == 0) ... else if (nIndex == 1) ...`
+  - 禁止：`if (nType == 0 || nType == 1 || nType == 2)`
+  - 正确：`switch (eType) { case MARKET_DROPDOWN_STOCK: ... }`
+  - 正确：`static const int s_tabIDs[] = { ... };` + 遍历
+- **【强制】禁止硬编码字符串常量**：市场代码等必须用 `QuoteMeta.h` 中的常量
+  - 禁止：`if (strMarket == "SH")`
+  - 正确：`if (isStockMarket(strMarket))` 或 `if (strMarket == MARKET_SHANGHAI)`
+
+### 2.2 变量命名前缀（按类型）
+
+| 类型 | 前缀 | 示例 |
+|---|---|---|
+| `QString` | `qs` | `qsUserName` |
+| `std::string` | `str` | `strUserName` |
+| 整型 (`r_int32`/`r_uint32` 等) | `n` | `nCount` |
+| 布尔型 | `b` | `bEnabled` |
+| 浮点型 | `f` | `fPrice` |
+| 裸指针 `T*` | `p` | `pWidget` |
+| `std::shared_ptr`/`unique_ptr` | `ptr` | `ptrManager` |
+| Qt 智能指针 `QPointer` 等 | `qptr` | `qptrLabel` |
+
+### 2.3 命名规则
+
+| 类型 | 规则 | 示例 |
+|---|---|---|
+| 类/结构体 | `C` 前缀 + PascalCase | `CQuotePanel`、`StockSnap` |
+| 函数 | camelCase | `setMarketFilter()` |
+| 成员变量 | `m_` + 类型前缀 + camelCase | `m_pSnapshotWidget`、`m_nCount` |
+| 局部变量 | 类型前缀 + camelCase | `nMarketIndex`、`bHasStock` |
+| 枚举类型 | `E` 前缀 + PascalCase | `EMarketDropdown` |
+| 枚举值 | 全大写下划线 | `MARKET_DROPDOWN_STOCK` |
+| 常量/宏 | 全大写下划线 | `TABLE_DEFAULT_ROW_HEIGHT` |
+| 命名空间 | 小写 | `tkc`、`tkb`、`tkq`、`tksc` |
+
+### 2.4 组件复用
+
+- **Qt 控件**：优先复用 `librarys/UiBase/QWidget/` 中的封装组件，禁止直接使用原生 Qt 控件（除非 UiBase 无对应封装）
+- **通用函数**：优先在 `librarys/Common/utils/` 中查找复用；新增通用函数必须放入 utils 模块
+- **证券/市场定义**：使用 `librarys/Common/quoter/` 中的常量和函数，禁止重新定义
+
+---
+
+## 3. utils 模块复用清单
+
+路径：`librarys/Common/utils/`
+
+### Func/ — 核心工具
+
+| 头文件 | 用途 | 关键 API |
+|---|---|---|
+| `CTypes.h` | 类型别名 | `r_int32`、`r_uint64`、`r_int64` 等 |
+| `CMathex.h` | 浮点比较、非法值 | `isEqual()`、`isZero()`、`isGreater()`、`IllegalDouble` |
+| `commonDef.h` | 锁类型、格式标志 | `RWMutex`、`WriteLock`、`ReadLock`、`Mutex`、`Lock`、`EFormatFlag` |
+| `commonFunc.h` | 通用函数 | `invalidValue<T>()`、`safeDeletePtr()`、`safeClearContainer()` |
+| `STLHelper.h` | 容器辅助 | `find()`、`contain()`、`remove()` |
+| `strings.h` | 字符串工具 | `hash_fnv1a()`、`""_hash` 字面量、`to_decimal_string()` |
+| `CFlags.h` | 位标志 | `CFlags<Enum>`、`TK_DECLARE_FLAGS` 宏 |
+| `CTimeTool.h` | 时间工具 | `curtime()`、`clock()`、`clockMSec()` |
+| `commonID.h` | 模块 ID | `G_ID_QUOTE`、`G_ID_TRADE`、`G_ID_HOME` 等 |
+
+### Concurrency/ — 线程
+
+| 头文件 | 用途 |
+|---|---|
+| `CThreadPool.h` | 通用线程池，`submit()` 返回 `std::future` |
+| `CExecutorHub.h` | 单例线程池管理器，按 `EThreadPoolType` 分池 |
+| `CStrand.h` | 串行执行器，同 strand 有序、跨 strand 并发 |
+
+### 其他
+
+| 头文件 | 用途 |
+|---|---|
+| `Serialize/ByteBuffer.h` | 二进制读写缓冲区 |
+| `Serialize/SchemaContext.h` | 协议字段元数据、版本映射 |
+| `Log/CLogCenter.h` | spdlog 封装，`LOGI`/`LOGW`/`LOGE` 宏 |
+| `Template/CAutoSingletonT.h` | 自动初始化单例 |
+| `Template/CManualSingletonT.h` | 手动初始化单例 |
+| `Algorithm/SortAlgorithm.hpp` | 二分查找 |
+| `Auxiliary/IncSumContainer.h` | 增量求和容器 |
+
+---
+
+## 4. UiBase 模块复用清单
+
+路径：`librarys/UiBase/QWidget/`
+
+### BaseWidget/ — 基础控件
+
+| 类 | 用途 |
+|---|---|
+| `CWidget` | 基础 widget（事件路由 + 主题） |
+| `CWidgetList` | 线性容器（H/V，stretch/固定项） |
+| `CPushButton` | 多状态按钮（图片网格） |
+| `CIconButton` | 图标按钮 |
+| `CToolButton` | 工具按钮（SVG 支持） |
+| `CCheckBox` | 复选框 |
+| `CComboBox` | 下拉框（可编辑、弹出方向） |
+| `CLineEdit` | 输入框（类型化 get/set） |
+| `CLabel` | 标签（省略模式） |
+| `CStackedWidget` | 页面切换容器 |
+| `CScrollBar` | 滚动条 |
+| `CFrame` | 帧（主题背景） |
+
+### BaseTable/ — 高性能表格
+
+| 类 | 用途 |
+|---|---|
+| `CHpfTable` | 表格主控件（列宽管理、刷新控制） |
+| `CHpfTableModel` | 数据模型（排序、行/列数） |
+| `IBaseTableDelegate` | 单元格绘制委托 |
+| `DualValue<T>` | 双缓冲值（实时/显示） |
+| `CFlashDelegate` | 价格变动闪烁 |
+
+### CustomWidget/ — 复合控件
+
+| 类 | 用途 |
+|---|---|
+| `CFilterTabBar` | 筛选标签栏（单选 + 下拉多选 + 分层 ID） |
+| `CCustomWindow` | 自定义窗口（标题栏 + 系统按钮） |
+| `CSplitContainer` | 分割容器（可拖拽） |
+| `CGeneralTabControl` | 通用标签页控件 |
+| `CPushButtonGroup` | 互斥按钮组 |
+| `CImageWidget` | 九宫格图片控件 |
+
+### DockWidget/ — 停靠系统
+
+| 类 | 用途 |
+|---|---|
+| `IDockableWidget` | 可停靠面板基类 |
+| `CDockManager` | 停靠管理器 |
+| `CDockSplitter` | 停靠分割器 |
+
+### KLineWidget/ — K线图表
+
+| 类 | 用途 |
+|---|---|
+| `CKLineMainWidget` | K线主视图 |
+| `CKLineGraphWidget` | 图表绘制区 |
+| `CKLinePainter` | 静态绘制器 |
+| `CKLineDataModel` | 数据模型 |
+
+### UiResource/ — 主题资源
+
+| 类 | 用途 |
+|---|---|
+| `CThemeManager` | 主题总控（颜色/字体/样式） |
+| `CColorCenter` | 颜色中心（涨跌色方案） |
+| `CImageCenter` | 图标中心（SVG 加载） |
+| `CStyleSheetCenter` | QSS 样式中心 |
+| `CThemeDef` | CLR_xxx 枚举、主题指标 |
+
+---
+
+## 5. 市场与证券定义
+
+路径：`librarys/Common/quoter/`
+
+### 市场常量（QuoteMeta.h）
+
+| 常量 | 值 | 说明 |
+|---|---|---|
+| `MARKET_SHANGHAI` | "SH" | 上交所 |
+| `MARKET_SHENZHEN` | "SZ" | 深交所 |
+| `MARKET_CFFEX` | "IF" | 中金所 |
+| `MARKET_SHFE` | "SF" | 上期所 |
+| `MARKET_DCE` | "DF" | 大商所 |
+| `MARKET_CZCE` | "ZF" | 郑商所 |
+| `MARKET_INE` | "INE" | 能源中心 |
+| `MARKET_GFEX` | "GF" | 广期所 |
+
+### 市场判断函数（QuoteMeta.h）
+
+| 函数 | 判断 |
+|---|---|
+| `isStockMarket(str)` | SH / SZ |
+| `isFutureMarket(str)` | IF / SF / DF / ZF / INE / GF |
+| `isOptionMarket(str)` | IFO / SFO / DFO / SHO / SZO |
+| `isStockOptionMarket(str)` | SHO / SZO |
+
+### 证券分类（SecurityCategory.h）
+
+| 函数 | 判断 |
+|---|---|
+| `isStock(id)` | MajorKind == STOCK |
+| `isFuture(id)` | MajorKind == FUTURE |
+| `isOption(id)` | MajorKind == OPTION |
+| `isFund(id)` | MajorKind == FUND |
+| `isBond(id)` | MajorKind == BOND |
+| `isIndex(id)` | MajorKind == INDEX |
+
+---
+
+## 6. 最佳实践
+
+### 线程安全
+- 跨线程共享数据必须用 `RWMutex` + `WriteLock`/`ReadLock` 保护
+- 禁止裸 `unordered_map`/`map` 并发读写
+- 线程池任务中的共享对象必须加锁，不同市场可考虑 per-market 锁减少争用
+
+### 文件管理
+- 新增/移动 `.h`/`.cpp` 必须同步更新 `.vcxproj` 和 `.vcxproj.filters`
+- 跨 DLL 引用必须在 vcxproj 的 `AdditionalDependencies` 中显式加 `.lib`
+
+### 资源管理
+- SVG 图标通过 `CImageCenter` 统一加载，禁止临时方案
+- 新增 QSS 文件必须加入 `TradeKScope.qrc`，否则 `@import` 不生效
+- 修改 .qss 后确认 .rcc 重新生成（检查时间戳）
+
+### 内存管理
+- 优先使用 `boost::shared_ptr`（`ptr` 前缀）
+- 裸指针用 `p` 前缀，析构时用 `safeDeletePtr()`
+- `boost::function` 判空用 `empty()`，禁止与 `nullptr` 比较
+
+### UI 开发
+- 颜色使用 `CLR_xxx` 枚举 + `TK_COLOR()` 宏，禁止硬编码 QColor
+- QSS 中用 `{{CLR_xxx}}` 占位符，由 `CStyleSheetCenter` 自动解析
+- 按钮图标用 SVG 矢量图，通过 `CImageCenter` 加载
+- `CWidgetList` 的 `setFixedSize` 不调 `resize()`，`addFixedWidget` 前必须手动 `resize(w, h)`
