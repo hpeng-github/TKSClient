@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtProtocolHandler.h — Xt protocol handler implementing IProtocolHandler
  *
  *  Bridges raw TCP bytes ↔ decoded Xt messages using
@@ -41,7 +41,7 @@ public:
     void setEncrypt(XtEncryptMethod method) { m_codec.setEncrypt(method); }
 
     /// Set zstd compression level (1=fast .. 22=max, default=3)
-    void setZstdLevel(int level) { m_codec.setZstdLevel(level); }
+    void setZstdLevel(r_int32 level) { m_codec.setZstdLevel(level); }
 
     /// Load a pre-trained zstd dictionary for small message compression
     /// Train with ZDICT_trainFromBuffer() on sample quote data

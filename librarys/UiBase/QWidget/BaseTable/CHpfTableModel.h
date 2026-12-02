@@ -30,7 +30,7 @@ namespace tkb
     public:
         CHpfDataCompareTraits(CHpfTableModel* pModel);
 
-        virtual int compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
+        virtual r_int32 compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
 
     protected:
         CHpfTableModel*                     m_pModel;
@@ -93,7 +93,7 @@ namespace tkb
         void doAddData(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
         void doUpdateData(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
 
-        int getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
+        r_int32 getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData);
 
         r_int16                                                         m_nRowHeight; // 单行高度
     };

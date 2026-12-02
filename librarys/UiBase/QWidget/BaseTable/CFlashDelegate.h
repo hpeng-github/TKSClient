@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief   闪烁代理控件 — 最新价变化时按涨跌方向高亮单元格背景
  *
  *  时间驱动闪烁: 不依赖快速定时器, 在重绘时按流逝时间计算 alpha,
@@ -47,7 +47,7 @@ namespace tkb
         /// 设置衰变参数
         /// @param nMaxAlpha  初始 alpha (0~255)
         /// @param nDecayMs    衰变持续时间 (毫秒)
-        void setDecayParams(int nMaxAlpha, int nDecayMs);
+        void setDecayParams(r_int32 nMaxAlpha, r_int32 nDecayMs);
 
         // === override ===
         virtual void handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect,
@@ -64,8 +64,8 @@ namespace tkb
         QElapsedTimer                                m_elapsed;   // 全局计时器
         EThemeColor                                  m_colorUp;
         EThemeColor                                  m_colorDown;
-        int                                          m_nMaxAlpha;
-        int                                          m_nDecayMs;  // 衰变持续时间
+        r_int32                                          m_nMaxAlpha;
+        r_int32                                          m_nDecayMs;  // 衰变持续时间
     };
     using CFlashDelegateQtr = QSharedPointer<CFlashDelegate>;
 }

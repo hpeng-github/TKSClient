@@ -19,8 +19,8 @@ namespace tksc
     /// 初始化进度信息
     struct DLL_TRANS_CLIENTMANAGER DataInitProgress
     {
-        int    nStep{0};
-        int    nTotalSteps{0};
+        r_int32    nStep{0};
+        r_int32    nTotalSteps{0};
         string strStage;
         string strMessage;
     };
@@ -83,14 +83,19 @@ namespace tksc
 
     private:
         bool doInitialize();
-        void reportProgress(int nStep, int nTotalSteps,
+        void reportProgress(r_int32 nStep, r_int32 nTotalSteps,
                             const string& strStage, const string& strMessage);
         void reportComplete(bool bSuccess, const string& strError);
 
         // ── 合约列表本地缓存 ──
         bool saveStockListCache(const string& strMarket, r_int64 nDate);
         bool loadStockListCache(const string& strMarket, r_int64 nDate);
-        string cacheFilePath(const string& strMarket, r_int64 nDate) const;
+        // ── ETF 清单本地缓存 ──
+        bool saveETFListCache(const string& strMarket, r_int64 nDate);
+        bool loadETFListCache(const string& strMarket, r_int64 nDate);
+        // ── 缓存路径 + 清理 ──
+        string cacheFilePath(const string& strMarket, r_int64 nDate, const string& strType) const;
+        void cleanOldCacheFiles(const string& strMarket, r_int64 nDate) const;
 
         ProgressCallback   m_onProgress;
         CompleteCallback   m_onComplete;

@@ -1,4 +1,4 @@
-#include "CAutoHidePanel.h"
+﻿#include "CAutoHidePanel.h"
 #include "CDockDef.h"
 
 #include "IDockManager.h"
@@ -14,7 +14,7 @@
 
 namespace tkb
 {
-    static const int s_nResizeMargin = 30;
+    static const r_int32 s_nResizeMargin = 30;
 
     static bool objectIsAncestorOf(const QObject* descendant, const QObject* ancestor)
     {
@@ -75,7 +75,7 @@ namespace tkb
         return Qt::LeftEdge;
     }
 
-    int resizeHandleLayoutPosition(ESideBarLocation Area)
+    r_int32 resizeHandleLayoutPosition(ESideBarLocation Area)
     {
         switch (Area)
         {
@@ -133,7 +133,7 @@ namespace tkb
         void updateResizeHandleSizeLimitMax()
         {
             QRect rt = impl->dockPanel()->contentRect();
-            const int nMaxResizeHandleSize = m_pResizeHandle->orientation() == Qt::Horizontal ? rt.width() : rt.height();
+            const r_int32 nMaxResizeHandleSize = m_pResizeHandle->orientation() == Qt::Horizontal ? rt.width() : rt.height();
             m_pResizeHandle->setMaxResizeSize(nMaxResizeHandleSize - s_nResizeMargin);
         }
 
@@ -427,7 +427,7 @@ namespace tkb
         collapseView(isVisible());
     }
 
-    void CAutoHidePanel::setSize(int nSize)
+    void CAutoHidePanel::setSize(r_int32 nSize)
     {
         if (impl->isHorizontal())
         {
@@ -567,7 +567,7 @@ namespace tkb
         }
     }
 
-    void CAutoHidePanel::moveToNewSideBarLocation(ESideBarLocation location, int nIndex)
+    void CAutoHidePanel::moveToNewSideBarLocation(ESideBarLocation location, r_int32 nIndex)
     {
         if (location == sideBarLocation() && nIndex == this->tabIndex())
         {
@@ -586,7 +586,7 @@ namespace tkb
         }
     }
 
-    int CAutoHidePanel::tabIndex() const
+    r_int32 CAutoHidePanel::tabIndex() const
     {
         return impl->m_pSideTab->tabIndex();
     }

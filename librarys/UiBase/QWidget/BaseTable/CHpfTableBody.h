@@ -28,7 +28,7 @@ namespace tkb
         friend class CHpfTableBodyColumn;
 
     public:
-        CHpfTableBody(int nTableID, CHpfTable* pTable, QWidget* parent = nullptr);
+        CHpfTableBody(r_int32 nTableID, CHpfTable* pTable, QWidget* parent = nullptr);
         virtual ~CHpfTableBody();
 
         void uflagChanged(ETableFlags flags);
@@ -86,7 +86,7 @@ namespace tkb
         void setTableModel(CHpfTableModelQtr qModel);
 
         void initColumns();
-        CHpfTableBodyColumn* createColumn(int nColID);
+        CHpfTableBodyColumn* createColumn(r_int32 nColID);
 
         r_int32 rowCountPerView() const;
 
@@ -98,9 +98,9 @@ namespace tkb
         CHpfTableModelQtr                               m_qTModel;
 
         // selection / hover 状态（原 BodyModel 自有成员）
-        r_int32                                         m_nShiftStartRowIndex = -1;
+        r_int32                                         m_nShiftStartRowIndex;
         set<r_int32>                                    m_selectedRowIndexs;
-        r_int32                                         m_nHoverRowIndex = -1;
+        r_int32                                         m_nHoverRowIndex;
     };
 }
 #endif // __TKB_LIBRARY_BASETABLE_CHPFTABLEBODY_H__

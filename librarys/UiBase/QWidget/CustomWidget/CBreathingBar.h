@@ -18,7 +18,7 @@ namespace tkb
         CBreathingBar(QWidget* parent = nullptr);
         virtual ~CBreathingBar();
 
-        void setBarSize(int nWidth, int nHeight);
+        void setBarSize(r_int32 nWidth, r_int32 nHeight);
 
     protected:
         void paintEvent(QPaintEvent* e) override;

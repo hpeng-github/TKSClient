@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx_3rd.h"
 /**
  *  XtRpcSession.cpp
  *
@@ -48,7 +48,7 @@ XtRpcSession::XtRpcSession(TcpSession::Ptr tcpSession)
 
 // ── Connection management ───────────────────────────────
 
-bool XtRpcSession::connect(std::string_view host, std::uint16_t port)
+bool XtRpcSession::connect(std::string_view host, r_uint16 port)
 {
     if (m_tcpSession && m_tcpSession->isConnected())
         return true;
@@ -123,7 +123,7 @@ void XtRpcSession::disconnect()
     // Cancel all pending requests
     {
         std::lock_guard<std::mutex> lk(m_pendingMutex);
-        for (std::pair<const std::uint32_t, std::shared_ptr<XtRpcFuture>>& kv : m_pending) {
+        for (std::pair<const r_uint32, std::shared_ptr<XtRpcFuture> >& kv : m_pending) {
             std::shared_ptr<XtRpcFuture>& future = kv.second;
             future->setError(make_error_code(NetErrc::SessionClosed));
         }
@@ -153,7 +153,7 @@ void XtRpcSession::startHeartbeat()
         while (m_heartbeatRunning.load())
         {
             // Sleep 10 seconds between heartbeats (server timeout is 45s)
-            for (int i = 0; i < 100 && m_heartbeatRunning.load(); ++i)
+            for (r_int32 i = 0; i < 100 && m_heartbeatRunning.load(); ++i)
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
             if (!m_heartbeatRunning.load())
                 break;
@@ -188,7 +188,7 @@ void XtRpcSession::startAutoReconnect()
     m_reconnectThread = std::thread([this]() {
         while (m_bAutoReconnect && m_reconnectRunning.load())
         {
-            auto delay = m_reconnectPolicy.nextDelay();
+            std::chrono::milliseconds delay = m_reconnectPolicy.nextDelay();
             if (delay.count() < 0)
             {
                 // Circuit breaker open — try half-open probe
@@ -198,8 +198,8 @@ void XtRpcSession::startAutoReconnect()
             }
 
             // Sleep with cancellation check (100ms granularity)
-            std::int64_t totalMs = delay.count();
-            for (std::int64_t i = 0; i < totalMs / 100 && m_reconnectRunning.load(); ++i)
+            r_int64 totalMs = delay.count();
+            for (r_int64 i = 0; i < totalMs / 100 && m_reconnectRunning.load(); ++i)
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
             if (!m_reconnectRunning.load() || !m_bAutoReconnect)
@@ -251,7 +251,7 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
         std::shared_ptr<MultiAccum> accum;
         {
             std::lock_guard<std::mutex> lk(m_multiMutex);
-            std::unordered_map<std::uint32_t, std::shared_ptr<MultiAccum>>::iterator it =
+            std::unordered_map<r_uint32, std::shared_ptr<MultiAccum> >::iterator it =
                 m_multiAccum.find(msg.seq);
             if (it != m_multiAccum.end())
                 accum = it->second;
@@ -271,7 +271,7 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
             }
 
             // Check status
-            if (resp.contains("status") && resp["status"].as<int>() != 0) {
+            if (resp.contains("status") && resp["status"].as<r_int32>() != 0) {
                 std::lock_guard<std::mutex> lk(accum->mtx);
                 accum->error = true;
                 accum->cv.notify_all();
@@ -286,7 +286,7 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
             // Check marker: 1 = end, 0 = continue, absent = single
             bool bEnd = true;
             if (resp.contains("marker"))
-                bEnd = (resp["marker"].as<int>() & 1) == 1;
+                bEnd = (resp["marker"].as<r_int32>() & 1) == 1;
             // Fallback: params.last (some servers put last in params)
             if (bEnd && resp.contains("params") && resp["params"].contains("last")) {
                 bEnd = resp["params"]["last"].as<bool>();
@@ -307,13 +307,13 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
     // Check if this is a response to a pending request
     {
         std::lock_guard<std::mutex> lk(m_pendingMutex);
-        std::unordered_map<std::uint32_t, std::shared_ptr<XtRpcFuture>>::iterator it = m_pending.find(msg.seq);
+        std::unordered_map<r_uint32, std::shared_ptr<XtRpcFuture> >::iterator it = m_pending.find(msg.seq);
         if (it != m_pending.end()) {
             // Response to our request
             std::shared_ptr<XtRpcFuture> future = it->second;
 
             // Check if it's a multi-response end marker
-            if (msg.cmd == static_cast<std::uint16_t>(XtCmd::MultiRespEnd)) {
+            if (msg.cmd == static_cast<r_uint16>(XtCmd::MultiRespEnd)) {
                 future->endMultiResponse();
                 m_pending.erase(it);
             } else if (future->isMultiResponse()) {
@@ -330,7 +330,7 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
     // Check if this is a subscribed push
     {
         std::lock_guard<std::mutex> lk(m_subMutex);
-        std::unordered_map<std::uint16_t, XtSubCallbackFunc>::iterator it = m_subCallbacks.find(msg.cmd);
+        std::unordered_map<r_uint16, XtSubCallbackFunc>::iterator it = m_subCallbacks.find(msg.cmd);
         if (it != m_subCallbacks.end()) {
             it->second(msg.payload);
             return;
@@ -343,13 +343,13 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
     }
 }
 
-RpcFuturePtr XtRpcSession::request(std::uint16_t cmd, ByteSpan payload,
+RpcFuturePtr XtRpcSession::request(r_uint16 cmd, ByteSpan payload,
                                    std::chrono::milliseconds timeout)
 {
     if (!m_tcpSession || !m_tcpSession->isConnected())
         return nullptr;
 
-    std::uint32_t seq = m_nextSeq.fetch_add(1);
+    r_uint32 seq = m_nextSeq.fetch_add(1);
 
     // Get protocol handler for encoding (works with any IProtocolHandler)
     IProtocolHandler* protoHandler = m_tcpSession ? m_tcpSession->protocolHandler() : nullptr;
@@ -378,12 +378,12 @@ RpcFuturePtr XtRpcSession::request(std::uint16_t cmd, ByteSpan payload,
     return future;
 }
 
-void XtRpcSession::notify(std::uint16_t cmd, ByteSpan payload)
+void XtRpcSession::notify(r_uint16 cmd, ByteSpan payload)
 {
     if (!m_tcpSession || !m_tcpSession->isConnected())
         return;
 
-    std::uint32_t seq = m_nextSeq.fetch_add(1);
+    r_uint32 seq = m_nextSeq.fetch_add(1);
 
     OutboundMessage msg;
     msg.cmd = cmd;
@@ -397,13 +397,13 @@ void XtRpcSession::notify(std::uint16_t cmd, ByteSpan payload)
     }
 }
 
-void XtRpcSession::push(std::uint16_t cmd, ByteSpan payload)
+void XtRpcSession::push(r_uint16 cmd, ByteSpan payload)
 {
     // Push is same as notify from server perspective
     notify(cmd, payload);
 }
 
-RpcFuturePtr XtRpcSession::subscribe(std::uint16_t cmd, ByteSpan payload)
+RpcFuturePtr XtRpcSession::subscribe(r_uint16 cmd, ByteSpan payload)
 {
     // Subscribe is like request but expects multiple responses
     RpcFuturePtr future = request(cmd, payload);
@@ -489,7 +489,7 @@ jsoncons::json XtRpcSession::bsonRequest(const std::string& strFunc,
     }
 
     // Check status field
-    if (resp.contains("status") && resp["status"].as<int>() != 0)
+    if (resp.contains("status") && resp["status"].as<r_int32>() != 0)
         return jsoncons::json::object();
 
     // Return params
@@ -575,7 +575,7 @@ std::vector<jsoncons::json> XtRpcSession::bsonRequestAll(const std::string& strF
 
     // Get seq that will be used (request() generates it internally, so we
     // pre-generate here to register the accumulator before sending)
-    std::uint32_t seq = m_nextSeq.fetch_add(1);
+    r_uint32 seq = m_nextSeq.fetch_add(1);
 
     // Register accumulator
     std::shared_ptr<MultiAccum> accum = std::make_shared<MultiAccum>();

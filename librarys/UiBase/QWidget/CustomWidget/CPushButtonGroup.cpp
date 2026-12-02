@@ -1,4 +1,4 @@
-#include "CPushButtonGroup.h"
+﻿#include "CPushButtonGroup.h"
 #include <UiBase/UiResource/CThemeManager.h>
 #include <QWidget/BaseWidget/CPushButton.h>
 #include <QWidget/BaseWidget/CToolButton.h>
@@ -29,7 +29,7 @@ namespace tkb
     /************************************************************************/
     /* class CPushButtonGroup                                               */
     /************************************************************************/
-    CPushButtonGroup::CPushButtonGroup(Qt::Orientation ott, int nSpace, QWidget* parent /*= nullptr*/)
+    CPushButtonGroup::CPushButtonGroup(Qt::Orientation ott, r_int32 nSpace, QWidget* parent /*= nullptr*/)
         : Super(ott, parent)
     {
         impl = boost::make_shared<CPushButtonGroupPrivate>(this);
@@ -38,8 +38,8 @@ namespace tkb
     }
 
     CPushButtonGroup::CPushButtonGroup(
-        Qt::Orientation ott, int nSpace, const char* const qsImageFileName,
-        int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2,
+        Qt::Orientation ott, r_int32 nSpace, const char* const qsImageFileName,
+        r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2,
         QWidget* parent
     )
         : CWidgetList(ott, qsImageFileName, nXSplit1, nXSplit2, nYSplit1, nYSplit2, parent)
@@ -49,7 +49,7 @@ namespace tkb
         setSpacing(nSpace);
     }
 
-    CPushButtonGroup::CPushButtonGroup(Qt::Orientation ott, int nSpace, EThemeColor backgroundColorKey, QWidget* parent /*= nullptr*/)
+    CPushButtonGroup::CPushButtonGroup(Qt::Orientation ott, r_int32 nSpace, EThemeColor backgroundColorKey, QWidget* parent /*= nullptr*/)
         : CWidgetList(ott, parent)
     {
         impl = boost::make_shared<CPushButtonGroupPrivate>(this);
@@ -101,9 +101,9 @@ namespace tkb
         }
     }
 
-    void CPushButtonGroup::setCheckedByID(int nID)
+    void CPushButtonGroup::setCheckedByID(r_int32 nID)
     {
-        for (int nIndex = 0; nIndex < count(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < count(); ++nIndex)
         {
             CPushButton* pBtn = dynamic_cast<CPushButton*>(widgetAt(nIndex));
             if (nullptr != pBtn)
@@ -117,9 +117,9 @@ namespace tkb
         }
     }
 
-    void CPushButtonGroup::setVisibleByID(int nID, bool bVisible)
+    void CPushButtonGroup::setVisibleByID(r_int32 nID, bool bVisible)
     {
-        for (int nIndex = 0; nIndex < count(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < count(); ++nIndex)
         {
             CPushButton* pBtn = dynamic_cast<CPushButton*>(widgetAt(nIndex));
             if (nullptr != pBtn && nID == pBtn->id())
@@ -129,9 +129,9 @@ namespace tkb
         }
     }
 
-    int CPushButtonGroup::checkedButton() const
+    r_int32 CPushButtonGroup::checkedButton() const
     {
-        for (int nIndex = 0; nIndex < count(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < count(); ++nIndex)
         {
             const CPushButton* pBtn = dynamic_cast<const CPushButton*>(widgetAtConst(nIndex));
             if (nullptr != pBtn && pBtn->isChecked())
@@ -158,13 +158,13 @@ namespace tkb
         }
     }
 
-    bool CPushButtonGroup::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CPushButtonGroup::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
         case EVT_PUSH_BUTTON_CLICKED:
             {
-                for (int nIndex = 0; nIndex < count(); ++nIndex)
+                for (r_int32 nIndex = 0; nIndex < count(); ++nIndex)
                 {
                     CPushButton* pBtn = dynamic_cast<CPushButton*>(widgetAt(nIndex));
                     if (nullptr != pBtn && nSenderID != pBtn->id())

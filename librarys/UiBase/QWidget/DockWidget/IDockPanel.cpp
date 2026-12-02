@@ -1,4 +1,4 @@
-#include "IDockPanel.h"
+﻿#include "IDockPanel.h"
 
 #include "IDockManager.h"
 #include "CDockArea.h"
@@ -30,11 +30,11 @@ QByteArray qByteArrayToHex(const QByteArray& src, char separator)
     if (src.size() == 0)
         return QByteArray();
 
-    const int length = separator ? (src.size() * 3 - 1) : (src.size() * 2);
+    const r_int32 length = separator ? (src.size() * 3 - 1) : (src.size() * 2);
     QByteArray hex(length, Qt::Uninitialized);
     char* hexData = hex.data();
     const uchar* data = reinterpret_cast<const uchar*>(src.data());
-    for (int i = 0, o = 0; i < src.size(); ++i) {
+    for (r_int32 i = 0, o = 0; i < src.size(); ++i) {
         hexData[o++] = toHexLower(data[i] >> 4);
         hexData[o++] = toHexLower(data[i] & 0xf);
 
@@ -47,7 +47,7 @@ QByteArray qByteArrayToHex(const QByteArray& src, char separator)
 
 namespace tkb
 {
-    static unsigned int zOrderCounter = 0;
+    static r_uint32 zOrderCounter = 0;
 
     enum eDropMode
     {
@@ -56,7 +56,7 @@ namespace tkb
         DropModeInvalid///< invalid mode - do not drop
     };
 
-    static int areaIdToIndex(EDockAreaState area)
+    static r_int32 areaIdToIndex(EDockAreaState area)
     {
         switch (area)
         {
@@ -100,7 +100,7 @@ namespace tkb
             m_delayedAutoHideTimer.setSingleShot(true);
             m_delayedAutoHideTimer.setInterval(500);
             QObject::connect(&m_delayedAutoHideTimer, &QTimer::timeout, [this]() {
-                auto ptGlobal = m_pDelayedAutoHideTab->mapToGlobal(QPoint(0, 0));
+                QPoint ptGlobal = m_pDelayedAutoHideTab->mapToGlobal(QPoint(0, 0));
                 qApp->sendEvent(m_pDelayedAutoHideTab, new QMouseEvent(QEvent::MouseButtonPress,
                     QPoint(0, 0), ptGlobal, Qt::LeftButton, { Qt::LeftButton }, Qt::NoModifier));
                 });
@@ -116,7 +116,7 @@ namespace tkb
             return pNewDockContainer;
         }
 
-        CDockArea* addDockWidgetToDockArea(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pTargetDockContainer, int nIndex = -1)
+        CDockArea* addDockWidgetToDockArea(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pTargetDockContainer, r_int32 nIndex = -1)
         {
             if (Area_Center == area)
             {
@@ -130,7 +130,7 @@ namespace tkb
             CDockInsertParam insertParam = dockAreaInsertParameters(area);
 
             QSplitter* pTargetAreaSplitter = findParent<QSplitter*>(pTargetDockContainer);
-            int nTagIndex = pTargetAreaSplitter->indexOf(pTargetDockContainer);
+            r_int32 nTagIndex = pTargetAreaSplitter->indexOf(pTargetDockContainer);
             if (pTargetAreaSplitter->orientation() == insertParam.orientation())
             {
                 pTargetAreaSplitter->insertWidget(nTagIndex + insertParam.insertOffset(), pNewDockContainer);
@@ -143,7 +143,7 @@ namespace tkb
             }
             else
             {
-                QList<int> targetAreaSizes = pTargetAreaSplitter->sizes();
+                QList<r_int32> targetAreaSizes = pTargetAreaSplitter->sizes();
                 QSplitter* pNewSplitter = newSplitter(insertParam.orientation());
                 pNewSplitter->addWidget(pTargetDockContainer);
 
@@ -237,7 +237,7 @@ namespace tkb
             }
             else if (pFloatingSplitter->orientation() == insertParam.orientation())
             {
-                int nInsertIndex = insertParam.append() ? pSplitter->count() : 0;
+                r_int32 nInsertIndex = insertParam.append() ? pSplitter->count() : 0;
                 while (pFloatingSplitter->count())
                 {
                     pSplitter->insertWidget(nInsertIndex++, pFloatingSplitter->widget(0));
@@ -266,7 +266,7 @@ namespace tkb
         {
             ESideBarLocation location = toSideBarLocation(area);
             QList<CDockArea*> newDockContainers = pFloatingWidget->findChildren<CDockArea*>(QString(), Qt::FindChildrenRecursively);
-            int nIndex = m_pDockManager->areaOverlay()->tabIndexUnderCursor();
+            r_int32 nIndex = m_pDockManager->areaOverlay()->tabIndexUnderCursor();
             for (CDockArea* pDockArea : newDockContainers)
             {
                 QList<IDockableWidget*> dockWidgets = pDockArea->dockWidgets();
@@ -277,12 +277,12 @@ namespace tkb
             }
         }
 
-        void dropIntoCenterOfSection(CFloatingPanel* pFloatingWidget, CDockArea* pTargetContainer, int nIndex = 0)
+        void dropIntoCenterOfSection(CFloatingPanel* pFloatingWidget, CDockArea* pTargetContainer, r_int32 nIndex = 0)
         {
             IDockPanel* pFloatingPanel = pFloatingWidget->dockPanel();
             QList<IDockableWidget*> newDockWidgets = pFloatingPanel->dockWidgets();
             CDockArea* pTopLevelDockContainer = pFloatingPanel->topLevelDockArea();
-            int nNewCurrentIndex = -1;
+            r_int32 nNewCurrentIndex = -1;
             nIndex = qMax(0, nIndex);
 
             // If the floating widget contains only one single dock are, then the
@@ -293,7 +293,7 @@ namespace tkb
                 nNewCurrentIndex = pTopLevelDockContainer->currentIndex();
             }
 
-            for (int i = 0; i < newDockWidgets.count(); ++i)
+            for (r_int32 i = 0; i < newDockWidgets.count(); ++i)
             {
                 IDockableWidget* pDockWidget = newDockWidgets[i];
                 pTargetContainer->insertDockWidget(nIndex + i, pDockWidget, false);
@@ -310,7 +310,7 @@ namespace tkb
             return;
         }
 
-        void dropIntoSection(CFloatingPanel* pFloatingWidget, CDockArea* pTargetContainer, EDockAreaState area, int nIndex = 0)
+        void dropIntoSection(CFloatingPanel* pFloatingWidget, CDockArea* pTargetContainer, EDockAreaState area, r_int32 nIndex = 0)
         {
             // Dropping into center means all dock widgets in the dropped floating
             // widget will become tabs of the drop area
@@ -334,12 +334,12 @@ namespace tkb
                 pTargetAreaSplitter = pSplitter;
             }
 
-            int nContainerIndex = pTargetAreaSplitter->indexOf(pTargetContainer);
+            r_int32 nContainerIndex = pTargetAreaSplitter->indexOf(pTargetContainer);
             QSplitter* pFloatingSplitter = pFloatingPanel->rootSplitter();
             if (pTargetAreaSplitter->orientation() == insertParam.orientation())
             {
-                QList<int> sizes = pTargetAreaSplitter->sizes();
-                int nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
+                QList<r_int32> sizes = pTargetAreaSplitter->sizes();
+                r_int32 nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
                 bool bAdjustSplitterSizes = true;
                 if ((pFloatingSplitter->orientation() != insertParam.orientation()) && pFloatingSplitter->count() > 1)
                 {
@@ -349,7 +349,7 @@ namespace tkb
                 else
                 {
                     bAdjustSplitterSizes = (pFloatingSplitter->count() == 1);
-                    int nInsertIndex = nContainerIndex + insertParam.insertOffset();
+                    r_int32 nInsertIndex = nContainerIndex + insertParam.insertOffset();
                     while (pFloatingSplitter->count())
                     {
                         pTargetAreaSplitter->insertWidget(nInsertIndex++, pFloatingSplitter->widget(0));
@@ -359,7 +359,7 @@ namespace tkb
 
                 if (bAdjustSplitterSizes)
                 {
-                    int nSize = (nTargetContainerSize - pTargetAreaSplitter->handleWidth()) / 2;
+                    r_int32 nSize = (nTargetContainerSize - pTargetAreaSplitter->handleWidth()) / 2;
                     sizes[nContainerIndex] = nSize;
                     sizes.insert(nContainerIndex, nSize);
                     pTargetAreaSplitter->setSizes(sizes);
@@ -369,7 +369,7 @@ namespace tkb
             {
                 bool bAdjustSplitterSizes = true;
                 QSplitter* pNewSplitter = newSplitter(insertParam.orientation());
-                int nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
+                r_int32 nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
                 if ((pFloatingSplitter->orientation() != insertParam.orientation()) && pFloatingSplitter->count() > 1)
                 {
                     pNewSplitter->addWidget(pFloatingSplitter);
@@ -387,12 +387,12 @@ namespace tkb
 
                 // Save the sizes before insertion and restore it later to prevent
                 // shrinking of existing area
-                QList<int> sizes = pTargetAreaSplitter->sizes();
+                QList<r_int32> sizes = pTargetAreaSplitter->sizes();
                 insertWidgetIntoSplitter(pNewSplitter, pTargetContainer, !insertParam.append());
                 updateSplitterHandles(pNewSplitter);
                 if (bAdjustSplitterSizes)
                 {
-                    int nSize = nTargetContainerSize / 2;
+                    r_int32 nSize = nTargetContainerSize / 2;
                     pNewSplitter->setSizes({ nSize, nSize });
                 }
                 pTargetAreaSplitter->insertWidget(nContainerIndex, pNewSplitter);
@@ -404,7 +404,7 @@ namespace tkb
             impl->dumpLayout();
         }
 
-        void moveToNewSection(QWidget* pWidget, CDockArea* pTargetContainer, EDockAreaState area, int nIndex = 0)
+        void moveToNewSection(QWidget* pWidget, CDockArea* pTargetContainer, EDockAreaState area, r_int32 nIndex = 0)
         {
             // Dropping into center means all dock widgets in the dropped floating
             // widget will become tabs of the drop area
@@ -436,25 +436,25 @@ namespace tkb
 
             CDockInsertParam insertParam = dockAreaInsertParameters(area);
             QSplitter* pTargetAreaSplitter = findParent<QSplitter*>(pTargetContainer);
-            int nContainerIndex = pTargetAreaSplitter->indexOf(pTargetContainer);
-            QList<int> sizes = pTargetAreaSplitter->sizes();
+            r_int32 nContainerIndex = pTargetAreaSplitter->indexOf(pTargetContainer);
+            QList<r_int32> sizes = pTargetAreaSplitter->sizes();
             if (pTargetAreaSplitter->orientation() == insertParam.orientation())
             {
-                int nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
+                r_int32 nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
                 pTargetAreaSplitter->insertWidget(nContainerIndex + insertParam.insertOffset(), pNewDockContainer);
                 updateSplitterHandles(pTargetAreaSplitter);
-                int nSize = (nTargetContainerSize - pTargetAreaSplitter->handleWidth()) / 2;
+                r_int32 nSize = (nTargetContainerSize - pTargetAreaSplitter->handleWidth()) / 2;
                 sizes[nContainerIndex] = nSize;
                 sizes.insert(nContainerIndex, nSize);
             }
             else
             {
-                int nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
+                r_int32 nTargetContainerSize = (insertParam.orientation() == Qt::Horizontal) ? pTargetContainer->width() : pTargetContainer->height();
                 QSplitter* pNewSplitter = newSplitter(insertParam.orientation());
                 pNewSplitter->addWidget(pTargetContainer);
                 insertWidgetIntoSplitter(pNewSplitter, pNewDockContainer, insertParam.append());
                 updateSplitterHandles(pNewSplitter);
-                int nSize = nTargetContainerSize / 2;
+                r_int32 nSize = nTargetContainerSize / 2;
                 pNewSplitter->setSizes({ nSize, nSize });
                 pTargetAreaSplitter->insertWidget(nContainerIndex, pNewSplitter);
                 updateSplitterHandles(pTargetAreaSplitter);
@@ -507,7 +507,7 @@ namespace tkb
             m_lastAddedAreaCache[areaIdToIndex(area)] = pNewDockContainer;
         }
 
-        void moveIntoCenterOfSection(QWidget* pWidget, CDockArea* pTargetContainer, int nIndex = 0)
+        void moveIntoCenterOfSection(QWidget* pWidget, CDockArea* pTargetContainer, r_int32 nIndex = 0)
         {
             IDockableWidget* pDroppedDockWidget = qobject_cast<IDockableWidget*>(pWidget);
             CDockArea* pDroppedContainer = qobject_cast<CDockArea*>(pWidget);
@@ -530,8 +530,8 @@ namespace tkb
             else
             {
                 QList<IDockableWidget*> newDockWidgets = pDroppedContainer->dockWidgets();
-                int nNewCurrentIndex = pDroppedContainer->currentIndex();
-                for (int i = 0; i < newDockWidgets.count(); ++i)
+                r_int32 nNewCurrentIndex = pDroppedContainer->currentIndex();
+                for (r_int32 i = 0; i < newDockWidgets.count(); ++i)
                 {
                     IDockableWidget* pDockWidget = newDockWidgets[i];
                     pTargetContainer->insertDockWidget(nIndex + i, pDockWidget, false);
@@ -545,7 +545,7 @@ namespace tkb
             return;
         }
 
-        void moveToAutoHideSideBar(QWidget* pWidget, EDockAreaState area, int nIndex = Tab_DefaultInsert)
+        void moveToAutoHideSideBar(QWidget* pWidget, EDockAreaState area, r_int32 nIndex = Tab_DefaultInsert)
         {
             IDockableWidget* pDroppedDockWidget = qobject_cast<IDockableWidget*>(pWidget);
             CDockArea* pDroppedDockContainer = qobject_cast<CDockArea*>(pWidget);
@@ -585,8 +585,8 @@ namespace tkb
 
         void addDockAreasToList(const QList<CDockArea*> newDockContainers)
         {
-            int nCountBefore = m_dockContainers.count();
-            int nNewContainerCount = newDockContainers.count();
+            r_int32 nCountBefore = m_dockContainers.count();
+            r_int32 nNewContainerCount = newDockContainers.count();
             appendDockAreas(newDockContainers);
             // If the user dropped a floating widget that contains only one single
             // bVisible dock area, then its title bar button Btn_Undock is
@@ -633,13 +633,13 @@ namespace tkb
                 stream.writeAttribute("orientation", (pSplitter->orientation() == Qt::Horizontal) ? "|" : "-");
                 stream.writeAttribute("Count", QString::number(pSplitter->count()));
                 TK_PRINT("NodeSplitter orient: " << pSplitter->orientation() << " WidgetCont: " << pSplitter->count());
-                for (int i = 0; i < pSplitter->count(); ++i)
+                for (r_int32 i = 0; i < pSplitter->count(); ++i)
                 {
                     saveChildNodesState(stream, pSplitter->widget(i));
                 }
 
                 stream.writeStartElement("sizes");
-                for (auto nSize : pSplitter->sizes())
+                for (r_int32 nSize : pSplitter->sizes())
                 {
                     stream.writeCharacters(QString::number(nSize) + " ");
                 }
@@ -721,8 +721,8 @@ namespace tkb
                 bHorizontalSplitter = !bHorizontalSplitter;
             }
 
-            int nOrientation = bHorizontalSplitter ? Qt::Horizontal : Qt::Vertical;
-            int nWidgetCount = stream.attributes().value("Count").toInt(&bOk);
+            r_int32 nOrientation = bHorizontalSplitter ? Qt::Horizontal : Qt::Vertical;
+            r_int32 nWidgetCount = stream.attributes().value("Count").toInt(&bOk);
             if (!bOk)
             {
                 return false;
@@ -735,7 +735,7 @@ namespace tkb
             }
 
             bool bVisible = false;
-            QList<int> sizes;
+            QList<r_int32> sizes;
             while (stream.readNextStartElement())
             {
                 bool bResult = true;
@@ -755,7 +755,7 @@ namespace tkb
                     QTextStream textStream(&qsSizes);
                     while (!textStream.atEnd())
                     {
-                        int nValue;
+                        r_int32 nValue;
                         textStream >> nValue;
                         sizes.append(nValue);
                     }
@@ -813,7 +813,7 @@ namespace tkb
         bool restoreDockArea(CDockingStateReader& stream, QWidget*& pCreatedWidget, bool bTesting)
         {
             CDockArea* pDockArea = nullptr;
-            auto bResult = CDockArea::restoreState(stream, pDockArea, bTesting, impl);
+            bool bResult = CDockArea::restoreState(stream, pDockArea, bTesting, impl);
             if (bResult && pDockArea)
             {
                 appendDockAreas({ pDockArea });
@@ -859,7 +859,7 @@ namespace tkb
                     return false;
                 }
 
-                int nSize = stream.attributes().value("nSize").toInt(&bOk);
+                r_int32 nSize = stream.attributes().value("nSize").toInt(&bOk);
                 if (!bOk)
                 {
                     return false;
@@ -894,7 +894,7 @@ namespace tkb
             return true;
         }
 
-        void dumpRecursive(int nLevel, QWidget* pWidget)
+        void dumpRecursive(r_int32 nLevel, QWidget* pWidget)
         {
 #if defined(QT_DEBUG)
             QSplitter* pSplitter = qobject_cast<QSplitter*>(pWidget);
@@ -913,7 +913,7 @@ namespace tkb
                     << (pSplitter->isHidden() ? " " : "v") << " "
                     << QString::number(pSplitter->count()).toStdString() << std::endl;
 #endif
-                for (int i = 0; i < pSplitter->count(); ++i)
+                for (r_int32 i = 0; i < pSplitter->count(); ++i)
                 {
                     dumpRecursive(nLevel + 1, pSplitter->widget(i));
                 }
@@ -932,7 +932,7 @@ namespace tkb
                     << (pDockArea->openDockWidgetsCount() > 0 ? " " : "c")
                     << " pDockArea " << "[hs: " << pDockArea->sizePolicy().horizontalStretch() << ", vs: " << pDockArea->sizePolicy().verticalStretch() << "]" << std::endl;
                 buf.fill(' ', (nLevel + 1) * 4);
-                for (int i = 0; i < pDockArea->dockWidgetsCount(); ++i)
+                for (r_int32 i = 0; i < pDockArea->dockWidgetsCount(); ++i)
                 {
                     std::cout << (const char*)buf << (i == pDockArea->currentIndex() ? "*" : " ");
                     IDockableWidget* pDockWidget = pDockArea->dockWidget(i);
@@ -1000,7 +1000,7 @@ namespace tkb
             }
         }
 
-        int& visibleDockAreaCount()
+        r_int32& visibleDockAreaCount()
         {
             // Lazy initialisation - we initialize the m_nVisibleDockAreaCount variable
             // on first use
@@ -1045,11 +1045,11 @@ namespace tkb
 
         void adjustSplitterSizesOnInsertion(QSplitter* pSplitter, qreal lastRatio = 1.0)
         {
-            int nAreaSize = (pSplitter->orientation() == Qt::Horizontal) ? pSplitter->width() : pSplitter->height();
-            QList<int> splitterSizes = pSplitter->sizes();
+            r_int32 nAreaSize = (pSplitter->orientation() == Qt::Horizontal) ? pSplitter->width() : pSplitter->height();
+            QList<r_int32> splitterSizes = pSplitter->sizes();
 
             qreal totRatio = splitterSizes.size() - 1.0 + lastRatio;
-            for (int i = 0; i < splitterSizes.size() - 1; i++)
+            for (r_int32 i = 0; i < splitterSizes.size() - 1; i++)
             {
                 splitterSizes[i] = nAreaSize / totRatio;
             }
@@ -1064,7 +1064,7 @@ namespace tkb
                 return;
             }
 
-            for (int i = 0; i < pSplitter->count(); ++i)
+            for (r_int32 i = 0; i < pSplitter->count(); ++i)
             {
                 pSplitter->setStretchFactor(i, widgetResizesWithContainer(pSplitter->widget(i)) ? 1 : 0);
             }
@@ -1100,10 +1100,10 @@ namespace tkb
         }
 
         IDockPanel*                              impl;
-        int                                      m_nVisibleDockAreaCount;
+        r_int32                                      m_nVisibleDockAreaCount;
         bool                                     m_bFloating;
         bool                                     m_bDelayedAutoHideShow;
-        unsigned int                             m_nzOrderIndex;
+        r_uint32                             m_nzOrderIndex;
         QTimer                                   m_delayedAutoHideTimer;
         QGridLayout*                             m_pLayout;
         CAutoHideTab*                            m_pDelayedAutoHideTab;
@@ -1155,7 +1155,7 @@ namespace tkb
         }
     }
 
-    CDockArea* IDockPanel::addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea, int nIndex)
+    CDockArea* IDockPanel::addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea, r_int32 nIndex)
     {
         IDockableWidget* pTopLevelDockWidget = topLevelDockWidget();
         CDockArea* pOldDockContainer = pDockwidget->dockArea();
@@ -1189,7 +1189,7 @@ namespace tkb
         return pRetDockContainer;
     }
 
-    CAutoHidePanel* IDockPanel::createAutoHidePanel(ESideBarLocation area, IDockableWidget* pDockWidget, int nIndex)
+    CAutoHidePanel* IDockPanel::createAutoHidePanel(ESideBarLocation area, IDockableWidget* pDockWidget, r_int32 nIndex)
     {
         if (!CDockConfig::testAutoHideFlag(AutoHide_Enabled))
         {
@@ -1214,7 +1214,7 @@ namespace tkb
         }
     }
 
-    unsigned int IDockPanel::zOrderIndex() const
+    r_uint32 IDockPanel::zOrderIndex() const
     {
         return impl->m_nzOrderIndex;
     }
@@ -1275,7 +1275,7 @@ namespace tkb
         hideEmptyParentSplitters(pSplitter);
 
         // Remove this area from cached areas
-        auto iter = std::find(std::begin(impl->m_lastAddedAreaCache), std::end(impl->m_lastAddedAreaCache), pDockArea);
+        CDockArea** iter = std::find(std::begin(impl->m_lastAddedAreaCache), std::end(impl->m_lastAddedAreaCache), pDockArea);
         if (iter != std::end(impl->m_lastAddedAreaCache))
         {
             *iter = nullptr;
@@ -1317,7 +1317,7 @@ namespace tkb
         else if (pSplitter->count() == 1)
         {
             QSplitter* pParentSplitter = findParent<QSplitter*>(pSplitter);
-            QList<int> sizes = pParentSplitter->sizes();
+            QList<r_int32> sizes = pParentSplitter->sizes();
             QWidget* pWidget = pSplitter->widget(0);
             pWidget->setParent(this);
             replaceSplitterWidget(pParentSplitter, pSplitter, pWidget);
@@ -1339,7 +1339,7 @@ namespace tkb
 
     CDockArea* IDockPanel::dockAreaAt(const QPoint& ptGlobal) const
     {
-        for (const auto& m_pDockArea : impl->m_dockContainers)
+        for (CDockArea* const & m_pDockArea : impl->m_dockContainers)
         {
             if (m_pDockArea->isVisible() && m_pDockArea->rect().contains(m_pDockArea->mapFromGlobal(ptGlobal)))
             {
@@ -1350,7 +1350,7 @@ namespace tkb
         return nullptr;
     }
 
-    CDockArea* IDockPanel::dockArea(int nIndex) const
+    CDockArea* IDockPanel::dockArea(r_int32 nIndex) const
     {
         return (nIndex < dockAreaCount()) ? impl->m_dockContainers[nIndex] : nullptr;
     }
@@ -1360,14 +1360,14 @@ namespace tkb
         return impl->m_bFloating;
     }
 
-    int IDockPanel::dockAreaCount() const
+    r_int32 IDockPanel::dockAreaCount() const
     {
         return impl->m_dockContainers.count();
     }
 
-    int IDockPanel::visibleDockAreaCount() const
+    r_int32 IDockPanel::visibleDockAreaCount() const
     {
-        int bResult = 0;
+        r_int32 bResult = 0;
         for (CDockArea* pDockArea : impl->m_dockContainers)
         {
             if (pDockArea)
@@ -1397,7 +1397,7 @@ namespace tkb
         // mouse is over dock area
         if (pDockArea)
         {
-            auto pDropOverlay = impl->m_pDockManager->dockAreaOverlay();
+            CDockOverlay* pDropOverlay = impl->m_pDockManager->dockAreaOverlay();
             pDropOverlay->setAllowedAreas(pDockArea->allowedAreas());
             dropArea = pDropOverlay->showOverlay(pDockArea);
             if (containerDropArea != Area_Default &&
@@ -1409,7 +1409,7 @@ namespace tkb
             if (dropArea != Area_Default)
             {
                 TK_PRINT("Dock Area Drop Content: " << dropArea);
-                int nIndex = impl->m_pDockManager->dockAreaOverlay()->tabIndexUnderCursor();
+                r_int32 nIndex = impl->m_pDockManager->dockAreaOverlay()->tabIndexUnderCursor();
                 impl->dropIntoSection(pFloatingWidget, pDockArea, dropArea, nIndex);
                 bDropped = true;
             }
@@ -1464,7 +1464,7 @@ namespace tkb
         impl->m_pDockManager->notifyFloatingWidgetDrop(pFloatingWidget);
     }
 
-    void IDockPanel::dropWidget(QWidget* pWidget, EDockAreaState eDropArea, CDockArea* pTargetContainer, int nIndex)
+    void IDockPanel::dropWidget(QWidget* pWidget, EDockAreaState eDropArea, CDockArea* pTargetContainer, r_int32 nIndex)
     {
         IDockableWidget* pTopDockWidget = topLevelDockWidget();
         if (pTargetContainer)

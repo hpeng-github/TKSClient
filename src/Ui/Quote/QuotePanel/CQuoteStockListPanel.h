@@ -27,6 +27,14 @@ namespace tkc
 {
     class CQuoteSnapshotWidget;
 
+    // 市场下拉单选索引 (底部栏市场下拉: 股票/期货/期权)
+    enum EMarketDropdown
+    {
+        MARKET_DROPDOWN_STOCK  = 0,  // 股票
+        MARKET_DROPDOWN_FUTURE = 1,  // 期货
+        MARKET_DROPDOWN_OPTION = 2,  // 期权
+    };
+
     // 分类标签按钮 ID — 6位分层编码 MMXXPP (菜单/市场/品种)
     //   10xxxx = 股票层: 100100=沪A, 100200=深A, ...
     //   20xxxx = 期货层: 200000=全部, 200100=中金所, 200101=IF, 200201=CU, ...
@@ -62,23 +70,24 @@ namespace tkc
         void setWatchlistMode(bool bWatchlist);
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
 
     private:
         tkb::CFilterTabBar* createCategoryBar();
-        void applySingleTabFilter(int nTabIndex);
-        void onMarketDropdownChanged(int nIndex);
-        void applyFutureMarketFilter(int nTabIndex);
+        void applySingleTabFilter(r_int32 nTabIndex);
+        void onMarketDropdownChanged(r_int32 nIndex);
+        void applyFutureMarketFilter(r_int32 nTabIndex);
+        void setMarketDropdownIndex(r_int32 nIndex);
 
         CQuoteSnapshotWidget*                   m_pSnapshotWidget;
-        tkb::CWidgetList*                       m_pContainer = nullptr;
+        tkb::CWidgetList*                       m_pContainer;
         tkb::CFilterTabBar*                     m_pCategoryBar;
         QToolButton*                            m_pMktBtn;
         tkq::TKSecuClass                        m_singleTabFilters[8];
-        int                                     m_nSingleTabCount = 0;
-        QMap<int, QPair<QString,int>>           m_varietyTabMap;
+        r_int32                                 m_nSingleTabCount;
+        QMap<r_int32, QPair<QString,r_int32> >    m_varietyTabMap;
         QString                                 m_strCurrentExchange;
     };
 } // namespace tkc

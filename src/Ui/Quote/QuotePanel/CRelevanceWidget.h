@@ -25,11 +25,11 @@ namespace tkc
         CRelevanceWidget(QWidget* parent = nullptr);
         virtual ~CRelevanceWidget();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         void createUi();
 

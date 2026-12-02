@@ -29,8 +29,8 @@ namespace tkb
         }
 
         CSplitter*                                  impl;
-        int                                         m_nWidth;
-        int                                         m_nMargin;
+        r_int32                                         m_nWidth;
+        r_int32                                         m_nMargin;
         bool                                        m_bDraggable;
         CSplitter::Direction                        m_direction;
         Qt::Orientation                             m_orientation;
@@ -87,12 +87,12 @@ namespace tkb
         }
     }
 
-    int CSplitter::splitterWidth() const
+    r_int32 CSplitter::splitterWidth() const
     {
         return impl->m_nWidth;
     }
 
-    void CSplitter::setSplitterWidth(int nWidth)
+    void CSplitter::setSplitterWidth(r_int32 nWidth)
     {
         if (nWidth != impl->m_nWidth)
         {
@@ -154,7 +154,7 @@ namespace tkb
         resetLayout(size());
     }
 
-    void CSplitter::setAdditionalMargin(int nMargin)
+    void CSplitter::setAdditionalMargin(r_int32 nMargin)
     {
         impl->m_nMargin = qMax(nMargin, 0);
         setSplitterWidth(impl->m_nWidth);
@@ -173,7 +173,7 @@ namespace tkb
 
             if (WST_HORIZONTAL == c_type)
             {
-                int nX = width() / 2;
+                r_int32 nX = width() / 2;
                 if (!m_bFrontOpen)
                 {
                     nX = m_nSplitterWidth / 2;
@@ -186,7 +186,7 @@ namespace tkb
             }
             else if (WST_VERTICAL == c_type)
             {
-                int nY = height() / 2;
+                r_int32 nY = height() / 2;
                 if (!m_bFrontOpen)
                 {
                     nY = m_nSplitterWidth / 2;
@@ -225,7 +225,7 @@ namespace tkb
 
     }
 
-    bool CSplitter::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CSplitter::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
@@ -261,7 +261,7 @@ namespace tkb
     class CSplitContainerPrivate
     {
     public:
-        CSplitContainerPrivate(CSplitContainer* _this, int nID)
+        CSplitContainerPrivate(CSplitContainer* _this, r_int32 nID)
             : impl(_this)
             , c_nID(nID)
             , m_bDraggable(true)
@@ -276,8 +276,8 @@ namespace tkb
         }
 
         CSplitContainer*                            impl;
-        const int                                   c_nID;
-        int                                         m_nFrontLength;
+        const r_int32                                   c_nID;
+        r_int32                                         m_nFrontLength;
         bool                                        m_bDraggable;
         CSplitter::Direction                        m_direction;
         Qt::Orientation                             m_orientation;
@@ -290,7 +290,7 @@ namespace tkb
     /************************************************************************/
     /* class CSplitContainer                                                */
     /************************************************************************/
-    CSplitContainer::CSplitContainer(int nID, Qt::Orientation ott, CSplitter::Direction direction, QWidget* parent/* = nullptr*/)
+    CSplitContainer::CSplitContainer(r_int32 nID, Qt::Orientation ott, CSplitter::Direction direction, QWidget* parent/* = nullptr*/)
         : CWidget("tk_split_container", parent)
     {
         impl = boost::make_shared<CSplitContainerPrivate>(this, nID);
@@ -306,7 +306,7 @@ namespace tkb
 
     }
 
-    void CSplitContainer::addWigets(QWidget* pFrontWidget, QWidget* pAfterWidget, int nFrontLength/* = 250*/)
+    void CSplitContainer::addWigets(QWidget* pFrontWidget, QWidget* pAfterWidget, r_int32 nFrontLength/* = 250*/)
     {
         impl->m_pFrontWidget = pFrontWidget;
         impl->m_pAfterWidget = pAfterWidget;
@@ -376,7 +376,7 @@ namespace tkb
             }
         }
 
-        int nSplitterWidth = 0;
+        r_int32 nSplitterWidth = 0;
         if (impl->m_pSplitter)
         {
             nSplitterWidth = impl->m_pSplitter->splitterWidth();
@@ -385,7 +385,7 @@ namespace tkb
         if (Qt::Horizontal == impl->m_orientation)
         {
             // 收起方向控件宽度
-            int nFrontLength = isOpen() ? (impl->m_direction & CSplitter::FRONT ? impl->m_nFrontLength : sz.width() - impl->m_nFrontLength - nSplitterWidth) : 0;
+            r_int32 nFrontLength = isOpen() ? (impl->m_direction & CSplitter::FRONT ? impl->m_nFrontLength : sz.width() - impl->m_nFrontLength - nSplitterWidth) : 0;
             if (impl->m_pFrontWidget && impl->m_pAfterWidget)
             {
                 impl->m_pFrontWidget->setGeometry(0, 0, nFrontLength, sz.height());
@@ -405,14 +405,14 @@ namespace tkb
 
             if (NULL != impl->m_pSplitter)
             {
-                int nLeft = nFrontLength;
+                r_int32 nLeft = nFrontLength;
                 nLeft = qMax(0, nLeft);
                 impl->m_pSplitter->setGeometry(nLeft, 0, impl->m_pSplitter->width(), sz.height());
             }
         }
         else if (Qt::Vertical == impl->m_orientation)
         {
-            int nFrontLength = isOpen() ? (impl->m_direction & CSplitter::FRONT ? impl->m_nFrontLength : sz.height() - impl->m_nFrontLength - nSplitterWidth) : 0;
+            r_int32 nFrontLength = isOpen() ? (impl->m_direction & CSplitter::FRONT ? impl->m_nFrontLength : sz.height() - impl->m_nFrontLength - nSplitterWidth) : 0;
             if (impl->m_pFrontWidget && impl->m_pAfterWidget)
             {
                 impl->m_pFrontWidget->setGeometry(0, 0, sz.width(), nFrontLength);
@@ -432,7 +432,7 @@ namespace tkb
 
             if (NULL != impl->m_pSplitter)
             {
-                int nTop = nFrontLength/* - m_nMargin*/;
+                r_int32 nTop = nFrontLength/* - m_nMargin*/;
                 nTop = qMax(0, nTop);
                 nTop = qMin(nTop, sz.height() - impl->m_pSplitter->height());
                 impl->m_pSplitter->setGeometry(0, nTop, sz.width(), impl->m_pSplitter->height());

@@ -13,7 +13,7 @@ namespace tkb
     /************************************************************************/
     /* class CSoftKeyboardLineEdit                                          */
     /************************************************************************/
-    CSoftKeyboardLineEdit::CSoftKeyboardLineEdit(int nID, ESoftKeyboardType eType /*= SKT_COMMON*/, QWidget* parent /*= nullptr*/)
+    CSoftKeyboardLineEdit::CSoftKeyboardLineEdit(r_int32 nID, ESoftKeyboardType eType /*= SKT_COMMON*/, QWidget* parent /*= nullptr*/)
         : CLineEdit(nID, parent)
         , m_nUnitNum(0)
         , m_eKeyboardType(eType)
@@ -25,7 +25,7 @@ namespace tkb
         init();
     }
 
-    CSoftKeyboardLineEdit::CSoftKeyboardLineEdit(int nID /*= 0*/, ESoftKeyboardType eType, QStringList lUnits /*= QStringList("")*/, QWidget* parent /*= nullptr*/)
+    CSoftKeyboardLineEdit::CSoftKeyboardLineEdit(r_int32 nID /*= 0*/, ESoftKeyboardType eType, QStringList lUnits /*= QStringList("")*/, QWidget* parent /*= nullptr*/)
         : CLineEdit(nID, parent)
         , m_nUnitNum(0)
         , m_lUnits(lUnits)
@@ -134,7 +134,7 @@ namespace tkb
 
     void CSoftKeyboardLineEdit::setUnit(QString qsUnit)
     {
-        /*int n = m_lUnits.indexOf(qsUnit);
+        /*r_int32 n = m_lUnits.indexOf(qsUnit);
         if (-1 != n)
         {
             m_nUnitNum = n;
@@ -187,8 +187,8 @@ namespace tkb
     {
         QLineEdit::resizeEvent(e);
 
-        int nYMargin = 0;
-        int nXMargin = e->size().width();
+        r_int32 nYMargin = 0;
+        r_int32 nXMargin = e->size().width();
         if (nullptr != m_pbtnLabel && m_pbtnLabel->isVisible())
         {
             nYMargin = (e->size().height() - m_pbtnLabel->height()) / 2;
@@ -208,7 +208,7 @@ namespace tkb
         CLineEdit::focusOutEvent(e);
     }
 
-    bool CSoftKeyboardLineEdit::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CSoftKeyboardLineEdit::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {

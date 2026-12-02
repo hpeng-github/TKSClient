@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_PROFILE_CPROFILEPANELMANAGER_H__
+﻿#ifndef __TKC_UI_PROFILE_CPROFILEPANELMANAGER_H__
 #define __TKC_UI_PROFILE_CPROFILEPANELMANAGER_H__
 #include <Ui/BasePanel/IBasePanelManager.h>
 namespace tkc
@@ -11,7 +11,7 @@ namespace tkc
         CProfilePanelManager(QWidget* parent = nullptr);
         virtual ~CProfilePanelManager();
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         void createUi();
     };
 }

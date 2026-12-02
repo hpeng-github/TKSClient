@@ -1,4 +1,4 @@
-#include "IDockableWidget.h"
+﻿#include "IDockableWidget.h"
 
 #include "CAutoHidePanel.h"
 #include "CAutoHideSideBar.h"
@@ -1004,7 +1004,7 @@ namespace tkb
         }
     }
 
-    void IDockableWidget::slotSetAutoHide(bool bEnable, ESideBarLocation location, int nIndex)
+    void IDockableWidget::slotSetAutoHide(bool bEnable, ESideBarLocation location, r_int32 nIndex)
     {
         if (!CDockConfig::testAutoHideFlag(AutoHide_Enabled))
         {
@@ -1029,7 +1029,7 @@ namespace tkb
         }
         else
         {
-            auto area = (SB_None == location) ? pDockArea->slotCalculateSideTabBarArea() : location;
+            ESideBarLocation area = (SB_None == location) ? pDockArea->slotCalculateSideTabBarArea() : location;
             dockPanel()->createAutoHidePanel(area, this, nIndex);
         }
     }

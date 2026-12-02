@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @file    CMainTitleBar.h
  *  @brief   主窗口标题栏类定义 - Fluent Design 风格
  *  @author  hxp
@@ -31,7 +31,7 @@ namespace tkc
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
         virtual void resetLayout(QSize sz) override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
     }; // class CMainTitleBar

@@ -1,4 +1,4 @@
-#include "CConfigCenter.h"
+﻿#include "CConfigCenter.h"
 #include <utils/Template/CAutoSingletonT.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
@@ -27,15 +27,15 @@ namespace tksc
         {
             p->m_log.strDir       = pt.get<std::string>("log.dir",           "logs");
             p->m_log.strLevel     = pt.get<std::string>("log.level",         "info");
-            p->m_log.nMaxSizeMB   = pt.get<int>("log.max_size_mb",           500);
-            p->m_log.nMaxFiles    = pt.get<int>("log.max_files",             10);
+            p->m_log.nMaxSizeMB   = pt.get<r_int32>("log.max_size_mb",           500);
+            p->m_log.nMaxFiles    = pt.get<r_int32>("log.max_files",             10);
 
             p->m_quote.strHost            = pt.get<std::string>("quote.host",                  "127.0.0.1");
-            p->m_quote.nPort              = pt.get<int>("quote.port",                          9999);
-            p->m_quote.nReconnectIntervalMs = pt.get<int>("quote.reconnect_interval_ms",       3000);
+            p->m_quote.nPort              = pt.get<r_int32>("quote.port",                          9999);
+            p->m_quote.nReconnectIntervalMs = pt.get<r_int32>("quote.reconnect_interval_ms",       3000);
 
             p->m_trade.strHost = pt.get<std::string>("trade.host", "127.0.0.1");
-            p->m_trade.nPort   = pt.get<int>("trade.port",         8888);
+            p->m_trade.nPort   = pt.get<r_int32>("trade.port",         8888);
 
             p->m_threadPools.clear();
             boost::optional<const boost::property_tree::ptree&> opt = pt.get_child_optional("thread_pools");

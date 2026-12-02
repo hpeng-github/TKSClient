@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDETAB_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDETAB_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDETAB_H__
 
 /*******************************************************************************
@@ -43,7 +43,7 @@ namespace tkb
     {
         Q_OBJECT
 
-        Q_PROPERTY(int sideBarLocation READ sideBarLocation)
+        Q_PROPERTY(r_int32 sideBarLocation READ sideBarLocation)
         Q_PROPERTY(bool iconOnly READ isIconOnly)
         Q_PROPERTY(bool activeTab READ isActiveTab)
         Q_PROPERTY(Qt::Orientation orientation READ orientation)
@@ -73,7 +73,7 @@ namespace tkb
 
         void updateStyle();
 
-        int tabIndex() const;
+        r_int32 tabIndex() const;
         bool isIconOnly() const;
         bool isActiveTab() const;
         CAutoHideSideBar* sideBar() const;

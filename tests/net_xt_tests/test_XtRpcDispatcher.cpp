@@ -30,7 +30,7 @@ TEST(XtRpcDispatcher, RegisterAndDispatch) {
 TEST(XtRpcDispatcher, UnregisterHandler) {
     XtRpcDispatcher dispatcher;
 
-    std::atomic<int> count{0};
+    std::atomic<r_int32> count{0};
     dispatcher.registerHandler(static_cast<std::uint16_t>(XtCmd::Heartbeat),
         [&count](const DecodedMessage&, TcpSessionPtr) {
             count.fetch_add(1);
@@ -92,8 +92,8 @@ TEST(XtRpcDispatcher, RegisterWithXtCmdEnum) {
 TEST(XtRpcDispatcher, MultipleHandlersDifferentCmds) {
     XtRpcDispatcher dispatcher;
 
-    std::atomic<int> rpcCount{0};
-    std::atomic<int> pushCount{0};
+    std::atomic<r_int32> rpcCount{0};
+    std::atomic<r_int32> pushCount{0};
 
     dispatcher.registerHandler(static_cast<std::uint16_t>(XtCmd::Rpc),
         [&rpcCount](const DecodedMessage&, TcpSessionPtr) { rpcCount.fetch_add(1); });

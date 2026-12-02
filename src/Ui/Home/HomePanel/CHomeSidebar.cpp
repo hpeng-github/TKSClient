@@ -11,7 +11,7 @@ namespace tkc
     class CHomeCategoryBtn : public tkb::CWidget
     {
     public:
-        CHomeCategoryBtn(int nID, const QString& text, QWidget* parent)
+        CHomeCategoryBtn(r_int32 nID, const QString& text, QWidget* parent)
             : tkb::CWidget("home_cat_btn", parent)
             , m_nID(nID), m_text(text), m_bChecked(false), m_bHover(false)
         { setCursor(Qt::PointingHandCursor); setMouseTracking(true); }
@@ -31,7 +31,7 @@ namespace tkc
             QFont f = font(); f.setPixelSize(13);
             if (m_bChecked) f.setBold(true);
             p.setFont(f); p.setPen(tc);
-            int nPad = m_bChecked ? 21 : 24;
+            r_int32 nPad = m_bChecked ? 21 : 24;
             p.drawText(QRect(nPad, 0, width() - nPad - 8, height()), Qt::AlignLeft | Qt::AlignVCenter, m_text);
         }
         void mousePressEvent(QMouseEvent* e) override
@@ -39,7 +39,7 @@ namespace tkc
         void enterEvent(QEnterEvent* e) override { m_bHover = true; update(); tkb::CWidget::enterEvent(e); }
         void leaveEvent(QEvent* e) override { m_bHover = false; update(); tkb::CWidget::leaveEvent(e); }
     private:
-        int m_nID; QString m_text; bool m_bChecked; bool m_bHover;
+        r_int32 m_nID; QString m_text; bool m_bChecked; bool m_bHover;
     };
 
     CHomeSidebar::CHomeSidebar(QWidget* parent)
@@ -59,7 +59,7 @@ namespace tkc
         m_pLayout->addFixedSpace(12);
 
         const QString cats[] = { "概览", "自选股", "资讯", "快捷入口" };
-        for (int i = 0; i < HOME_CAT_COUNT; ++i)
+        for (r_int32 i = 0; i < HOME_CAT_COUNT; ++i)
         {
             CHomeCategoryBtn* pBtn = new CHomeCategoryBtn(ID_HOME_OVERVIEW + i, cats[i], m_pLayout);
             pBtn->setFixedHeight(36); pBtn->resize(180, 36);
@@ -80,10 +80,10 @@ namespace tkc
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }
 
-    void CHomeSidebar::selectCategory(int nIndex)
+    void CHomeSidebar::selectCategory(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= m_catButtons.size()) return;
-        for (int i = 0; i < m_catButtons.size(); ++i)
+        for (r_int32 i = 0; i < m_catButtons.size(); ++i)
             static_cast<CHomeCategoryBtn*>(m_catButtons[i])->setChecked(i == nIndex);
     }
 }

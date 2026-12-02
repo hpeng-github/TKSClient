@@ -38,7 +38,7 @@ namespace tkb
         tkb::CWidget*                                  m_pPeriodWidget;
         r_uint64                                        m_uStockKey;
         EKLineMode                                      m_nKLineMode;
-        int                                             m_nVisibleBars;
+        r_int32                                             m_nVisibleBars;
         boost::signals2::connection                     m_dailyKLineConn;
     };
 
@@ -59,7 +59,7 @@ namespace tkb
                 if (uKey != impl->m_uStockKey) return;
                 if (KLINE_MODE_TIMESHARE != impl->m_nKLineMode)
                 {
-                    int nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
+                    r_int32 nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
                     if (nTotal > 0)
                     {
                         QMetaObject::invokeMethod(this, [this, nTotal]() {
@@ -78,7 +78,7 @@ namespace tkb
         impl->m_dailyKLineConn.disconnect();
     }
 
-    void CKLineMainWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CKLineMainWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
         TK_CALLFUNC(impl->m_pKLineIndexWidget, setInstrument, ptrIns);
 
@@ -117,7 +117,7 @@ namespace tkb
 
     void CKLineMainWidget::wheelEvent(QWheelEvent* e)
     {
-        int nDelta = e->angleDelta().y();
+        r_int32 nDelta = e->angleDelta().y();
         if (nDelta == 0)
         {
             Super::wheelEvent(e);
@@ -132,19 +132,19 @@ namespace tkb
         }
 
         // 获取日线数据总量 (用 count 接口避免拷贝整个 map)
-        int nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
+        r_int32 nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
         if (nTotal <= 0)
         {
             Super::wheelEvent(e);
             return;
         }
 
-        int nCurrent = impl->m_nVisibleBars;
+        r_int32 nCurrent = impl->m_nVisibleBars;
         if (nCurrent <= 0) nCurrent = nTotal;
 
         // 滚轮向上(放大): 减少可见根数; 向下(缩小): 增多可见根数
         double dFactor = (nDelta > 0) ? 0.8 : 1.25;
-        int nNew = (int)(nCurrent * dFactor);
+        r_int32 nNew = (r_int32)(nCurrent * dFactor);
         nNew = qBound(20, nNew, nTotal);
         if (nNew >= nTotal) nNew = 0;
 
@@ -165,7 +165,7 @@ namespace tkb
         e->accept();
     }
 
-    bool CKLineMainWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CKLineMainWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == EVT_PUSH_BUTTON_CLICKED)
         {
@@ -193,7 +193,7 @@ namespace tkb
                     r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
                     tkd::CInstrumentCenter::instance()->requestDailyKLine(impl->m_uStockKey, 0, nMaxDate);
                     // 如果数据已加载, 立即同步时间轴范围
-                    int nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
+                    r_int32 nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
                     if (nTotal > 0 && impl->m_nVisibleBars > 0 && impl->m_nVisibleBars < nTotal)
                         TK_CALLFUNC(impl->m_pTimeLineWidget, setVisibleRange, (r_int64)(nTotal - impl->m_nVisibleBars), (r_int64)nTotal);
                 }
@@ -203,7 +203,7 @@ namespace tkb
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CKLineMainWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CKLineMainWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

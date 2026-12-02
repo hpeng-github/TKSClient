@@ -19,9 +19,9 @@ namespace tks
         FieldProp(const FieldProp&) = delete;
         FieldProp& operator=(const FieldProp&) = delete;
 
-        FieldProp(int nID, tku::EDataType eType, const string& strName, r_int8 nPrecision = 2, const string& strFieldName = "");
+        FieldProp(r_int32 nID, tku::EDataType eType, const string& strName, r_int8 nPrecision = 2, const string& strFieldName = "");
 
-        int                     m_nID;          // 编号
+        r_int32                     m_nID;          // 编号
         tku::EDataType          m_eType;        // 类型
         r_int8                  m_nPrecision;   // 精度
         string                  m_strName;      // 展示的名称
@@ -35,13 +35,13 @@ namespace tks
     {
         StructInfo();
 
-        DLL_TRANS_IDATA void insertField(int nID, tku::EDataType eType, const string& strName, r_int8 nPrecision = 2, const string& strFieldName = "");
+        DLL_TRANS_IDATA void insertField(r_int32 nID, tku::EDataType eType, const string& strName, r_int8 nPrecision = 2, const string& strFieldName = "");
 
-        int                     m_nID;          // 编号
-        int                     m_nBaseID;      // 基类编号
-        int                     m_nParentID;    // 父类编号
+        r_int32                     m_nID;          // 编号
+        r_int32                     m_nBaseID;      // 基类编号
+        r_int32                     m_nParentID;    // 父类编号
         string                  m_strName;      // 名称
-        map<int, FieldPropPtr>  m_fields;       // Field
+        map<r_int32, FieldPropPtr>  m_fields;       // Field
     };
     using StructInfoPtr = boost::shared_ptr<FieldProp>;
 }

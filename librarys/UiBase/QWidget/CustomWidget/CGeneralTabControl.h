@@ -30,19 +30,19 @@ namespace tkb
         void setWidget(QWidget* pWidget);
         QWidget* widget();
 
-        void setID(int nID);
-        int id() const;
+        void setID(r_int32 nID);
+        r_int32 id() const;
 
-        void moveTab(int nLeft);
-        int tabLeft() const;
+        void moveTab(r_int32 nLeft);
+        r_int32 tabLeft() const;
 
         void setText(const QString& qsText);
         void setTextColor(tkb::EThemeColor color);
-        void setHeaderSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace);
-        void setWidgetSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace);
+        void setHeaderSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace);
+        void setWidgetSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace);
 
-        int tabWidth() const;
-        int tabHeight() const;
+        r_int32 tabWidth() const;
+        r_int32 tabHeight() const;
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -63,19 +63,19 @@ namespace tkb
         ~CGeneralTabControl();
 
         void addTabPage(CGeneralTabPage* pPage);
-        void insertTabPage(int idx, CGeneralTabPage* pPage);
-        void removeTabPage(int idx);
+        void insertTabPage(r_int32 idx, CGeneralTabPage* pPage);
+        void removeTabPage(r_int32 idx);
         void removeTabPage(CGeneralTabPage* pPage);
 
-        void setCurrentTab(int idx);
-        void setTabHeaderSpace(int nSpace);
-        void setHeaderSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace);
-        void setWidgetSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace);
+        void setCurrentTab(r_int32 idx);
+        void setTabHeaderSpace(r_int32 nSpace);
+        void setHeaderSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace);
+        void setWidgetSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace);
 
-        int count();
-        int index();
-        CGeneralTabPage* page(int idx);
-        CGeneralTabPage* createPage(const QString& qsName, QWidget* pWidget, int nHSpace = 12, int nVSpace = 6);
+        r_int32 count();
+        r_int32 index();
+        CGeneralTabPage* page(r_int32 idx);
+        CGeneralTabPage* createPage(const QString& qsName, QWidget* pWidget, r_int32 nHSpace = 12, r_int32 nVSpace = 6);
 
     protected:
         virtual void resetLayout(QSize sz) override;

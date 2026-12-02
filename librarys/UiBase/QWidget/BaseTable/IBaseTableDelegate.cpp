@@ -54,8 +54,8 @@ namespace tkb
 
         QSize theSize = tkb::limitWidth(vTexts, rtText.width(), TK_POSTFIX());
 
-        int nX = rtText.left();
-        int nY = rtText.top();
+        r_int32 nX = rtText.left();
+        r_int32 nY = rtText.top();
         tkb::EAligns alignFlags = ALN_CENTER;
         if (!isNumberColumn(m_nColumnID))
         {
@@ -84,8 +84,8 @@ namespace tkb
             }
         }
 
-        int nLeft = nX;
-        int nTextHeight = theSize.height();
+        r_int32 nLeft = nX;
+        r_int32 nTextHeight = theSize.height();
 
         painter.save();
         for (QVector<QStaticTextQtr>::const_iterator iter = vTexts.begin(); iter != vTexts.end(); ++iter)

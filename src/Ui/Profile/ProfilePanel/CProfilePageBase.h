@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_PROFILE_CPROFILEPAGEBASE_H__
+﻿#ifndef __TKC_UI_PROFILE_CPROFILEPAGEBASE_H__
 #define __TKC_UI_PROFILE_CPROFILEPAGEBASE_H__
 #include <QWidget/BaseWidget/CWidget.h>
 namespace tkb { class CWidgetList; }
@@ -14,7 +14,7 @@ namespace tkc
         void addCard(const QString& title, const QString& value, const QColor& color);
         void addDataRow(const QStringList& columns);
         void addHeaderRow(const QStringList& columns);
-        void addSpacing(int nSpace);
+        void addSpacing(r_int32 nSpace);
     };
 }
 #endif

@@ -9,13 +9,13 @@ namespace tkb
     {
     private:
         using QXmlStreamReader::QXmlStreamReader;
-        int m_nFileVersion;
+        r_int32 m_nFileVersion;
 
     public:
         CDockingStateReader();
 
-        int fileVersion() const;
-        void setFileVersion(int nFileVersion);
+        r_int32 fileVersion() const;
+        void setFileVersion(r_int32 nFileVersion);
     };
 } // namespace tkb
 #endif // __TKB_LIBRARY_CUSTOMWIDGET_CDOCKINGSTATEREADER_H__

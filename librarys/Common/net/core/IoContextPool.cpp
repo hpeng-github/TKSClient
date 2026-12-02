@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  IoContextPool.cpp
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "core/IoContextPool.h"
 
@@ -15,13 +15,13 @@ namespace tkn {
 struct IoContextPool::ContextWork {
     std::unique_ptr<boost::asio::io_context> io;
     std::unique_ptr<boost::asio::executor_work_guard<
-        boost::asio::io_context::executor_type>> work;
+        boost::asio::io_context::executor_type> > work;
     std::jthread thread;
 
     ContextWork() {
         io = std::make_unique<boost::asio::io_context>();
         work = std::make_unique<
-            boost::asio::executor_work_guard<boost::asio::io_context::executor_type>>(
+            boost::asio::executor_work_guard<boost::asio::io_context::executor_type> >(
                 boost::asio::make_work_guard(*io));
     }
 };

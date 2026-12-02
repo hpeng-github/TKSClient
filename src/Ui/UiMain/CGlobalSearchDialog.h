@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief  ：全局搜索弹窗 (通达信风格)
  *           - 键盘输入任意位置自动唤起
  *           - 无标题栏，右下角弹出
@@ -46,7 +46,7 @@ namespace tkc
         /// 结果访问 (exec() 返回 Accepted 后有效)
         bool isContractSelected() const;
         r_uint64 selectedStockKey() const;
-        int selectedMenuId() const;
+        r_int32 selectedMenuID() const;
 
     protected:
         void keyPressEvent(QKeyEvent* e) override;
@@ -66,7 +66,7 @@ namespace tkc
 
         // 拼音缓存
         std::vector<SearchInstrumentCache> m_instrumentCache;
-        bool             m_bCacheDirty = true;  // 合约变更时置 true, 下次搜索前重建
+        bool             m_bCacheDirty;  // 合约变更时置 true, 下次搜索前重建
         boost::signals2::scoped_connection m_instrumentsConn;
 
         // 缓存主题颜色
@@ -81,7 +81,7 @@ namespace tkc
         // 结果
         bool             m_bContractSelected;
         r_uint64         m_uSelectedStockKey;
-        int              m_nSelectedMenuId;
+        r_int32              m_nSelectedMenuID;
     };
 }
 

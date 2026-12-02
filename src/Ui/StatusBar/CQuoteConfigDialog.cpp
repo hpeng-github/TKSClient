@@ -1,4 +1,5 @@
-#include "CQuoteConfigDialog.h"
+﻿#include "CQuoteConfigDialog.h"
+#include "CStatusBarManager.h"
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
 #include <QWidget/BaseWidget/CPushButton.h>
@@ -30,11 +31,12 @@
 #include <QIntValidator>
 #include <QPointer>
 #include <QPainter>
+#include <functional>
 
 namespace tkc
 {
     // 绘制交易所图标 — 每个交易所独立颜色 + 首字符徽章
-    static QPixmap drawExchangeIcon(const QString& name, int nIndex, int size)
+    static QPixmap drawExchangeIcon(const QString& name, r_int32 nIndex, r_int32 size)
     {
         static const QColor s_colors[] = {
             QColor("#3B82F6"),  // 上交所   — 蓝
@@ -69,11 +71,11 @@ namespace tkc
         return pixmap;
     }
 
-    static const int kDialogW = 1030;
-    static const int kDialogH = 600;
-    static const int kTitleH  = 40;
-    static const int kLeftW   = 100;
-    static const int kRightW  = 220;   // 右侧市场订阅面板宽度
+    static const r_int32 kDialogW = 1030;
+    static const r_int32 kDialogH = 600;
+    static const r_int32 kTitleH  = 40;
+    static const r_int32 kLeftW   = 100;
+    static const r_int32 kRightW  = 220;   // 右侧市场订阅面板宽度
 
     static const char* kszStyleSheet = R"(
         QListWidget#quote_cfg_provider_list {
@@ -162,10 +164,10 @@ namespace tkc
     )";
 
     // 操作列按钮组：nConnState 0=未连接,1=连接中,2=已连接 (按钮文本与状态列一致)
-    static QWidget* createOpWidget(int nRow, bool bCentralized, int nConnState, bool bCanConnect,
-                                   std::function<void(int,bool)> fnToggle,
-                                   std::function<void(int,bool)> fnEdit,
-                                   std::function<void(int,bool)> fnDelete)
+    static QWidget* createOpWidget(r_int32 nRow, bool bCentralized, r_int32 nConnState, bool bCanConnect,
+                                   std::function<void(r_int32,bool)> fnToggle,
+                                   std::function<void(r_int32,bool)> fnEdit,
+                                   std::function<void(r_int32,bool)> fnDelete)
     {
         QWidget* pWidget = new QWidget();
         QHBoxLayout* pLayout = new QHBoxLayout(pWidget);
@@ -177,10 +179,10 @@ namespace tkc
         QString qsText;
         QString qsObjName;
         bool bConnEnabled = bCanConnect;
-        if (nConnState == 2) {
+        if (nConnState == CStatusBarManager::QUOTE_ONLINE) {
             qsText = QStringLiteral("断开");
             qsObjName = "quote_cfg_btn_disconnect";
-        } else if (nConnState == 1) {
+        } else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) {
             qsText = QStringLiteral("连接中");
             qsObjName = "quote_cfg_btn_connecting";
             bConnEnabled = false;  // 连接中不可重复点击
@@ -213,12 +215,12 @@ namespace tkc
     }
 
     // 状态列: 用 item 的 text+foreground 颜色表示, 不创建 widget
-    static QTableWidgetItem* createStatusItem(int nConnState)
+    static QTableWidgetItem* createStatusItem(r_int32 nConnState)
     {
         QString qsText;
         QColor clr;
-        if (nConnState == 2)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
-        else if (nConnState == 1) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
+        if (nConnState == CStatusBarManager::QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
+        else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
         else                       { qsText = QStringLiteral("未连接"); clr = QColor("#94A3B8"); }
         QTableWidgetItem* pItem = new QTableWidgetItem(qsText);
         pItem->setTextAlignment(Qt::AlignCenter);
@@ -441,8 +443,8 @@ namespace tkc
             pBottom->addWidget(pRadioRes);
 
             // 切换激活服务商时刷新表格（非激活服务商禁用连接按钮）
-            QObject::connect(m_pProviderGroup, &QButtonGroup::idToggled, this, [this](int, bool) {
-                int nNewProvider = m_pProviderGroup->checkedId();
+            QObject::connect(m_pProviderGroup, &QButtonGroup::idToggled, this, [this](r_int32, bool) {
+                r_int32 nNewProvider = m_pProviderGroup->checkedId();
                 if (nNewProvider != m_nActiveProvider) {
                     m_nActiveProvider = nNewProvider;
                     bool bCanConnect = true; // 当前只有迅投，始终可连接
@@ -494,15 +496,15 @@ namespace tkc
         // activeCentralizedIndex 是全数组索引, 需转换为集中子集索引
         if (m_nActiveCentralized >= 0)
         {
-            m_nActiveCentralized -= (int)m_normalSources.size();
+            m_nActiveCentralized -= (r_int32)m_normalSources.size();
             // 验证转换后的子集索引是否有效（历史数据可能被旧bug写坏）
-            if (m_nActiveCentralized < 0 || m_nActiveCentralized >= (int)m_centralizedSources.size())
+            if (m_nActiveCentralized < 0 || m_nActiveCentralized >= (r_int32)m_centralizedSources.size())
                 m_nActiveCentralized = -1;
         }
         if (m_normalSources.empty()) {
             tksc::QuoteSourceItem item;
             item.eProvider = tksc::QP_XUNTOU; item.nSubMode = tksc::XTQM_NORMAL; item.strName = "主行情";
-            const auto& cfg = pMgr->quoteConfig();
+            const tksc::QuoteSourceConfig& cfg = pMgr->quoteConfig();
             item.config = cfg;
             if (item.config.strHost.empty()) { item.config.strHost = "111.202.66.195"; item.config.nPort = 50887; }
             m_normalSources.push_back(item);
@@ -524,17 +526,17 @@ namespace tkc
 
     void CQuoteConfigDialog::fillTable(QTableWidget* pTable, bool bCentralized,
                                        const std::vector<tksc::QuoteSourceItem>& vItems,
-                                       int nActiveIdx, bool bCanConnect)
+                                       r_int32 nActiveIdx, bool bCanConnect)
     {
         pTable->setRowCount(0);
-        auto fnToggle = [this](int r,bool c){ onToggleConnect(r,c); };
-        auto fnEdit   = [this](int r,bool c){ onEditRow(r,c); };
-        auto fnDelete = [this](int r,bool c){ onDeleteRow(r,c); };
-        int nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
+        std::function<void(r_int32,bool)> fnToggle = [this](r_int32 r,bool c){ onToggleConnect(r,c); };
+        std::function<void(r_int32,bool)> fnEdit   = [this](r_int32 r,bool c){ onEditRow(r,c); };
+        std::function<void(r_int32,bool)> fnDelete = [this](r_int32 r,bool c){ onDeleteRow(r,c); };
+        r_int32 nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
 
-        for (int i = 0; i < (int)vItems.size(); ++i) {
-            const auto& item = vItems[i];
-            int nRow = pTable->rowCount();
+        for (r_int32 i = 0; i < (r_int32)vItems.size(); ++i) {
+            const tksc::QuoteSourceItem& item = vItems[i];
+            r_int32 nRow = pTable->rowCount();
             pTable->insertRow(nRow);
 
             pTable->setItem(nRow, bCentralized?COL_C_NAME:COL_N_NAME,
@@ -551,7 +553,7 @@ namespace tkc
                 pUserItem->setData(Qt::UserRole, QString::fromStdString(item.config.strPassword));
                 pTable->setItem(nRow, COL_C_USER, pUserItem);
             }
-            int nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
+            r_int32 nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
             pTable->setItem(nRow, nStatusCol, createStatusItem(computeRowConnState(i, bCentralized)));
             pTable->setCellWidget(nRow, nOpCol,
                 createOpWidget(i, bCentralized, computeRowConnState(i, bCentralized), bCanConnect, fnToggle, fnEdit, fnDelete));
@@ -563,30 +565,30 @@ namespace tkc
                                           std::vector<tksc::QuoteSourceItem>& vOut)
     {
         vOut.clear();
-        int nDataRows = pTable->rowCount();
-        for (int i = 0; i < nDataRows; ++i) {
+        r_int32 nDataRows = pTable->rowCount();
+        for (r_int32 i = 0; i < nDataRows; ++i) {
             tksc::QuoteSourceItem item;
             item.eProvider = tksc::QP_XUNTOU;
             item.nSubMode = bCentralized ? tksc::XTQM_CENTRALIZED : tksc::XTQM_NORMAL;
-            auto* pName = pTable->item(i, bCentralized?COL_C_NAME:COL_N_NAME);
-            auto* pAddr = pTable->item(i, bCentralized?COL_C_ADDR:COL_N_ADDR);
+            QTableWidgetItem* pName = pTable->item(i, bCentralized?COL_C_NAME:COL_N_NAME);
+            QTableWidgetItem* pAddr = pTable->item(i, bCentralized?COL_C_ADDR:COL_N_ADDR);
             if (pName) item.strName = pName->text().trimmed().toStdString();
             // 地址: 解析 "host:port" 格式, 空则跳过此行
             QString qsAddr = pAddr ? pAddr->text().trimmed() : QString();
             if (qsAddr.isEmpty())
                 continue;  // 地址为空的行不收集
             QString qsHost = qsAddr;
-            int nPort = 50887;
-            int nColon = qsAddr.lastIndexOf(':');
+            r_int32 nPort = 50887;
+            r_int32 nColon = qsAddr.lastIndexOf(':');
             if (nColon > 0) {
                 qsHost = qsAddr.left(nColon).trimmed();
-                int nParsed = qsAddr.mid(nColon+1).trimmed().toInt();
+                r_int32 nParsed = qsAddr.mid(nColon+1).trimmed().toInt();
                 if (nParsed >= 1 && nParsed <= 65535) nPort = nParsed;  // 非法端口用默认值
             }
             item.config.strHost = qsHost.toStdString();
             item.config.nPort = nPort;
             if (bCentralized) {
-                auto* pUser = pTable->item(i, COL_C_USER);
+                QTableWidgetItem* pUser = pTable->item(i, COL_C_USER);
                 if (pUser) {
                     item.config.strUser = pUser->text().trimmed().toStdString();
                     // 密码从用户名列的 UserRole 读取 (不再有独立的密码列)
@@ -599,19 +601,19 @@ namespace tkc
     }
 
     void CQuoteConfigDialog::refreshRowStates(QTableWidget* pTable, bool bCentralized,
-                                              int nActiveIdx, bool bCanConnect)
+                                              r_int32 nActiveIdx, bool bCanConnect)
     {
-        int nDataRows = pTable->rowCount();
-        int nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
-        int nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
+        r_int32 nDataRows = pTable->rowCount();
+        r_int32 nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
+        r_int32 nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
 
-        for (int i = 0; i < nDataRows; ++i) {
-            int nConnState = computeRowConnState(i, bCentralized);
+        for (r_int32 i = 0; i < nDataRows; ++i) {
+            r_int32 nConnState = computeRowConnState(i, bCentralized);
             // 更新状态列 item (text + 颜色)
-            if (auto* pStatusItem = pTable->item(i, nStatusCol)) {
+            if (QTableWidgetItem* pStatusItem = pTable->item(i, nStatusCol)) {
                 QString qsText; QColor clr;
-                if (nConnState == 2)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
-                else if (nConnState == 1) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
+                if (nConnState == CStatusBarManager::QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
+                else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
                 else                       { qsText = QStringLiteral("未连接"); clr = QColor("#94A3B8"); }
                 pStatusItem->setText(qsText);
                 pStatusItem->setForeground(QBrush(clr));
@@ -619,14 +621,14 @@ namespace tkc
             // 更新操作列按钮 (不重建 widget)
             QWidget* pOld = pTable->cellWidget(i, nOpCol);
             if (!pOld) continue;
-            auto buttons = pOld->findChildren<QPushButton*>();
+            QList<QPushButton*> buttons = pOld->findChildren<QPushButton*>();
             if (buttons.isEmpty()) continue;
             QPushButton* pBtnConn = buttons.first();
-            if (nConnState == 2) {
+            if (nConnState == CStatusBarManager::QUOTE_ONLINE) {
                 pBtnConn->setText(QStringLiteral("断开"));
                 pBtnConn->setObjectName("quote_cfg_btn_disconnect");
                 pBtnConn->setEnabled(true);
-            } else if (nConnState == 1) {
+            } else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) {
                 pBtnConn->setText(QStringLiteral("连接中"));
                 pBtnConn->setObjectName("quote_cfg_btn_connecting");
                 pBtnConn->setEnabled(false);
@@ -653,10 +655,10 @@ namespace tkc
             return; // 用户取消
 
         QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
-        int nNewRow = pTable->rowCount();
+        r_int32 nNewRow = pTable->rowCount();
         pTable->insertRow(nNewRow);
-        int nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
-        int nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
+        r_int32 nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
+        r_int32 nStatusCol = bCentralized ? COL_C_STATUS : COL_N_STATUS;
         bool bCanConnect = true;
 
         pTable->setItem(nNewRow, bCentralized?COL_C_NAME:COL_N_NAME, createCenteredItem(strName));
@@ -670,41 +672,41 @@ namespace tkc
             pUserItem->setData(Qt::UserRole, strPwd);
             pTable->setItem(nNewRow, COL_C_USER, pUserItem);
         }
-        auto fnToggle = [this](int r,bool c){ onToggleConnect(r,c); };
-        auto fnEdit   = [this](int r,bool c){ onEditRow(r,c); };
-        auto fnDelete = [this](int r,bool c){ onDeleteRow(r,c); };
+        std::function<void(r_int32,bool)> fnToggle = [this](r_int32 r,bool c){ onToggleConnect(r,c); };
+        std::function<void(r_int32,bool)> fnEdit   = [this](r_int32 r,bool c){ onEditRow(r,c); };
+        std::function<void(r_int32,bool)> fnDelete = [this](r_int32 r,bool c){ onDeleteRow(r,c); };
         pTable->setCellWidget(nNewRow, nOpCol,
             createOpWidget(nNewRow, bCentralized, 0, bCanConnect, fnToggle, fnEdit, fnDelete));
         pTable->scrollToItem(pTable->item(nNewRow, bCentralized?COL_C_NAME:COL_N_NAME));
     }
 
-    void CQuoteConfigDialog::onDeleteRow(int nRow, bool bCentralized)
+    void CQuoteConfigDialog::onDeleteRow(r_int32 nRow, bool bCentralized)
     {
         QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
-        int nDataRows = pTable->rowCount();
+        r_int32 nDataRows = pTable->rowCount();
         if (nRow < 0 || nRow >= nDataRows) return;
         if (!bCentralized && nDataRows <= 1) return;
-        int& nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
+        r_int32& nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
         if (nRow == nActive) nActive = -1;
         else if (nRow < nActive) nActive--;
         pTable->removeRow(nRow);
         refreshRowStates(pTable, bCentralized, nActive, true);
     }
 
-    void CQuoteConfigDialog::onEditRow(int nRow, bool bCentralized)
+    void CQuoteConfigDialog::onEditRow(r_int32 nRow, bool bCentralized)
     {
         QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         if (nRow < 0 || nRow >= pTable->rowCount()) return;
 
         // 取当前行数据
-        int nName = bCentralized ? COL_C_NAME : COL_N_NAME;
-        int nAddr = bCentralized ? COL_C_ADDR : COL_N_ADDR;
+        r_int32 nName = bCentralized ? COL_C_NAME : COL_N_NAME;
+        r_int32 nAddr = bCentralized ? COL_C_ADDR : COL_N_ADDR;
         QString qsName = pTable->item(nRow, nName) ? pTable->item(nRow, nName)->text() : "";
         // 解析 "host:port" 为独立字段供编辑对话框使用
         QString qsAddr = pTable->item(nRow, nAddr) ? pTable->item(nRow, nAddr)->text() : "";
         QString qsHost = qsAddr;
         QString qsPort = QStringLiteral("50887");
-        int nColon = qsAddr.lastIndexOf(':');
+        r_int32 nColon = qsAddr.lastIndexOf(':');
         if (nColon > 0) {
             qsHost = qsAddr.left(nColon).trimmed();
             qsPort = qsAddr.mid(nColon+1).trimmed();
@@ -812,7 +814,7 @@ namespace tkc
         return false;
     }
 
-    void CQuoteConfigDialog::onToggleConnect(int nRow, bool bCentralized)
+    void CQuoteConfigDialog::onToggleConnect(r_int32 nRow, bool bCentralized)
     {
         QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         if (nRow < 0 || nRow >= pTable->rowCount()) return;
@@ -821,7 +823,7 @@ namespace tkc
         pTable->clearFocus();
 
         // 先更新激活索引（子集索引），再 saveToManager（内部转换为全数组索引）
-        int& nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
+        r_int32& nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
         if (nRow == nActive) nActive = -1;
         else nActive = nRow;
 
@@ -862,10 +864,10 @@ namespace tkc
         std::vector<tksc::QuoteSourceItem> vAll;
         vAll.insert(vAll.end(), m_normalSources.begin(), m_normalSources.end());
         vAll.insert(vAll.end(), m_centralizedSources.begin(), m_centralizedSources.end());
-        int nActiveNormalAll = m_nActiveNormal;
-        int nActiveCentralAll = (m_nActiveCentralized >= 0)
-            ? m_nActiveCentralized + (int)m_normalSources.size() : -1;
-        int nProvider = m_pProviderGroup ? m_pProviderGroup->checkedId() : tksc::QP_XUNTOU;
+        r_int32 nActiveNormalAll = m_nActiveNormal;
+        r_int32 nActiveCentralAll = (m_nActiveCentralized >= 0)
+            ? m_nActiveCentralized + (r_int32)m_normalSources.size() : -1;
+        r_int32 nProvider = m_pProviderGroup ? m_pProviderGroup->checkedId() : tksc::QP_XUNTOU;
         tksc::CClientManager* pMgr = tksc::CClientManager::instance();
         pMgr->setQuoteSources(vAll);
         pMgr->setActiveProvider(nProvider);
@@ -876,7 +878,7 @@ namespace tkc
     // ── 市场订阅面板 (右侧, 三列: 勾选/市场/状态) ──
 
     struct MarketRowDef { const char* name; const char* codes; };
-    struct MarketGroup { const char* title; const char* iconPath; const MarketRowDef* rows; int nCount; };
+    struct MarketGroup { const char* title; const char* iconPath; const MarketRowDef* rows; r_int32 nCount; };
 
     static const MarketRowDef s_stockRows[] = {
         { "上交所",   "SH" },
@@ -961,8 +963,8 @@ namespace tkc
             delete pItem;
         }
 
-        int nExchangeIdx = 0;  // 全局交易所索引 (每个交易所独立图标)
-        for (int g = 0; g < 3; ++g)
+        r_int32 nExchangeIdx = 0;  // 全局交易所索引 (每个交易所独立图标)
+        for (r_int32 g = 0; g < 3; ++g)
         {
             const MarketGroup& grp = s_groups[g];
 
@@ -971,7 +973,7 @@ namespace tkc
             pHeader->setObjectName("quote_cfg_market_grp_title");
             pContentLayout->addWidget(pHeader);
 
-            for (int r = 0; r < grp.nCount; ++r)
+            for (r_int32 r = 0; r < grp.nCount; ++r)
             {
                 const MarketRowDef& rowDef = grp.rows[r];
 
@@ -1036,16 +1038,16 @@ namespace tkc
 
     void CQuoteConfigDialog::saveMarketSubscription()
     {
-        int nCheckIdx = 0;
-        for (int g = 0; g < 3; ++g)
+        r_int32 nCheckIdx = 0;
+        for (r_int32 g = 0; g < 3; ++g)
         {
             const MarketGroup& grp = s_groups[g];
 
-            for (int r = 0; r < grp.nCount; ++r)
+            for (r_int32 r = 0; r < grp.nCount; ++r)
             {
                 const MarketRowDef& rowDef = grp.rows[r];
                 bool bChecked = false;
-                if (nCheckIdx < (int)m_marketChecks.size())
+                if (nCheckIdx < (r_int32)m_marketChecks.size())
                     bChecked = m_marketChecks[nCheckIdx]->isChecked();
                 ++nCheckIdx;
 
@@ -1072,9 +1074,9 @@ namespace tkc
         refreshMarketSubscription();
     }
 
-    int CQuoteConfigDialog::computeRowConnState(int nRow, bool bCentralized)
+    r_int32 CQuoteConfigDialog::computeRowConnState(r_int32 nRow, bool bCentralized)
     {
-        int nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
+        r_int32 nActive = bCentralized ? m_nActiveCentralized : m_nActiveNormal;
         if (nRow != nActive)
             return 0;  // 非激活行
 
@@ -1108,14 +1110,14 @@ namespace tkc
         accept();
     }
 
-    bool CQuoteConfigDialog::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteConfigDialog::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
-            return handleButtonClicked(nSenderID, (int)uIntParam, qsParam, pParam);
+            return handleButtonClicked(nSenderID, (r_int32)uIntParam, qsParam, pParam);
         return tkb::CCustomDialog::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CQuoteConfigDialog::handleButtonClicked(int nSenderID, int, QString, void*)
+    bool CQuoteConfigDialog::handleButtonClicked(r_int32 nSenderID, r_int32, QString, void*)
     {
         if (nSenderID == ID_BTN_CLOSE || nSenderID == ID_BTN_CLOSE_BOTTOM) { onClose(); return true; }
         return false;

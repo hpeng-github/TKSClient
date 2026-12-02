@@ -20,8 +20,8 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CSoftKeyboardLineEdit(int nID, ESoftKeyboardType eType = SKT_COMMON, QWidget* parent = nullptr);
-        CSoftKeyboardLineEdit(int nID, ESoftKeyboardType eType = SKT_COMMON, QStringList lUnits = QStringList(""), QWidget* parent = nullptr);
+        CSoftKeyboardLineEdit(r_int32 nID, ESoftKeyboardType eType = SKT_COMMON, QWidget* parent = nullptr);
+        CSoftKeyboardLineEdit(r_int32 nID, ESoftKeyboardType eType = SKT_COMMON, QStringList lUnits = QStringList(""), QWidget* parent = nullptr);
         virtual ~CSoftKeyboardLineEdit();
 
         virtual ESoftKeyboardType type() const;
@@ -47,11 +47,11 @@ namespace tkb
         virtual void focusOutEvent(QFocusEvent* e) override;
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void init();
 
-        int                                       m_nUnitNum;
+        r_int32                                       m_nUnitNum;
         ESoftKeyboardType                         m_eKeyboardType;
         QStringList                               m_lUnits;
         CPushButton*                              m_pBtnSoftkeyboard;

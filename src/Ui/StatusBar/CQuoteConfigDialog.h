@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_STATUSBAR_CQUOTECONFIGDIALOG_H__
+﻿#ifndef __TKC_UI_STATUSBAR_CQUOTECONFIGDIALOG_H__
 #define __TKC_UI_STATUSBAR_CQUOTECONFIGDIALOG_H__
 
 #include <QWidget/BaseDialog/CCustomDialog.h>
@@ -43,8 +43,8 @@ namespace tkc
         virtual void mousePressEvent(QMouseEvent* e) override;
         virtual void mouseMoveEvent(QMouseEvent* e) override;
         virtual void mouseReleaseEvent(QMouseEvent* e) override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int nIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 nIntParam, QString qsParam, void* pParam);
 
     private:
         void createUi();
@@ -52,21 +52,21 @@ namespace tkc
         void loadFromManager();
         void fillTable(QTableWidget* pTable, bool bCentralized,
                        const std::vector<tksc::QuoteSourceItem>& vItems,
-                       int nActiveIdx, bool bCanConnect);
+                       r_int32 nActiveIdx, bool bCanConnect);
         void collectTable(QTableWidget* pTable, bool bCentralized,
                           std::vector<tksc::QuoteSourceItem>& vOut);
         void refreshRowStates(QTableWidget* pTable, bool bCentralized,
-                              int nActiveIdx, bool bCanConnect);
+                              r_int32 nActiveIdx, bool bCanConnect);
         void onAddRow(bool bCentralized);
-        void onDeleteRow(int nRow, bool bCentralized);
-        void onEditRow(int nRow, bool bCentralized);
-        void onToggleConnect(int nRow, bool bCentralized);
+        void onDeleteRow(r_int32 nRow, bool bCentralized);
+        void onEditRow(r_int32 nRow, bool bCentralized);
+        void onToggleConnect(r_int32 nRow, bool bCentralized);
         void onProviderViewChanged();
         void onClose();
         void saveToManager();
 
         /// 计算某行的真实连接状态 (0=未连接, 1=连接中, 2=已连接)
-        int computeRowConnState(int nRow, bool bCentralized);
+        r_int32 computeRowConnState(r_int32 nRow, bool bCentralized);
         /// 刷新所有表格的连接状态列 + 操作列按钮 (由 net 层信号驱动)
         void refreshConnectionStatus();
 
@@ -94,7 +94,7 @@ namespace tkc
 
         std::vector<tksc::QuoteSourceItem>  m_normalSources;
         std::vector<tksc::QuoteSourceItem>  m_centralizedSources;
-        int m_nActiveNormal, m_nActiveCentralized, m_nActiveProvider;
+        r_int32 m_nActiveNormal, m_nActiveCentralized, m_nActiveProvider;
         bool m_bSyncing, m_bDragging;
         QPoint m_dragStartPoint;
 

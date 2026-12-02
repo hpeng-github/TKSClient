@@ -1,4 +1,5 @@
-#include "CCheckBox.h"
+﻿#include "CCheckBox.h"
+#include <utils/Func/CMathex.h>
 #include <UiResource/CThemeManager.h>
 #include <QPainter>
 #include <QPainterPath>
@@ -8,11 +9,11 @@
 namespace tkb
 {
     // 勾选框指示器尺寸与文字间距
-    static const int c_nIndicatorSize = 18;
-    static const int c_nTextSpacing = 10;
+    static const r_int32 c_nIndicatorSize = 18;
+    static const r_int32 c_nTextSpacing = 10;
 
     // 勾选动画时长（毫秒）
-    static const int c_nAnimDuration = 180;
+    static const r_int32 c_nAnimDuration = 180;
 
     // 颜色线性插值
     static QColor lerpColor(const QColor& from, const QColor& to, qreal t)
@@ -26,7 +27,7 @@ namespace tkb
     /************************************************************************/
     /* class CCheckBox                                                      */
     /************************************************************************/
-    CCheckBox::CCheckBox(int nID, QWidget* parent /*= nullptr*/)
+    CCheckBox::CCheckBox(r_int32 nID, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QCheckBox>(parent)
         , c_nID(nID)
         , m_fontKey(EThemeFont::FNT_Normal)
@@ -42,7 +43,7 @@ namespace tkb
         resetStyleSheet();
     }
 
-    CCheckBox::CCheckBox(int nID, const QString& qsText, QWidget* parent /*= nullptr*/)
+    CCheckBox::CCheckBox(r_int32 nID, const QString& qsText, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QCheckBox>(parent)
         , c_nID(nID)
         , m_fontKey(EThemeFont::FNT_Normal)
@@ -135,8 +136,8 @@ namespace tkb
     QSize CCheckBox::sizeHint() const
     {
         const QFontMetrics fm(font());
-        const int nTextWidth = fm.horizontalAdvance(text());
-        const int nHeight = qMax(c_nIndicatorSize, fm.height()) + 2;
+        const r_int32 nTextWidth = fm.horizontalAdvance(text());
+        const r_int32 nHeight = qMax(c_nIndicatorSize, fm.height()) + 2;
         return QSize(c_nIndicatorSize + c_nTextSpacing + nTextWidth + 2, nHeight);
     }
 
@@ -155,7 +156,7 @@ namespace tkb
         const qreal dProgress = qBound(0.0, m_dProgress, 1.0);
         QColor clrBorder = lerpColor(QColor(0x94, 0xA3, 0xB8), clrPrimary, dProgress);
         QColor clrFill = lerpColor(QColor(0xFF, 0xFF, 0xFF), clrPrimary, dProgress);
-        if (dProgress <= 0.0 && underMouse())
+        if (tku::isLessEqual(dProgress, 0.0) && underMouse())
         {
             clrBorder = clrPrimary;
         }
@@ -165,7 +166,7 @@ namespace tkb
         painter.drawRoundedRect(rcIndicator, 4, 4);
 
         // 对勾：随进度逐段描绘（先竖再提），几何按指示器尺寸等比计算
-        if (dProgress > 0.0)
+        if (tku::isGreaterThanZero(dProgress))
         {
             const qreal dSize = rcIndicator.width();
             const QPointF ptStart(rcIndicator.left() + dSize * 0.25, rcIndicator.top() + dSize * 0.53);
@@ -178,7 +179,7 @@ namespace tkb
             QPainterPath path;
             path.moveTo(ptStart);
             path.lineTo(ptStart + (ptCorner - ptStart) * dDown);
-            if (dUp > 0.0)
+            if (tku::isGreaterThanZero(dUp))
             {
                 path.lineTo(ptCorner + (ptEnd - ptCorner) * dUp);
             }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  自定义背景对话框
  *
  */
@@ -27,13 +27,13 @@ namespace tkb
         };
 
         CCustomDialog(
-            int nBorderMargin,
-            int nTitleHeight,
+            r_int32 nBorderMargin,
+            r_int32 nTitleHeight,
             const char* szImageFile,
-            int nSrcImageX1,
-            int nSrcImageX2,
-            int nSrcImageY1,
-            int nSrcImageY2,
+            r_int32 nSrcImageX1,
+            r_int32 nSrcImageX2,
+            r_int32 nSrcImageY1,
+            r_int32 nSrcImageY2,
             QWidget* parent = nullptr
         );
         virtual ~CCustomDialog();
@@ -44,7 +44,7 @@ namespace tkb
         // 设置图片显示区域
         // position: 图片位置（上/下/左/右/全屏）
         // nSize: 图片尺寸（高度或宽度），根据position自动判断
-        void setImageRegion(EImagePosition position, int nSize = -1);
+        void setImageRegion(EImagePosition position, r_int32 nSize = -1);
 
         // 设置是否绘制窗口外边框（关闭后由子类自行绘制）
         void setBorderVisible(bool bVisible);
@@ -56,7 +56,7 @@ namespace tkb
         QColor                                          m_backgroundColor;    // 背景色
         QPixmap                                         m_cachePixmap;        // 缓存的绘制结果
         EImagePosition                                  m_imagePosition;      // 图片位置
-        int                                             m_nImageSize;         // 图片尺寸（高度或宽度）
+        r_int32                                             m_nImageSize;         // 图片尺寸（高度或宽度）
         bool                                            m_bBorderVisible;     // 是否绘制外边框
     };
 }

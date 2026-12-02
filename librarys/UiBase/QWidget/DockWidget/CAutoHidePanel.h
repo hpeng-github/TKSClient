@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDEPANEL_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDEPANEL_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDEPANEL_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -38,7 +38,7 @@ namespace tkb
     class DLL_TRANS_DOCKWIDGET CAutoHidePanel : public CFrame
     {
         Q_OBJECT
-        Q_PROPERTY(int sideBarLocation READ sideBarLocation)
+        Q_PROPERTY(r_int32 sideBarLocation READ sideBarLocation)
 
         TK_CLS_IMPL_DECL(CAutoHidePanelPrivate, CFrame)
 
@@ -58,7 +58,7 @@ namespace tkb
         CAutoHidePanel(IDockableWidget* pDockWidget, ESideBarLocation area, IDockPanel* parent);
         virtual ~CAutoHidePanel();
 
-        int tabIndex() const;
+        r_int32 tabIndex() const;
 
         Qt::Orientation orientation() const;
         ESideBarLocation sideBarLocation() const;
@@ -74,12 +74,12 @@ namespace tkb
         void toggleCollapseState();
         void resetToInitialDockWidgetSize();
 
-        void setSize(int nSize);
+        void setSize(r_int32 nSize);
         void toggleView(bool bEnable);
         void collapseView(bool bEnable);
         void addDockWidget(IDockableWidget* pDockWidget);
         void setSideBarLocation(ESideBarLocation location);
-        void moveToNewSideBarLocation(ESideBarLocation location, int nIndex = -1);
+        void moveToNewSideBarLocation(ESideBarLocation location, r_int32 nIndex = -1);
     };
 } // namespace tkb
 

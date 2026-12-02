@@ -7,7 +7,7 @@
 
 namespace tkb
 {
-    int dataToYAxis(double dValue, int nTop, int nBottom, double dMin, double dMax)
+    r_int32 dataToYAxis(double dValue, r_int32 nTop, r_int32 nBottom, double dMin, double dMax)
     {
         if (tku::isEqual(dMin, dMax))
         {
@@ -26,7 +26,7 @@ namespace tkb
             double dRealMin = min<double>(dMin, dMax);
             double dRealMax = max<double>(dMin, dMax);
 
-            return nBottom - (int)((dValue - dRealMin) * (double)(nBottom - nTop) / (dRealMax - dRealMin));
+            return nBottom - (r_int32)((dValue - dRealMin) * (double)(nBottom - nTop) / (dRealMax - dRealMin));
         }
     }
 
@@ -43,7 +43,7 @@ namespace tkb
 
     }
 
-    void CKLinePainter::drawKLine(QPainter* painter, const QRect& rect, int nStart, int nEnd,
+    void CKLinePainter::drawKLine(QPainter* painter, const QRect& rect, r_int32 nStart, r_int32 nEnd,
                                   const map<r_int32, tks::CDailyKLinePtr>& klines, EKLineMode nMode /*= KLINE_MODE_DAILY*/)
     {
         if (nEnd <= nStart)
@@ -56,12 +56,12 @@ namespace tkb
             return;
         }
 
-        int nCount = nEnd - nStart;
+        r_int32 nCount = nEnd - nStart;
         if (nCount <= 0)
             return;
 
         double dRatioX = rect.width() * 1.0 / nCount;
-        int nKlineHalfWidth = qMax<int>((int)(dRatioX * 0.42), 1);
+        r_int32 nKlineHalfWidth = qMax<r_int32>((r_int32)(dRatioX * 0.42), 1);
 
         // =========================
         // 1. 构建绘制数据（压缩到像素）
@@ -73,9 +73,9 @@ namespace tkb
         double dMax = -1e100;
 
         CKLinePaintData tempData;
-        int lastX = -1;
+        r_int32 nLastX = -1;
 
-        int idx = 0;
+        r_int32 idx = 0;
         map<r_int32, tks::CDailyKLinePtr>::const_iterator it = klines.begin();
 
         for (; it != klines.end(); ++it, ++idx)
@@ -85,7 +85,7 @@ namespace tkb
             if (idx >= nEnd)
                 break;
 
-            int x = rect.left() + (idx - nStart) * dRatioX;
+            r_int32 x = rect.left() + (idx - nStart) * dRatioX;
 
             tks::CDailyKLinePtr p = it->second;
 
@@ -94,9 +94,9 @@ namespace tkb
             if (p->m_dHighest > dMax)
                 dMax = p->m_dHighest;
 
-            if (x != lastX)
+            if (x != nLastX)
             {
-                if (lastX != -1)
+                if (nLastX != -1)
                 {
                     datas.push_back(tempData);
                 }
@@ -108,7 +108,7 @@ namespace tkb
                 tempData.m_dHigh = p->m_dHighest;
                 tempData.m_dLow = p->m_dLowest;
 
-                lastX = x;
+                nLastX = x;
             }
             else
             {
@@ -122,7 +122,7 @@ namespace tkb
             }
         }
 
-        if (lastX != -1)
+        if (nLastX != -1)
             datas.push_back(tempData);
 
         if (datas.empty())
@@ -138,7 +138,7 @@ namespace tkb
         vector<double> closes;
         closes.reserve(nCount);
         {
-            int idxOrig = 0;
+            r_int32 idxOrig = 0;
             for (map<r_int32, tks::CDailyKLinePtr>::const_iterator itK = klines.begin();
                  itK != klines.end(); ++itK, ++idxOrig)
             {
@@ -149,10 +149,10 @@ namespace tkb
         }
 
         // 均线范围扩展 (MA5/10/20/60)
-        auto computeMA = [](const vector<double>& cls, int period) -> vector<double> {
+        std::function<vector<double>(const vector<double>&, r_int32)> computeMA = [](const vector<double>& cls, r_int32 period) -> vector<double> {
             vector<double> ma(cls.size(), 0.0);
             double sum = 0.0;
-            for (int i = 0; i < (int)cls.size(); ++i)
+            for (r_int32 i = 0; i < (r_int32)cls.size(); ++i)
             {
                 sum += cls[i];
                 if (i >= period) sum -= cls[i - period];
@@ -176,18 +176,18 @@ namespace tkb
         // =========================
         const QFontMetrics& fm = painter->fontMetrics();
 
-        int rectTop = rect.top() + 10;   // 顶部留10px给MA图例
-        int rectBottom = rect.bottom();
+        r_int32 rectTop = rect.top() + 10;   // 顶部留10px给MA图例
+        r_int32 rectBottom = rect.bottom();
 
         double dHighValue = -1e100;
         double dLowValue = 1e100;
 
-        int nXHighPos = 0;
-        int nXLowPos = 0;
+        r_int32 nXHighPos = 0;
+        r_int32 nXLowPos = 0;
 
-        int size = (int)datas.size();
+        r_int32 size = (r_int32)datas.size();
 
-        for (int j = 0; j < size; ++j)
+        for (r_int32 j = 0; j < size; ++j)
         {
             const CKLinePaintData& data = datas[j];
 
@@ -212,15 +212,15 @@ namespace tkb
             painter->setPen(*(TK_COLOR(eColor)));
             QColor fillColor = TK_CLR(eColor);
 
-            int nXCenter = data.m_nXCenter;
+            r_int32 nXCenter = data.m_nXCenter;
 
-            int nYOpen = dataToYAxis(dOpen, rectTop, rectBottom, dMin, dMax);
-            int nYHigh = dataToYAxis(dHigh, rectTop, rectBottom, dMin, dMax);
-            int nYLow = dataToYAxis(dLow, rectTop, rectBottom, dMin, dMax);
-            int nYClose = dataToYAxis(dClose, rectTop, rectBottom, dMin, dMax);
+            r_int32 nYOpen = dataToYAxis(dOpen, rectTop, rectBottom, dMin, dMax);
+            r_int32 nYHigh = dataToYAxis(dHigh, rectTop, rectBottom, dMin, dMax);
+            r_int32 nYLow = dataToYAxis(dLow, rectTop, rectBottom, dMin, dMax);
+            r_int32 nYClose = dataToYAxis(dClose, rectTop, rectBottom, dMin, dMax);
 
-            int nYTop = qMin(nYOpen, nYClose);
-            int nHeight = qMax(1, qAbs(nYOpen - nYClose));
+            r_int32 nYTop = qMin(nYOpen, nYClose);
+            r_int32 nHeight = qMax(1, qAbs(nYOpen - nYClose));
 
             // ===== K线绘制 =====
             if (nYLow <= nYHigh)
@@ -283,65 +283,65 @@ namespace tkb
         QPen drawLinePen(TK_CLR(CLR_Price_Up));
         painter->setPen(drawLinePen);
 
-        int highPos = dataToYAxis(dHighValue, rectTop, rectBottom,
+        r_int32 nHighPos = dataToYAxis(dHighValue, rectTop, rectBottom,
             dMin, dMax);
 
-        int lowPos = dataToYAxis(dLowValue, rectTop, rectBottom,
+        r_int32 nLowPos = dataToYAxis(dLowValue, rectTop, rectBottom,
             dMin, dMax);
 
         QString qsHigh = QString::number(dHighValue, 'f', 2);
         QString qsLow = QString::number(dLowValue, 'f', 2);
 
-        int textH = fm.height();
+        r_int32 textH = fm.height();
 
         // ===== High =====
-        int highTextW = fm.horizontalAdvance(qsHigh);
-        int xHighText = nXHighPos + 9;
+        r_int32 highTextW = fm.horizontalAdvance(qsHigh);
+        r_int32 xHighText = nXHighPos + 9;
 
         if (xHighText > rect.right() - highTextW)
         {
             xHighText = nXHighPos - 9 - highTextW;
-            painter->drawLine(xHighText + highTextW, highPos, nXHighPos, highPos);
-            painter->drawText(xHighText, highPos - 2, qsHigh);
+            painter->drawLine(xHighText + highTextW, nHighPos, nXHighPos, nHighPos);
+            painter->drawText(xHighText, nHighPos - 2, qsHigh);
         }
         else
         {
-            painter->drawLine(nXHighPos, highPos, nXHighPos + 8, highPos);
-            painter->drawText(nXHighPos + 9, highPos - 2, qsHigh);
+            painter->drawLine(nXHighPos, nHighPos, nXHighPos + 8, nHighPos);
+            painter->drawText(nXHighPos + 9, nHighPos - 2, qsHigh);
         }
 
         // ===== Low =====
-        int lowTextW = fm.horizontalAdvance(qsLow);
-        int xLowText = nXLowPos - 9 - lowTextW;
+        r_int32 lowTextW = fm.horizontalAdvance(qsLow);
+        r_int32 xLowText = nXLowPos - 9 - lowTextW;
 
         if (xLowText < 0)
         {
             xLowText = nXLowPos + 9;
-            painter->drawLine(nXLowPos, lowPos, xLowText, lowPos);
-            painter->drawText(xLowText, lowPos + textH, qsLow);
+            painter->drawLine(nXLowPos, nLowPos, xLowText, nLowPos);
+            painter->drawText(xLowText, nLowPos + textH, qsLow);
         }
         else
         {
-            painter->drawLine(nXLowPos - 8, lowPos, nXLowPos, lowPos);
-            painter->drawText(xLowText, lowPos + textH, qsLow);
+            painter->drawLine(nXLowPos - 8, nLowPos, nXLowPos, nLowPos);
+            painter->drawText(xLowText, nLowPos + textH, qsLow);
         }
     }
 
     void CKLinePainter::drawMALines(QPainter* painter, const QRect& rect,
         const vector<double>& closes, double dMin, double dMax,
-        double dRatioX, int nStart)
+        double dRatioX, r_int32 nStart)
     {
         if (closes.empty())
             return;
 
-        int nCount = (int)closes.size();
-        int rectTop = rect.top();
-        int rectBottom = rect.bottom();
+        r_int32 nCount = (r_int32)closes.size();
+        r_int32 rectTop = rect.top();
+        r_int32 rectBottom = rect.bottom();
 
-        auto computeMA = [](const vector<double>& cls, int period) -> vector<double> {
+        std::function<vector<double>(const vector<double>&, r_int32)> computeMA = [](const vector<double>& cls, r_int32 period) -> vector<double> {
             vector<double> ma(cls.size(), 0.0);
             double sum = 0.0;
-            for (int i = 0; i < (int)cls.size(); ++i)
+            for (r_int32 i = 0; i < (r_int32)cls.size(); ++i)
             {
                 sum += cls[i];
                 if (i >= period) sum -= cls[i - period];
@@ -350,7 +350,7 @@ namespace tkb
             return ma;
         };
 
-        struct MAConfig { int period; EThemeColor color; const char* label; };
+        struct MAConfig { r_int32 period; EThemeColor color; const char* label; };
         MAConfig configs[] = {
             { 5,  CLR_Quote_MA5,        "MA5" },
             { 10, CLR_Quote_MA10,       "MA10" },
@@ -365,14 +365,14 @@ namespace tkb
         painter->setFont(legendFont);
         QFontMetrics lfm(legendFont);
 
-        int legendX = rect.left() + 8;
-        int legendY = rect.top() + 14;
-        int legendPadX = 6;
-        int legendPadY = 3;
+        r_int32 nLegendX = rect.left() + 8;
+        r_int32 nLegendY = rect.top() + 14;
+        r_int32 legendPadX = 6;
+        r_int32 legendPadY = 3;
 
         // 计算所有图例文字总宽度
-        int totalTextWidth = 0;
-        for (const auto& cfg : configs)
+        r_int32 totalTextWidth = 0;
+        for (const MAConfig& cfg : configs)
         {
             vector<double> ma = computeMA(closes, cfg.period);
             double lastMA = ma[nCount - 1];
@@ -381,13 +381,13 @@ namespace tkb
         }
 
         // 绘制半透明背景框
-        int boxWidth = totalTextWidth + legendPadX * 2;
-        int boxHeight = lfm.height() + legendPadY * 2;
+        r_int32 boxWidth = totalTextWidth + legendPadX * 2;
+        r_int32 boxHeight = lfm.height() + legendPadY * 2;
         QColor boxColor(0, 0, 0, 120);
-        painter->fillRect(legendX - legendPadX, legendY - lfm.ascent() - legendPadY,
+        painter->fillRect(nLegendX - legendPadX, nLegendY - lfm.ascent() - legendPadY,
                           boxWidth, boxHeight, boxColor);
 
-        for (const auto& cfg : configs)
+        for (const MAConfig& cfg : configs)
         {
             vector<double> ma = computeMA(closes, cfg.period);
             const QColor* pColor = TK_COLOR(cfg.color);
@@ -399,15 +399,15 @@ namespace tkb
 
             bool bFirst = true;
             QPointF prevPt;
-            for (int i = 0; i < nCount; ++i)
+            for (r_int32 i = 0; i < nCount; ++i)
             {
                 if (ma[i] <= 0)
                 {
                     bFirst = true;
                     continue;
                 }
-                int x = rect.left() + (int)(i * dRatioX);
-                int y = dataToYAxis(ma[i], rectTop, rectBottom, dMin, dMax);
+                r_int32 x = rect.left() + (r_int32)(i * dRatioX);
+                r_int32 y = dataToYAxis(ma[i], rectTop, rectBottom, dMin, dMax);
                 QPointF pt(x, y);
                 if (!bFirst)
                     painter->drawLine(prevPt, pt);
@@ -419,8 +419,8 @@ namespace tkb
             double lastMA = ma[nCount - 1];
             QString text = QString("%1:%2").arg(cfg.label).arg(lastMA > 0 ? QString::number(lastMA, 'f', 2) : "--");
             painter->setPen(*pColor);
-            painter->drawText(legendX, legendY, text);
-            legendX += lfm.horizontalAdvance(text) + 12;
+            painter->drawText(nLegendX, nLegendY, text);
+            nLegendX += lfm.horizontalAdvance(text) + 12;
         }
 
         painter->setRenderHint(QPainter::Antialiasing, true);
@@ -430,7 +430,8 @@ namespace tkb
     // 分时图绘制: 价格线 + 均价线 + 昨收虚线 + 填充 + 网格
     // =========================================================
     void CKLinePainter::drawTimeShare(QPainter* painter, const QRect& rect,
-                                      const vector<tks::CTimeShareKLinePtr>& klines)
+                                      const vector<tks::CTimeShareKLinePtr>& klines,
+                                      double dPreClose /*= 0.0*/, double dHalfRange /*= 0.0*/)
     {
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing, true);
@@ -443,10 +444,11 @@ namespace tkb
             return;
         }
 
-        int nCount = (int)klines.size();
+        r_int32 nCount = (r_int32)klines.size();
 
-        // 昨收价 (取首条分时的 m_dPreClose)
-        double dPreClose = klines[0]->m_dPreClose;
+        // 昨收价: 优先用传入的缓存值, 其次取分时数据, 最后取首条收盘
+        if (dPreClose <= 0)
+            dPreClose = klines[0]->m_dPreClose;
         if (dPreClose <= 0)
             dPreClose = klines[0]->m_dClose;
 
@@ -454,7 +456,7 @@ namespace tkb
         // m_dAmount/m_dVolume 是每分钟值, 需累计求和计算 VWAP (分时均价)
         double dCumAmount = 0;
         double dCumVol = 0;
-        for (int i = 0; i < nCount; ++i)
+        for (r_int32 i = 0; i < nCount; ++i)
         {
             const tks::CTimeShareKLinePtr& p = klines[i];
             prices[i] = p->m_dClose;
@@ -465,53 +467,56 @@ namespace tkb
             avgs[i] = (dCumVol > 0) ? dCumAmount / (dCumVol * 100.0) : p->m_dClose;
         }
 
-        // 2. Y轴范围: 以昨收为中心, 对称
-        double dMaxDev = 0;
-        for (int i = 0; i < nCount; ++i)
+        // 2. Y轴范围: 以昨收为中心, 对称 (优先用传入的缓存值)
+        if (dHalfRange <= 0)
         {
-            double dev = qAbs(prices[i] - dPreClose);
-            if (dev > dMaxDev) dMaxDev = dev;
+            double dMaxDev = 0;
+            for (r_int32 i = 0; i < nCount; ++i)
+            {
+                double dev = qAbs(prices[i] - dPreClose);
+                if (dev > dMaxDev) dMaxDev = dev;
+            }
+            dHalfRange = qMax(dPreClose * 0.02, dMaxDev * 1.1);
         }
-        double dHalfRange = qMax(dPreClose * 0.02, dMaxDev * 1.1);
         double dLo = dPreClose - dHalfRange;
         double dHi = dPreClose + dHalfRange;
         double dSpan = dHi - dLo;
         if (dSpan <= 0) dSpan = 1.0;
 
-        int rectTop = rect.top() + 4;
-        int rectBottom = rect.bottom() - 4;
-        int rectHeight = rectBottom - rectTop;
-        auto pToY = [&](double p) {
+        r_int32 rectTop = rect.top() + 4;
+        r_int32 rectBottom = rect.bottom() - 4;
+        r_int32 rectHeight = rectBottom - rectTop;
+        std::function<double(double)> pToY = [&](double p) {
             return rectBottom - (p - dLo) / dSpan * rectHeight;
         };
 
         // 固定 240 分钟交易日 (9:30-11:30: 120 分, 13:00-15:00: 120 分)
         // 数据按实际时间映射到 x 轴, 不按数据条数拉伸
-        const int nTotalSlots = 240;
-        auto timeToSlot = [](r_int64 nTimeMs) -> int {
+        const r_int32 nTotalSlots = 240;
+        std::function<r_int32(r_int64)> timeToSlot = [](r_int64 nTimeMs) -> r_int32 {
             QDateTime dt = QDateTime::fromMSecsSinceEpoch(nTimeMs);
             QTime t = dt.time();
-            int nHour = t.hour();
-            int nMin = t.minute();
+            r_int32 nHour = t.hour();
+            r_int32 nMin = t.minute();
             if (nHour < 12) {
                 // 上午: 9:30 → slot 0, 11:30 → slot 120
-                int slot = (nHour - 9) * 60 + (nMin - 30);
+                r_int32 slot = (nHour - 9) * 60 + (nMin - 30);
                 return qBound(0, slot, 119);
             } else {
                 // 下午: 13:00 → slot 120, 15:00 → slot 240
-                int slot = (nHour - 13) * 60 + nMin + 120;
+                r_int32 slot = (nHour - 13) * 60 + nMin + 120;
                 return qBound(120, slot, nTotalSlots - 1);
             }
         };
-        auto iToX = [&](int i) {
-            int slot = timeToSlot(klines[i]->m_nTime);
+        std::function<double(r_int32)> iToX = [&](r_int32 i) {
+            r_int32 slot = timeToSlot(klines[i]->m_nTime);
             return rect.left() + (double)slot / (nTotalSlots - 1) * rect.width();
         };
 
         // 3. 网格由 CKLineGraphWidget::drawGrid 统一绘制，此处不再重复
 
         // 4. 昨收虚线
-        int yPre = (int)(pToY(dPreClose) + 0.5);
+        r_int32 yPre = (r_int32)(pToY(dPreClose) + 0.5);
         QPen penPre(TK_CLR(CLR_Quote_RefLine), 0.5, Qt::DashLine);
         painter->setPen(penPre);
         painter->drawLine(rect.left(), yPre, rect.right(), yPre);
@@ -519,7 +524,7 @@ namespace tkb
         // 5. 填充区域 — 以昨收线为分隔: 上方涨色渐变, 下方跌色渐变, 越靠近昨收线越淡
         QPainterPath fillPath;
         fillPath.moveTo(iToX(0), yPre);
-        for (int i = 0; i < nCount; ++i)
+        for (r_int32 i = 0; i < nCount; ++i)
             fillPath.lineTo(iToX(i), pToY(prices[i]));
         fillPath.lineTo(iToX(nCount - 1), yPre);
         fillPath.closeSubpath();
@@ -554,7 +559,7 @@ namespace tkb
         painter->setBrush(Qt::NoBrush);
         QPainterPath avgPath;
         avgPath.moveTo(iToX(0), pToY(avgs[0]));
-        for (int i = 1; i < nCount; ++i)
+        for (r_int32 i = 1; i < nCount; ++i)
             avgPath.lineTo(iToX(i), pToY(avgs[i]));
         painter->drawPath(avgPath);
 
@@ -563,7 +568,7 @@ namespace tkb
         painter->setPen(penPrice);
         QPainterPath pricePath;
         pricePath.moveTo(iToX(0), pToY(prices[0]));
-        for (int i = 1; i < nCount; ++i)
+        for (r_int32 i = 1; i < nCount; ++i)
             pricePath.lineTo(iToX(i), pToY(prices[i]));
         painter->drawPath(pricePath);
 

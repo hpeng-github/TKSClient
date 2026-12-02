@@ -11,11 +11,11 @@ namespace tkb
     /************************************************************************/
     CNStateGridImage::CNStateGridImage(
         QString qsPixmapName,
-        int nStateNum,
-        const int* aryXSplits,
-        int nXSplits,
-        const int* aryYSplits,
-        int nYSplits
+        r_int32 nStateNum,
+        const r_int32* aryXSplits,
+        r_int32 nXSplits,
+        const r_int32* aryYSplits,
+        r_int32 nYSplits
     )
         : m_qsImgName(qsPixmapName)
         , m_pPixmap(TK_PIXMAP(qsPixmapName))
@@ -23,7 +23,7 @@ namespace tkb
         , m_eDrawFlag(IDF_LIFT)
         , m_vXSplits()
         , m_vYSplits()
-        , m_nCurState(tku::invalidValue<int>())
+        , m_nCurState(tku::invalidValue<r_int32>())
         , m_cacheSize(QSize())
     {
         CImageManager::instance()->addImage(this);
@@ -60,7 +60,7 @@ namespace tkb
         m_eDrawFlag = eFlag;
     }
 
-    void CNStateGridImage::drawImage(QPainter* painter, int nState, int x, int y, int w, int h) const
+    void CNStateGridImage::drawImage(QPainter* painter, r_int32 nState, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const
     {
         if (nullptr != m_pPixmap)
         {
@@ -68,7 +68,7 @@ namespace tkb
         }
     }
 
-    void CNStateGridImage::drawImage(QPainter* painter, int nState, const QRect& rtDst) const
+    void CNStateGridImage::drawImage(QPainter* painter, r_int32 nState, const QRect& rtDst) const
     {
         if (nullptr == m_pPixmap)
         {
@@ -84,7 +84,7 @@ namespace tkb
         return QSize(width(), height());
     }
 
-    int CNStateGridImage::width() const
+    r_int32 CNStateGridImage::width() const
     {
         if (nullptr != m_pPixmap)
         {
@@ -93,7 +93,7 @@ namespace tkb
         return 0;
     }
 
-    int CNStateGridImage::height() const
+    r_int32 CNStateGridImage::height() const
     {
         if (nullptr != m_pPixmap)
         {
@@ -106,20 +106,20 @@ namespace tkb
     /************************************************************************/
     /* class CNStateGridImage                                               */
     /************************************************************************/
-    CNStateGridImage::CNStateGridImage(QString qsPixmapName, int nStateNum)
+    CNStateGridImage::CNStateGridImage(QString qsPixmapName, r_int32 nStateNum)
         : m_qsImgName(qsPixmapName)
         , m_pPixmap(TK_PIXMAP(qsPixmapName))
         , c_nStates(nStateNum)
         , m_eDrawFlag(IDF_LIFT)
         , m_vXSplits()
         , m_vYSplits()
-        , m_nCurState(tku::invalidValue<int>())
+        , m_nCurState(tku::invalidValue<r_int32>())
         , m_cacheSize(QSize())
     {
         CImageManager::instance()->addImage(this);
     }
 
-    void CNStateGridImage::parseInput(const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits)
+    void CNStateGridImage::parseInput(const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits)
     {
         if (nullptr == m_pPixmap)
         {
@@ -127,13 +127,13 @@ namespace tkb
         }
 
         // 只取有效值存入
-        int nImgWidth = m_pPixmap->width();
-        int nImgHeight = m_pPixmap->height();
+        r_int32 nImgWidth = m_pPixmap->width();
+        r_int32 nImgHeight = m_pPixmap->height();
 
         m_vXSplits.push_back(0);
-        for (int i = 0; i < nXSplits; ++i)
+        for (r_int32 i = 0; i < nXSplits; ++i)
         {
-            int nCurrent = aryXSplits[i];
+            r_int32 nCurrent = aryXSplits[i];
             if (nCurrent > 0 && nCurrent < nImgWidth / c_nStates)
             {
                 m_vXSplits.push_back(nCurrent);
@@ -142,9 +142,9 @@ namespace tkb
         m_vXSplits.push_back(nImgWidth / c_nStates);
 
         m_vYSplits.push_back(0);
-        for (int i = 0; i < nYSplits; ++i)
+        for (r_int32 i = 0; i < nYSplits; ++i)
         {
-            int nCurrent = aryYSplits[i];
+            r_int32 nCurrent = aryYSplits[i];
             if (nCurrent > 0 && nCurrent < nImgHeight)
             {
                 m_vYSplits.push_back(aryYSplits[i]);
@@ -153,7 +153,7 @@ namespace tkb
         m_vYSplits.push_back(m_pPixmap->height());
     }
 
-    void CNStateGridImage::testUpdateBuffer(int& nCurState, QSize& cacheSize, QPixmap& bufferDstPixmap, int nState, int nDstWidth, int nDstHeight) const
+    void CNStateGridImage::testUpdateBuffer(r_int32& nCurState, QSize& cacheSize, QPixmap& bufferDstPixmap, r_int32 nState, r_int32 nDstWidth, r_int32 nDstHeight) const
     {
         if (nullptr == m_pPixmap)
         {
@@ -170,19 +170,19 @@ namespace tkb
             nCurState = nState;
             cacheSize = QSize(nDstWidth, nDstHeight);
 
-            int nSrcTotalWidth = m_pPixmap->width();
-            int nSrcWidth = nSrcTotalWidth / c_nStates;
-            int nSrcHeight = m_pPixmap->height();
+            r_int32 nSrcTotalWidth = m_pPixmap->width();
+            r_int32 nSrcWidth = nSrcTotalWidth / c_nStates;
+            r_int32 nSrcHeight = m_pPixmap->height();
 
             // 1. 根据新的目标大小计算目标X、Y轴上的分割点位置。
-            QVector<int> vXSplitDst;
+            QVector<r_int32> vXSplitDst;
             genDstSplits(&vXSplitDst, &m_vXSplits, nDstWidth, nSrcWidth);
-            QVector<int> vXSplitSrc;
+            QVector<r_int32> vXSplitSrc;
             fixEmptySplitsCase(&vXSplitSrc, &vXSplitDst, &m_vXSplits, nDstWidth, nSrcWidth);
 
-            QVector<int> vYSplitDst;
+            QVector<r_int32> vYSplitDst;
             genDstSplits(&vYSplitDst, &m_vYSplits, nDstHeight, nSrcHeight);
-            QVector<int> vYSplitSrc;
+            QVector<r_int32> vYSplitSrc;
             fixEmptySplitsCase(&vYSplitSrc, &vYSplitDst, &m_vYSplits, nDstHeight, nSrcHeight);
 
             // 2. 创建最终缓存图
@@ -206,9 +206,9 @@ namespace tkb
                 nSrcHeight
             );
 
-            for (int nY = 0; nY < vYSplitDst.size() - 1; ++nY)
+            for (r_int32 nY = 0; nY < vYSplitDst.size() - 1; ++nY)
             {
-                for (int nX = 0; nX < vXSplitDst.size() - 1; ++nX)
+                for (r_int32 nX = 0; nX < vXSplitDst.size() - 1; ++nX)
                 {
                     QRect rtDstPart(
                         vXSplitDst[nX],
@@ -235,13 +235,13 @@ namespace tkb
                     else if (IDF_TILE == m_eDrawFlag)
                     {
                         for (
-                            int yDst = rtDstPart.y();
+                            r_int32 yDst = rtDstPart.y();
                             yDst < rtDstPart.bottom();
                             yDst += rtSrcPart.height()
                             )
                         {
                             for (
-                                int xDst = rtDstPart.x();
+                                r_int32 xDst = rtDstPart.x();
                                 xDst < rtDstPart.right();
                                 xDst += rtSrcPart.width()
                                 )
@@ -263,7 +263,7 @@ namespace tkb
         }
     }
 
-    void CNStateGridImage::genDstSplits(QVector<int>* pDstVector, const QVector<int>* pSrcVector, int nLenDst, int nLenSrc) const
+    void CNStateGridImage::genDstSplits(QVector<r_int32>* pDstVector, const QVector<r_int32>* pSrcVector, r_int32 nLenDst, r_int32 nLenSrc) const
     {
         if (nullptr == pDstVector || nullptr == pSrcVector || nullptr == m_pPixmap || pSrcVector->size() <= 1)
         {
@@ -271,8 +271,8 @@ namespace tkb
         }
 
         // 处理pSrcVector，剔除超出nLenSrc的部分，然后按从小到大排序
-        QVector<int> srcVector = *pSrcVector;
-        for (int nIndex = 0; nIndex < srcVector.count(); nIndex++)
+        QVector<r_int32> srcVector = *pSrcVector;
+        for (r_int32 nIndex = 0; nIndex < srcVector.count(); nIndex++)
         {
             if (srcVector[nIndex] > nLenSrc)
             {
@@ -293,8 +293,8 @@ namespace tkb
 
         std::sort(srcVector.begin(), srcVector.end());
 
-        int nSrcFixTotal = 0;
-        for (int nIndex = 0; nIndex < srcVector.size(); nIndex += 2)
+        r_int32 nSrcFixTotal = 0;
+        for (r_int32 nIndex = 0; nIndex < srcVector.size(); nIndex += 2)
         {
             if (nIndex + 1 < srcVector.size())
             {
@@ -310,28 +310,28 @@ namespace tkb
             return;
         }
 
-        int nSrcChangableTotal = nLenSrc - nSrcFixTotal;
-        int nDstFixTotal = nSrcFixTotal;
-        int nDstChangableTotal = nLenDst - nDstFixTotal;
+        r_int32 nSrcChangableTotal = nLenSrc - nSrcFixTotal;
+        r_int32 nDstFixTotal = nSrcFixTotal;
+        r_int32 nDstChangableTotal = nLenDst - nDstFixTotal;
 
         pDstVector->clear();
         pDstVector->push_back(srcVector[0]);
         pDstVector->push_back(srcVector[1]);
 
-        int nSrcNow = 0;
-        int nDstNow = 0;
-        for (int nIndex = 2; nIndex < srcVector.size(); nIndex += 2)
+        r_int32 nSrcNow = 0;
+        r_int32 nDstNow = 0;
+        for (r_int32 nIndex = 2; nIndex < srcVector.size(); nIndex += 2)
         {
             // 每一次都将可变长度减去已经分配的长度
             // 这样避免double转int的误差累积
-            int nStepSrc = srcVector[nIndex] - srcVector[nIndex - 1];
-            int nStepDst = (nSrcChangableTotal != nSrcNow)
+            r_int32 nStepSrc = srcVector[nIndex] - srcVector[nIndex - 1];
+            r_int32 nStepDst = (nSrcChangableTotal != nSrcNow)
                 ? (nStepSrc * (nDstChangableTotal - nDstNow) / (nSrcChangableTotal - nSrcNow))
                 : 0;
             nSrcNow += nStepSrc;
             nDstNow += nStepDst;
 
-            int nBack = pDstVector->back();
+            r_int32 nBack = pDstVector->back();
             pDstVector->push_back(nBack + nStepDst);
             if (nIndex + 1 < srcVector.size())
             {
@@ -340,7 +340,7 @@ namespace tkb
         }
     }
 
-    void CNStateGridImage::fixEmptySplitsCase(QVector<int>* pSrcSplitFix, QVector<int>* pDstSplit, const QVector<int>* pSrcSplit, int nLenDst, int nLenSrc) const
+    void CNStateGridImage::fixEmptySplitsCase(QVector<r_int32>* pSrcSplitFix, QVector<r_int32>* pDstSplit, const QVector<r_int32>* pSrcSplit, r_int32 nLenDst, r_int32 nLenSrc) const
     {
         if (nullptr == pSrcSplitFix || nullptr == pDstSplit || nullptr == pSrcSplit || nullptr == m_pPixmap)
         {
@@ -348,9 +348,9 @@ namespace tkb
         }
 
         // 处理pSrcVector，剔除超出nLenSrc的部分，然后按从小到大排序
-        QVector<int> srcVector = *pSrcSplit;
+        QVector<r_int32> srcVector = *pSrcSplit;
 
-        for (int nIndex = 0; nIndex < srcVector.count(); nIndex++)
+        for (r_int32 nIndex = 0; nIndex < srcVector.count(); nIndex++)
         {
             if (srcVector[nIndex] > nLenSrc)
             {
@@ -390,7 +390,7 @@ namespace tkb
     /************************************************************************/
     /* class CGridImage                                                     */
     /************************************************************************/
-    CGridImage::CGridImage(QString qsPixmapNeme, const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits)
+    CGridImage::CGridImage(QString qsPixmapNeme, const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits)
         : CNStateGridImage(qsPixmapNeme, 1, aryXSplits, nXSplits, aryYSplits, nYSplits)
     {
 
@@ -407,7 +407,7 @@ namespace tkb
 
     }
 
-    void CGridImage::drawImage(QPainter* painter, int x, int y, int w, int h) const
+    void CGridImage::drawImage(QPainter* painter, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const
     {
         CNStateGridImage::drawImage(painter, 0, x, y, w, h);
     }
@@ -417,12 +417,12 @@ namespace tkb
         CNStateGridImage::drawImage(painter, 0, rtDst);
     }
 
-    void CGridImage::drawImage(QPainter* painter, int nState, int x, int y, int w, int h) const
+    void CGridImage::drawImage(QPainter* painter, r_int32 nState, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const
     {
         drawImage(painter, x, y, w, h);
     }
 
-    void CGridImage::drawImage(QPainter* painter, int nState, const QRect& rtDst) const
+    void CGridImage::drawImage(QPainter* painter, r_int32 nState, const QRect& rtDst) const
     {
         drawImage(painter, rtDst);
     }
@@ -433,17 +433,17 @@ namespace tkb
     /************************************************************************/
     CNStateJiuGongImage::CNStateJiuGongImage(
         QString qsPixmapName,
-        int nStateNum,
-        int nXSplit1,
-        int nXSplit2,
-        int nYSplit1,
-        int nYSplit2
+        r_int32 nStateNum,
+        r_int32 nXSplit1,
+        r_int32 nXSplit2,
+        r_int32 nYSplit1,
+        r_int32 nYSplit2
     )
         : CNStateGridImage(qsPixmapName, nStateNum)
     {
-        int aryXSplits[] = { nXSplit1, nXSplit2 };
-        int aryYSplits[] = { nYSplit1, nYSplit2 };
-        parseInput(aryXSplits, sizeof(aryXSplits) / sizeof(int), aryYSplits, sizeof(aryYSplits) / sizeof(int));
+        r_int32 aryXSplits[] = { nXSplit1, nXSplit2 };
+        r_int32 aryYSplits[] = { nYSplit1, nYSplit2 };
+        parseInput(aryXSplits, sizeof(aryXSplits) / sizeof(r_int32), aryYSplits, sizeof(aryYSplits) / sizeof(r_int32));
     }
 
     /************************************************************************/
@@ -451,15 +451,15 @@ namespace tkb
     /************************************************************************/
     CJiuGongImage::CJiuGongImage(
         QString qsPixmapName,
-        int nXSplit1,
-        int nXSplit2,
-        int nYSplit1,
-        int nYSplit2
+        r_int32 nXSplit1,
+        r_int32 nXSplit2,
+        r_int32 nYSplit1,
+        r_int32 nYSplit2
     )
         : CGridImage(qsPixmapName)
     {
-        int aryXSplits[] = { nXSplit1, nXSplit2 };
-        int aryYSplits[] = { nYSplit1, nYSplit2 };
+        r_int32 aryXSplits[] = { nXSplit1, nXSplit2 };
+        r_int32 aryYSplits[] = { nYSplit1, nYSplit2 };
         parseInput(aryXSplits, _countof(aryXSplits), aryYSplits, _countof(aryYSplits));
     }
 
@@ -467,7 +467,7 @@ namespace tkb
     /************************************************************************/
     /* class CNStateImage                                                   */
     /************************************************************************/
-    CNStateImage::CNStateImage(QString qsPixmapName, int nStateNum)
+    CNStateImage::CNStateImage(QString qsPixmapName, r_int32 nStateNum)
         : CNStateJiuGongImage(qsPixmapName, nStateNum, -1, -1, -1, -1)
     {
 

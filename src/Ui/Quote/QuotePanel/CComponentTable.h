@@ -23,7 +23,7 @@ enum EComponentColumn
     _COUNT_IDC_Comp,
 };
 
-static const int COMPONENT_ROW_HEIGHT = 24;
+static const r_int32 COMPONENT_ROW_HEIGHT = 24;
 
 // 成分股行数据
 class CHpfComponentData : public tkb::IBaseTableData
@@ -34,9 +34,17 @@ public:
     r_uint64                m_uKey;
     double                  m_dLastPrice;
     double                  m_dUpDownRate;
-    int                     m_nVolume = 0;
-    double                  m_dWeight = 0;
-    int                     m_nCashSubFlag = -1;  // 现金替代标志 (-1=未知, 0=必须现金替代, 1=可以现金替代, 2=禁止现金替代)
+    r_int32                     m_nVolume;
+    double                  m_dWeight;
+    r_int32                     m_nCashSubFlag;  // 现金替代标志 (-1=未知, 0=必须现金替代, 1=可以现金替代, 2=禁止现金替代)
+
+    CHpfComponentData()
+        : m_nVolume(0)
+        , m_dWeight(0)
+        , m_nCashSubFlag(-1)
+    {
+
+    }
 
     QString key() override;
     QString getDisplayQString(r_int32 nColID) const override;

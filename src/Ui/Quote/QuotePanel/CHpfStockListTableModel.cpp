@@ -1,4 +1,4 @@
-#include "CHpfStockListTableModel.h"
+﻿#include "CHpfStockListTableModel.h"
 
 #include <Quote/tks_QuoteStructs.h>
 #include <quoter/QuoteMeta.h>
@@ -25,7 +25,7 @@ namespace tkc
     QString CHpfStockListData::getDisplayQString(r_int32 nColID) const
     {
         // 价格精度: ETF/指数/债券 = 3位小数, 股票 = 2位小数
-        int nPriceDec = m_pInstrument ? priceDecimals(m_pInstrument->m_stock.m_uSecurityID) : 2;
+        r_int32 nPriceDec = m_pInstrument ? priceDecimals(m_pInstrument->m_stock.m_uSecurityID) : 2;
         tku::EFormatFlag ePriceFlag = static_cast<tku::EFormatFlag>(tku::FNF_SEGMENTED_FOUR | tkb::precisionToFlag(nPriceDec));
 
         switch (nColID)

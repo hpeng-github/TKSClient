@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  IMetrics.h — pluggable metrics interface
  *
  *  Application can inject custom implementation (Prometheus, spdlog, etc.)
@@ -26,7 +26,7 @@ public:
     virtual void onDisconnect(std::string_view endpoint, std::error_code ec) { (void)endpoint; (void)ec; }
     virtual void onBytesSent(std::string_view endpoint, std::size_t n) { (void)endpoint; (void)n; }
     virtual void onBytesRecv(std::string_view endpoint, std::size_t n) { (void)endpoint; (void)n; }
-    virtual void onRpcLatency(std::uint16_t cmd, std::chrono::microseconds latency) { (void)cmd; (void)latency; }
+    virtual void onRpcLatency(r_uint16 cmd, std::chrono::microseconds latency) { (void)cmd; (void)latency; }
 };
 
 class NullMetrics : public IMetrics {};

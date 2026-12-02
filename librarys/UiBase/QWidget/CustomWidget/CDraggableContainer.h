@@ -27,11 +27,11 @@ namespace tkb
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
-        int getSplitterCount() const;
-        QRect getSplitterDragRect(int idx, int nSplitWidth) const;
+        r_int32 getSplitterCount() const;
+        QRect getSplitterDragRect(r_int32 idx, r_int32 nSplitWidth) const;
     }; // class CDraggableContainer
 } // namespace tkb
 #endif // __TKB_UI_QUOTEPANEL_CDRAGGABLECONTAINER_H__

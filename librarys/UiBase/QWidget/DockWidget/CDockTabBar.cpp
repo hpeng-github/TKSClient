@@ -1,4 +1,4 @@
-#include "CDockTabBar.h"
+﻿#include "CDockTabBar.h"
 
 #include "CFloatingDragPreview.h"
 
@@ -36,7 +36,7 @@ namespace tkb
         void updateTabs()
         {
             // Set active TAB and update all other tabs to be inactive
-            for (int i = 0; i < impl->count(); ++i)
+            for (r_int32 i = 0; i < impl->count(); ++i)
             {
                 CDockTabPage* pTabWidget = impl->tab(i);
                 if (!pTabWidget)
@@ -63,7 +63,7 @@ namespace tkb
         }
 
         CDockTabBar*                                impl;
-        int                                             m_nCurrentIndex;
+        r_int32                                             m_nCurrentIndex;
         QWidget*                                        m_pTabsWidget;
         QBoxLayout*                                     m_pTabsLayout;
         //CDockArea*                                 m_pDockArea;
@@ -105,7 +105,7 @@ namespace tkb
     void CDockTabBar::wheelEvent(QWheelEvent* e)
     {
         e->accept();
-        const int nDirection = e->angleDelta().y();
+        const r_int32 nDirection = e->angleDelta().y();
         if (nDirection < 0)
         {
             horizontalScrollBar()->setValue(horizontalScrollBar()->value() + 20);
@@ -116,7 +116,7 @@ namespace tkb
         }
     }
 
-    void CDockTabBar::slotSetCurrentIndex(int nIndex)
+    void CDockTabBar::slotSetCurrentIndex(r_int32 nIndex)
     {
         if (nIndex == impl->m_nCurrentIndex)
         {
@@ -136,13 +136,13 @@ namespace tkb
         Q_EMIT sigCurrentChanged(nIndex);
     }
 
-    int CDockTabBar::count() const
+    r_int32 CDockTabBar::count() const
     {
         // The tab bar contains a stretch item as last item
         return impl->m_pTabsLayout->count() - 1;
     }
 
-    void CDockTabBar::insertTab(int nIndex, CDockTabPage* pTab)
+    void CDockTabBar::insertTab(r_int32 nIndex, CDockTabPage* pTab)
     {
         impl->m_pTabsLayout->insertWidget(nIndex, pTab);
         connect(pTab, SIGNAL(sigClicked()), this, SLOT(slotTabClicked()));
@@ -171,8 +171,8 @@ namespace tkb
             return;
         }
 
-        int nNewCurrentIndex = currentIndex();
-        int nRemoveIndex = impl->m_pTabsLayout->indexOf(pTab);
+        r_int32 nNewCurrentIndex = currentIndex();
+        r_int32 nRemoveIndex = impl->m_pTabsLayout->indexOf(pTab);
         if (count() == 1)
         {
             nNewCurrentIndex = -1;
@@ -185,7 +185,7 @@ namespace tkb
         {
             nNewCurrentIndex = -1;
             // First we watk to the right to search for the next bVisible tab
-            for (int i = (nRemoveIndex + 1); i < count(); ++i)
+            for (r_int32 i = (nRemoveIndex + 1); i < count(); ++i)
             {
                 if (tab(i)->isVisibleTo(this))
                 {
@@ -198,7 +198,7 @@ namespace tkb
             // the left to find a bVisible tab
             if (nNewCurrentIndex < 0)
             {
-                for (int i = (nRemoveIndex - 1); i >= 0; --i)
+                for (r_int32 i = (nRemoveIndex - 1); i >= 0; --i)
                 {
                     if (tab(i)->isVisibleTo(this))
                     {
@@ -226,7 +226,7 @@ namespace tkb
         updateGeometry();
     }
 
-    int CDockTabBar::currentIndex() const
+    r_int32 CDockTabBar::currentIndex() const
     {
         return impl->m_nCurrentIndex;
     }
@@ -253,7 +253,7 @@ namespace tkb
             return;
         }
 
-        int nIndex = impl->m_pTabsLayout->indexOf(pTab);
+        r_int32 nIndex = impl->m_pTabsLayout->indexOf(pTab);
         if (nIndex < 0)
         {
             return;
@@ -265,14 +265,14 @@ namespace tkb
     void CDockTabBar::slotTabCloseRequested()
     {
         CDockTabPage* pTab = qobject_cast<CDockTabPage*>(sender());
-        int nIndex = impl->m_pTabsLayout->indexOf(pTab);
+        r_int32 nIndex = impl->m_pTabsLayout->indexOf(pTab);
         slotCloseTab(nIndex);
     }
 
     void CDockTabBar::slotCloseOtherTabsRequested()
     {
         CDockTabPage* pSender = qobject_cast<CDockTabPage*>(sender());
-        for (int i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             CDockTabPage* pTab = tab(i);
             if (pTab->isClosable() && !pTab->isHidden() && pTab != pSender)
@@ -280,7 +280,7 @@ namespace tkb
                 // If the dock widget is deleted with the slotCloseTab() call, its tab
                 // it will no longer be in the layout, and thus the index needs to
                 // be updated to not skip any tabs
-                int nOffset = pTab->dockWidget()->features().testFlag(
+                r_int32 nOffset = pTab->dockWidget()->features().testFlag(
                     Feat_DeleteOnClose) ? 1 : 0;
                 slotCloseTab(i);
 
@@ -295,7 +295,7 @@ namespace tkb
         }
     }
 
-    CDockTabPage* CDockTabBar::tab(int nIndex) const
+    CDockTabPage* CDockTabBar::tab(r_int32 nIndex) const
     {
         if (nIndex >= count() || nIndex < 0)
         {
@@ -306,7 +306,7 @@ namespace tkb
 
     void CDockTabBar::addTab(CDockTabPage* pTab)
     {
-        int nIndex = count();
+        r_int32 nIndex = count();
         insertTab(nIndex, pTab);
     }
 
@@ -318,13 +318,13 @@ namespace tkb
             return;
         }
 
-        int nFromIndex = impl->m_pTabsLayout->indexOf(pMovingTab);
+        r_int32 nFromIndex = impl->m_pTabsLayout->indexOf(pMovingTab);
         QPoint ptMouse = mapFromGlobal(ptGlobal);
         ptMouse.rx() = qMax(impl->firstTab()->geometry().left(), ptMouse.x());
         ptMouse.rx() = qMin(impl->lastTab()->geometry().right(), ptMouse.x());
-        int nToIndex = -1;
+        r_int32 nToIndex = -1;
         // Find tab under mouse
-        for (int i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             CDockTabPage* pDropTab = tab(i);
             if (pDropTab == pMovingTab || !pDropTab->isVisibleTo(this)
@@ -356,7 +356,7 @@ namespace tkb
         }
     }
 
-    void CDockTabBar::slotCloseTab(int nIndex)
+    void CDockTabBar::slotCloseTab(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= count())
         {
@@ -404,7 +404,7 @@ namespace tkb
         return bResult;
     }
 
-    bool CDockTabBar::isTabOpen(int nIndex) const
+    bool CDockTabBar::isTabOpen(r_int32 nIndex) const
     {
         if (nIndex < 0 || nIndex >= count())
         {
@@ -426,7 +426,7 @@ namespace tkb
         return impl->m_pTabsWidget->sizeHint();
     }
 
-    int CDockTabBar::tabAt(const QPoint& pt) const
+    r_int32 CDockTabBar::tabAt(const QPoint& pt) const
     {
         if (!isVisible())
         {
@@ -438,7 +438,7 @@ namespace tkb
             return -1;
         }
 
-        for (int i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             if (tab(i)->geometry().contains(pt))
             {
@@ -449,9 +449,9 @@ namespace tkb
         return count();
     }
 
-    int CDockTabBar::tabInsertIndexAt(const QPoint& pt) const
+    r_int32 CDockTabBar::tabInsertIndexAt(const QPoint& pt) const
     {
-        int nIndex = tabAt(pt);
+        r_int32 nIndex = tabAt(pt);
         if (nIndex == Tab_Invalid)
         {
             return Tab_DefaultInsert;

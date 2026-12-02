@@ -15,7 +15,7 @@ namespace tkb
 
     }
 
-    CSpaceInfo::CSpaceInfo(int nLeft, int nTop, int nRight, int nBottom)
+    CSpaceInfo::CSpaceInfo(r_int32 nLeft, r_int32 nTop, r_int32 nRight, r_int32 nBottom)
         : m_nLeft(nLeft)
         , m_nTop(nTop)
         , m_nRight(nRight)
@@ -24,32 +24,32 @@ namespace tkb
 
     }
 
-    int CSpaceInfo::left() const
+    r_int32 CSpaceInfo::left() const
     {
         return m_nLeft;
     }
 
-    int CSpaceInfo::right() const
+    r_int32 CSpaceInfo::right() const
     {
         return m_nRight;
     }
 
-    int CSpaceInfo::top() const
+    r_int32 CSpaceInfo::top() const
     {
         return m_nTop;
     }
 
-    int CSpaceInfo::bottom() const
+    r_int32 CSpaceInfo::bottom() const
     {
         return m_nBottom;
     }
 
-    int CSpaceInfo::horizontalSpace() const
+    r_int32 CSpaceInfo::horizontalSpace() const
     {
         return m_nLeft + m_nRight;
     }
 
-    int CSpaceInfo::verticalSpace() const
+    r_int32 CSpaceInfo::verticalSpace() const
     {
         return m_nTop + m_nBottom;
     }
@@ -126,7 +126,7 @@ namespace tkb
         return getTightSize(m_qsText, &copy);
     }
 
-    void CSimpleText::drawText(QPainter* painter, int x, int y, int width, int height, int flags, bool bUnderline/* = false*/, bool bBold/* = false*/) const
+    void CSimpleText::drawText(QPainter* painter, r_int32 x, r_int32 y, r_int32 width, r_int32 height, r_int32 flags, bool bUnderline/* = false*/, bool bBold/* = false*/) const
     {
         if (nullptr == painter)
         {
@@ -146,12 +146,12 @@ namespace tkb
         painter->restore();
     }
 
-    void CSimpleText::drawText(QPainter* painter, const QRect& rcText, int flags, bool bUnderline/* = false*/, bool bBold/* = false*/) const
+    void CSimpleText::drawText(QPainter* painter, const QRect& rcText, r_int32 flags, bool bUnderline/* = false*/, bool bBold/* = false*/) const
     {
         drawText(painter, rcText.left(), rcText.top(), rcText.width(), rcText.height(), flags, bUnderline, bBold);
     }
 
-    void CSimpleText::drawText(QPainter* painter, const QRectF& rcText, int flags, bool bUnderline /*= false*/, bool bBold /*= false*/) const
+    void CSimpleText::drawText(QPainter* painter, const QRectF& rcText, r_int32 flags, bool bUnderline /*= false*/, bool bBold /*= false*/) const
     {
         if (nullptr == painter)
         {
@@ -171,7 +171,7 @@ namespace tkb
         painter->restore();
     }
 
-    void CSimpleText::drawText(QPainter* painter, int x, int y, bool bUnderline /*= false*/, bool bBold /*= false*/) const
+    void CSimpleText::drawText(QPainter* painter, r_int32 x, r_int32 y, bool bUnderline /*= false*/, bool bBold /*= false*/) const
     {
         if (nullptr == painter)
         {
@@ -187,24 +187,24 @@ namespace tkb
         painter->drawText(x, y, m_qsText);
     }
 
-    void CSimpleText::limitWidth(int nWidth, const QString& qsPostFix)
+    void CSimpleText::limitWidth(r_int32 nWidth, const QString& qsPostFix)
     {
         // to be modify
     }
 
-    bool CSimpleText::limitMultiLineWidth(int nWidth, int nLineCount, const QString& qsPostFix)
+    bool CSimpleText::limitMultiLineWidth(r_int32 nWidth, r_int32 nLineCount, const QString& qsPostFix)
     {
         CSimpleText txEllipsis(qsPostFix, m_textColor, m_textFont);
-        int nEllipsisLen = txEllipsis.getSize().width();
+        r_int32 nEllipsisLen = txEllipsis.getSize().width();
 
         QStringList l = m_qsText.split(QRegularExpression("[\r\n]"));
 
-        int nCurrLineCount = 0;
+        r_int32 nCurrLineCount = 0;
         QString qsResult = "";
 
         // 遍历每行
         bool bResult = true;
-        for (int i = 0; i < l.size() && nCurrLineCount < nLineCount; ++i)
+        for (r_int32 i = 0; i < l.size() && nCurrLineCount < nLineCount; ++i)
         {
             // 对每一行
             QString qsLine = l[i];
@@ -310,7 +310,7 @@ namespace tkb
 
     }
 
-    CPixmap::CPixmap(int w, int h)
+    CPixmap::CPixmap(r_int32 w, r_int32 h)
         : QPixmap(w, h)
         , m_bRedraw(true)
     {

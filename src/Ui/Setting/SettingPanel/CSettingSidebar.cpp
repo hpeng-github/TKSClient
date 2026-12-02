@@ -14,7 +14,7 @@ namespace tkc
     class CSettingCategoryBtn : public tkb::CWidget
     {
     public:
-        CSettingCategoryBtn(int nID, const QString& text, QWidget* parent)
+        CSettingCategoryBtn(r_int32 nID, const QString& text, QWidget* parent)
             : tkb::CWidget("setting_cat_btn", parent)
             , m_nID(nID)
             , m_text(text)
@@ -70,7 +70,7 @@ namespace tkc
             p.setPen(textColor);
 
             // 左对齐，选中时 padding-left 补偿指示条宽度
-            int nPad = m_bChecked ? 21 : 24;
+            r_int32 nPad = m_bChecked ? 21 : 24;
             p.drawText(QRect(nPad, 0, width() - nPad - 8, height()),
                        Qt::AlignLeft | Qt::AlignVCenter, m_text);
         }
@@ -99,7 +99,7 @@ namespace tkc
         }
 
     private:
-        int         m_nID;
+        r_int32         m_nID;
         QString     m_text;
         bool        m_bChecked;
         bool        m_bHover;
@@ -137,7 +137,7 @@ namespace tkc
         // 分类按钮
         const QString catNames[] = { "通用", "外观", "行情", "交易", "快捷键", "关于" };
 
-        for (int i = 0; i < SETTING_CAT_COUNT; ++i)
+        for (r_int32 i = 0; i < SETTING_CAT_COUNT; ++i)
         {
             CSettingCategoryBtn* pBtn = new CSettingCategoryBtn(ID_CAT_GENERAL + i, catNames[i], m_pLayout);
             pBtn->setFixedHeight(36);
@@ -166,11 +166,11 @@ namespace tkc
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }
 
-    void CSettingSidebar::selectCategory(int nIndex)
+    void CSettingSidebar::selectCategory(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= m_catButtons.size())
             return;
-        for (int i = 0; i < m_catButtons.size(); ++i)
+        for (r_int32 i = 0; i < m_catButtons.size(); ++i)
         {
             CSettingCategoryBtn* pBtn = static_cast<CSettingCategoryBtn*>(m_catButtons[i]);
             pBtn->setChecked(i == nIndex);

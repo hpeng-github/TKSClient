@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  TcpSession.cpp — unified TCP session implementation
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "transport/TcpSession.h"
 
@@ -194,7 +194,7 @@ void TcpSession::doSend()
     TcpSession::Ptr self = shared_from_this();
     // 将发送队列移动到独立缓冲区, 防止 async_write_some 在途期间
     // m_sendQueue 被 insert 导致 vector 重分配使缓冲区指针悬空 (崩溃根因)
-    auto buf = std::make_shared<std::vector<Byte>>(std::move(m_sendQueue));
+    std::shared_ptr<std::vector<Byte> > buf = std::make_shared<std::vector<Byte> >(std::move(m_sendQueue));
     m_sendQueue.clear();
     m_socket.async_write_some(
         boost::asio::buffer(*buf),
@@ -204,7 +204,7 @@ void TcpSession::doSend()
 }
 
 void TcpSession::handleSend(const boost::system::error_code& ec, std::size_t bytesTransferred,
-                            std::shared_ptr<std::vector<Byte>> buf)
+                            std::shared_ptr<std::vector<Byte> > buf)
 {
     m_sending.store(false);
 
@@ -306,7 +306,7 @@ boost::asio::awaitable<TcpSession::Ptr> TcpSession::connect(
     boost::asio::io_context& ioc,
     IoContextPool& pool,
     std::string_view host,
-    std::uint16_t port,
+    r_uint16 port,
     SessionConfig config)
 {
     boost::asio::any_io_executor executor = co_await boost::asio::this_coro::executor;

@@ -1,4 +1,4 @@
-#include "CStackedWidget.h"
+﻿#include "CStackedWidget.h"
 #include <QtWidgets/qstackedlayout.h>
 
 namespace tkb
@@ -23,12 +23,12 @@ namespace tkb
     {
     }
 
-    int CStackedWidget::addWidget(QWidget* pWidget)
+    r_int32 CStackedWidget::addWidget(QWidget* pWidget)
     {
         return m_pStackedLayout->addWidget(pWidget);
     }
 
-    int CStackedWidget::insertWidget(int nIndex, QWidget* pWidget)
+    r_int32 CStackedWidget::insertWidget(r_int32 nIndex, QWidget* pWidget)
     {
         return m_pStackedLayout->insertWidget(nIndex, pWidget);
     }
@@ -43,12 +43,12 @@ namespace tkb
         return m_pStackedLayout->currentWidget();
     }
 
-    int CStackedWidget::currentIndex() const
+    r_int32 CStackedWidget::currentIndex() const
     {
         return m_pStackedLayout->currentIndex();
     }
 
-    void CStackedWidget::setCurrentIndex(int nIndex)
+    void CStackedWidget::setCurrentIndex(r_int32 nIndex)
     {
         m_pStackedLayout->setCurrentIndex(nIndex);
     }
@@ -58,12 +58,12 @@ namespace tkb
         m_pStackedLayout->setCurrentWidget(pWidget);
     }
 
-    int CStackedWidget::count() const
+    r_int32 CStackedWidget::count() const
     {
         return m_pStackedLayout->count();
     }
 
-    QWidget* CStackedWidget::widget(int nIndex) const
+    QWidget* CStackedWidget::widget(r_int32 nIndex) const
     {
         return m_pStackedLayout->widget(nIndex);
     }

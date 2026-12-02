@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief  ：股票列表model
  *  @author  hxp
  *  @date   : 2025.08.04
@@ -49,7 +49,7 @@ namespace tkc
 
         QString                             m_qsCode;
         QString                             m_qsName;
-        tks::CInstrumentDetailPtr           m_pInstrument;
+        tks::CStockInstrumentDetailPtr           m_pInstrument;
 
         // 双缓冲字段: 声明即生效, 构造时自动注册到基类, 无需写 snapshotDisplay/enableDualDisplay
         tkb::DualDouble                     m_dLastPrice;

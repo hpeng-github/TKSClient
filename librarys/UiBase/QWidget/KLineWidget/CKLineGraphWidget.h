@@ -14,8 +14,6 @@
 #include <utils/Func/CTypes.h>
 #include <boost/signals2.hpp>
 
-class QTimer;
-
 namespace tkb
 {
     // K线显示模式
@@ -41,19 +39,20 @@ namespace tkb
         void setExchangeName(const QString& strExchange);
         void setInstrumentName(const QString& strName);
         void setKLineMode(EKLineMode mode);
-        void setVisibleBars(int n);
+        void setVisibleBars(r_int32 n);
         void setCrossHairState(bool bVisible, const QPoint& pos);
 
     protected:
         virtual void paintEvent(QPaintEvent* e)override;
+        virtual void resizeEvent(QResizeEvent* e)override;
+        virtual void showEvent(QShowEvent* e)override;
 
-        void drawGraph(QPainter* painter, const QRect& rt, int nPriceTick = -1);
-        void drawGraphItem(QPainter* painter, const QRect& rt, int nStart, int nEnd, int nPriceTick = -1);
+        void drawGraph(QPainter* painter, const QRect& rt, r_int32 nPriceTick = -1);
+        void drawGraphItem(QPainter* painter, const QRect& rt, r_int32 nStart, r_int32 nEnd, r_int32 nPriceTick = -1);
         void drawYAxis(QPainter* painter, const QRect& rt);
         void drawGrid(QPainter* painter, const QRect& rt);
         void drawCrossHair(QPainter* painter, const QRect& rt);
         void drawInfoBox(QPainter* painter, const QRect& rt);
-        void onRefreshTick();
 
     private:
         CKLineDataModelQtr                              m_qModel;
@@ -61,18 +60,20 @@ namespace tkb
         QString                                         m_strExchange;
         QString                                         m_strInstrumentName;
         EKLineMode                                      m_nKLineMode;
-        int                                             m_nVisibleBars;  // 0=显示全部, >0=显示最近N根
-        int                                             m_nViewStart;    // 当前可见范围起始索引
-        int                                             m_nViewEnd;      // 当前可见范围结束索引
+        r_int32                                             m_nVisibleBars;  // 0=显示全部, >0=显示最近N根
+        r_int32                                             m_nViewStart;    // 当前可见范围起始索引
+        r_int32                                             m_nViewEnd;      // 当前可见范围结束索引
         bool                                            m_bCrossVisible;
         QPoint                                          m_crossPos;
 
         map<r_int32, tks::CDailyKLinePtr>               m_dailyCache;
         vector<tks::CTimeShareKLinePtr>                 m_timeShareCache;
+        double                                          m_dPreClose;     // 昨收价 (切换股票时取一次, 盘中不变)
+        double                                          m_dCachedHalfRange; // Y轴半幅 (只扩大不缩小)
+        QPixmap                                         m_staticPixmap;  // 静态层缓存 (背景+网格+Y轴)
+        bool                                            m_bStaticDirty;  // 静态层需重建
         boost::signals2::connection                     m_dailyConn;
         boost::signals2::connection                     m_timeShareConn;
-        QTimer*                                         m_pRefreshTimer = nullptr;
-        bool                                            m_bDataDirty = false;
     }; // class CKLineGraphWidget
 } // namespace tkb
 #endif // __TKB_LIBRARY_KLINEWIDGET_CKLINEGRAPHWIDGET_H__

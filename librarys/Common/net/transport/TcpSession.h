@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  TcpSession.h — unified TCP session (server accepted + client connected)
  *
  *  Protocol-agnostic: delegates framing/encoding to IProtocolHandler.
@@ -77,7 +77,7 @@ public:
         boost::asio::io_context& ioc,
         IoContextPool& pool,
         std::string_view host,
-        std::uint16_t port,
+        r_uint16 port,
         SessionConfig config = {});
 
     // ── Send ───────────────────────────────────────────────
@@ -137,7 +137,7 @@ private:
     void handleRecv(const boost::system::error_code& ec, std::size_t bytesTransferred);
     void doSend();
     void handleSend(const boost::system::error_code& ec, std::size_t bytesTransferred,
-                    std::shared_ptr<std::vector<Byte>> buf = nullptr);
+                    std::shared_ptr<std::vector<Byte> > buf = nullptr);
     void handleError(std::error_code ec);
     void handleClosed();
     void startKeepaliveTimer();

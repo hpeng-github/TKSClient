@@ -3,7 +3,7 @@
 
 namespace tkb
 {
-    static int precisionFromFlag(tku::EFormatFlag flag)
+    static r_int32 precisionFromFlag(tku::EFormatFlag flag)
     {
         if (flag & tku::FNF_PRECISION_0) return 0;
         if (flag & tku::FNF_PRECISION_1) return 1;
@@ -15,7 +15,7 @@ namespace tkb
         return 2;
     }
 
-    tku::EFormatFlag precisionToFlag(int nPrecision)
+    tku::EFormatFlag precisionToFlag(r_int32 nPrecision)
     {
         switch (nPrecision)
         {
@@ -30,9 +30,9 @@ namespace tkb
         }
     }
 
-    QString formatInt(int nValue, tku::EFormatFlag flag /*= tku::FNF_NONE*/, const QString& qsDefault /*= "-"*/)
+    QString formatInt(r_int32 nValue, tku::EFormatFlag flag /*= tku::FNF_NONE*/, const QString& qsDefault /*= "-"*/)
     {
-        if (tku::isInvalidValue<int>(nValue) && (flag & tku::FNF_SHOW_INVALID))
+        if (tku::isInvalidValue<r_int32>(nValue) && (flag & tku::FNF_SHOW_INVALID))
         {
             return qsDefault;
         }
@@ -40,9 +40,9 @@ namespace tkb
         QString qsValue = QString::number(nValue);
         if (flag & tku::FNF_SEGMENTED_THREE || flag & tku::FNF_SEGMENTED_FOUR)
         {
-            int nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
+            r_int32 nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
 
-            int nIndex = static_cast<int>(qsValue.size() - nDelt);
+            r_int32 nIndex = static_cast<r_int32>(qsValue.size() - nDelt);
             for (; nIndex > 0;)
             {
                 if (flag & tku::FNF_SEGMENTED_COMMA)
@@ -67,7 +67,7 @@ namespace tkb
             return qsDefault;
         }
 
-        int nPrecision = precisionFromFlag(flag);
+        r_int32 nPrecision = precisionFromFlag(flag);
 
         QString qsValue;
         if (tku::isLess(abs(dValue), 1e36))
@@ -108,15 +108,15 @@ namespace tkb
         {
             if (flag & tku::FNF_SEGMENTED_THREE || flag & tku::FNF_SEGMENTED_FOUR)
             {
-                int nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
+                r_int32 nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
 
-                int idx = qsValue.indexOf('.');
+                r_int32 idx = qsValue.indexOf('.');
                 if (idx == -1)
                 {
                     idx = qsValue.length();
                 }
 
-                int nIndex = idx - nDelt;
+                r_int32 nIndex = idx - nDelt;
                 while (nIndex > 0 && qsValue[nIndex - 1] >= '0' && qsValue[nIndex - 1] <= '9')
                 {
                     if (flag & tku::FNF_SEGMENTED_COMMA)
@@ -139,9 +139,9 @@ namespace tkb
         return formatDouble(dValue, static_cast<tku::EFormatFlag>(flag | tku::FNF_SHOW_INVALID), "-");
     }
 
-    QString formatLonglong(long long llValue, tku::EFormatFlag flag /*= tku::FNF_NONE*/, const QString& qsDefault /*= "-"*/)
+    QString formatLonglong(r_int64 llValue, tku::EFormatFlag flag /*= tku::FNF_NONE*/, const QString& qsDefault /*= "-"*/)
     {
-        if (tku::isInvalidValue<long long>(llValue) && (flag & tku::FNF_SHOW_INVALID))
+        if (tku::isInvalidValue<r_int64>(llValue) && (flag & tku::FNF_SHOW_INVALID))
         {
             return qsDefault;
         }
@@ -149,9 +149,9 @@ namespace tkb
         QString qsValue = QString::number(llValue);
         if (flag & tku::FNF_SEGMENTED_THREE || flag & tku::FNF_SEGMENTED_FOUR)
         {
-            int nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
+            r_int32 nDelt = (flag & tku::FNF_SEGMENTED_THREE ? 3 : (flag & tku::FNF_SEGMENTED_FOUR) ? 4 : 1);
 
-            int nIndex = qsValue.size() - nDelt;
+            r_int32 nIndex = qsValue.size() - nDelt;
             for (; nIndex > 0;)
             {
                 if (flag & tku::FNF_SEGMENTED_THREE)
@@ -173,7 +173,7 @@ namespace tkb
         if (tku::isInvalidValue(dValue))
             return (flag & tku::FNF_SHOW_INVALID) ? qsDefault : QString();
 
-        int nPrecision = precisionFromFlag(flag);
+        r_int32 nPrecision = precisionFromFlag(flag);
         if (dValue >= 1e8)
             return QString::number(dValue / 1e8, 'f', nPrecision) + QStringLiteral("亿");
         if (dValue >= 1e4)
@@ -181,10 +181,10 @@ namespace tkb
         return QString::number(dValue, 'f', nPrecision);
     }
 
-    QRect centerRect(const QRect& rt, int nWidth, int nHeight)
+    QRect centerRect(const QRect& rt, r_int32 nWidth, r_int32 nHeight)
     {
-        int x = rt.left() + (rt.width() - nWidth) / 2;
-        int y = rt.top() + (rt.height() - nHeight) / 2;
+        r_int32 x = rt.left() + (rt.width() - nWidth) / 2;
+        r_int32 y = rt.top() + (rt.height() - nHeight) / 2;
         return QRect(x, y, nWidth, nHeight);
     }
 
@@ -193,7 +193,7 @@ namespace tkb
         return std::sqrt((p1.x() - p2.x()) * (p1.x() - p2.x()) + (p1.y() - p2.y()) * (p1.y() - p2.y()));
     }
 
-    void limitWidth(QString& qsText, const QFont& fnt, int nWidth, const QString& qsPostFix)
+    void limitWidth(QString& qsText, const QFont& fnt, r_int32 nWidth, const QString& qsPostFix)
     {
         if (nWidth <= 0)
         {
@@ -208,14 +208,14 @@ namespace tkb
             return;
         }
 
-        int left = 0;
-        int right = qsText.size();
+        r_int32 left = 0;
+        r_int32 right = qsText.size();
 
         while (left < right)
         {
-            int mid = (left + right) / 2;
+            r_int32 mid = (left + right) / 2;
 
-            int w = metrics.horizontalAdvance(qsText, mid) + metrics.horizontalAdvance(qsPostFix);
+            r_int32 w = metrics.horizontalAdvance(qsText, mid) + metrics.horizontalAdvance(qsPostFix);
             if (w > nWidth)
             {
                 right = mid;
@@ -229,7 +229,7 @@ namespace tkb
         qsText = qsText.left(qMax(1, left - 1)) + qsPostFix;
     }
 
-    QSize limitWidth(QVector<QStaticTextQtr>& texts, int nWidth, const QVector<QStaticTextQtr>& postfix)
+    QSize limitWidth(QVector<QStaticTextQtr>& texts, r_int32 nWidth, const QVector<QStaticTextQtr>& postfix)
     {
         // ---------- 1. 边界检查 ----------
         if (nWidth <= 0 || texts.isEmpty())
@@ -238,32 +238,32 @@ namespace tkb
         }
 
         // ---------- 2. 计算后缀尺寸 ----------
-        int nPostfixWidth = 0;
-        int nPostfixHeight = 0;
-        for (int i = 0; i < postfix.size(); ++i)
+        r_int32 nPostfixWidth = 0;
+        r_int32 nPostfixHeight = 0;
+        for (r_int32 i = 0; i < postfix.size(); ++i)
         {
             const QStaticTextQtr& pText = postfix[i];
             if (!pText.isNull())
             {
                 QSizeF sz = pText->size();
-                nPostfixWidth += (int)sz.width();
+                nPostfixWidth += (r_int32)sz.width();
                 if (sz.height() > nPostfixHeight)
                 {
-                    nPostfixHeight = (int)sz.height();
+                    nPostfixHeight = (r_int32)sz.height();
                 }
             }
         }
 
         // ---------- 3. 遍历正文 ----------
-        int totalW = 0;
-        int totalH = 0;
-        int bestW = 0;
-        int bestH = 0;
+        r_int32 totalW = 0;
+        r_int32 totalH = 0;
+        r_int32 bestW = 0;
+        r_int32 bestH = 0;
 
         QVector<QStaticTextQtr> visible;
         visible.reserve(texts.size() + postfix.size());
 
-        for (int i = 0; i < texts.size(); ++i)
+        for (r_int32 i = 0; i < texts.size(); ++i)
         {
             const QStaticTextQtr& pText = texts[i];
             if (pText.isNull())
@@ -272,10 +272,10 @@ namespace tkb
             }
 
             QSizeF sz = pText->size();
-            totalW += (int)sz.width();
+            totalW += (r_int32)sz.width();
             if (sz.height() > totalH)
             {
-                totalH = (int)sz.height();
+                totalH = (r_int32)sz.height();
             }
 
             if (totalW > nWidth)
@@ -298,8 +298,8 @@ namespace tkb
             if (!pFirst.isNull())
             {
                 QSizeF sz = pFirst->size();
-                bestW = (int)sz.width();
-                bestH = (int)sz.height();
+                bestW = (r_int32)sz.width();
+                bestH = (r_int32)sz.height();
 
                 visible.clear();
                 visible.push_back(pFirst);
@@ -313,7 +313,7 @@ namespace tkb
         }
 
         // ---------- 6. 添加后缀 ----------
-        for (int i = 0; i < postfix.size(); ++i)
+        for (r_int32 i = 0; i < postfix.size(); ++i)
         {
             const QStaticTextQtr& pText = postfix[i];
             if (!pText.isNull())

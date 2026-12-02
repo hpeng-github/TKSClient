@@ -31,27 +31,27 @@ namespace tkd
         CInstrumentCenter*                                              impl;
 
         tku::RWMutex                                                m_mutex;
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> > m_pInstruments;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > m_pInstruments;
 
         // ── 期货合约存储 (独立于股票, 互不影响) ────────────────────
         boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > m_pFutureInstruments;
         boost::signals2::signal<void()>                              m_sigFutureInstrumentsChanged;
 
         // 按市场独立存储 (SH/SZ 分批到达时互不覆盖)
-        unordered_map<string, unordered_map<r_uint64, tks::CInstrumentDetailPtr>> m_instrumentsByMarket;
+        unordered_map<string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > m_instrumentsByMarket;
 
         // 预分桶索引 (setInstruments 时从全部市场重建, getInstrumentsByCategory 时查询)
-        vector<tks::CInstrumentDetailPtr>                               m_allInstruments;  // filter==0 时返回
-        unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>>      m_byMajorKind;     // key = majorKind
-        unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>>      m_byCategory;      // key = categoryKey(major, market, board)
+        vector<tks::CStockInstrumentDetailPtr>                               m_allInstruments;  // filter==0 时返回
+        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >      m_byMajorKind;     // key = majorKind
+        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >      m_byCategory;      // key = categoryKey(major, market, board)
 
         boost::signals2::signal<void()>                              m_sigInstrumentsChanged;
         boost::signals2::signal<void()>                              m_sigETFDataChanged;
         unordered_map<r_uint64, tks::CETFDetailPtr>                     m_etfDetails;
         // ETF 成分股: etfKey → 成分股列表
-        unordered_map<r_uint64, vector<CInstrumentCenter::SETFComponentStock>> m_etfComponents;
+        unordered_map<r_uint64, vector<CInstrumentCenter::SETFComponentStock> > m_etfComponents;
         // 反向索引: stockKey → 包含该股票的 ETF key 列表
-        unordered_map<r_uint64, vector<r_uint64>>                        m_stockToETFs;
+        unordered_map<r_uint64, vector<r_uint64> >                        m_stockToETFs;
         unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr> >     m_klines;
         boost::signals2::signal<void(r_uint64)>                         m_sigDailyKLineChanged;
         unordered_map<r_uint64, vector<tks::CTimeShareKLinePtr> >       m_timeShareKLines;
@@ -72,7 +72,7 @@ namespace tkd
     {
         impl = boost::make_shared<CInstrumentCenterPrivate>(this);
         impl->m_nMaxTradeDate = 0;
-        impl->m_pInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> >();
+        impl->m_pInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> >();
         impl->m_pFutureInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >();
     }
 
@@ -81,11 +81,11 @@ namespace tkd
 
     }
 
-    void CInstrumentCenter::setInstruments(const unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+    void CInstrumentCenter::setInstruments(const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments)
     {
         // 按市场分组: 本次输入只覆盖出现的市场, 其他市场不受影响
-        unordered_map<string, unordered_map<r_uint64, tks::CInstrumentDetailPtr>> newByMarket;
-        for (const pair<const r_uint64, tks::CInstrumentDetailPtr>& entry : instruments)
+        unordered_map<string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > newByMarket;
+        for (const pair<const r_uint64, tks::CStockInstrumentDetailPtr>& entry : instruments)
         {
             if (!entry.second) continue;
             const string& strMarket = entry.second->m_stock.m_strExchangeID;
@@ -93,25 +93,25 @@ namespace tkd
         }
 
         // 替换出现的市场, 合并到已有分桶
-        unordered_map<string, unordered_map<r_uint64, tks::CInstrumentDetailPtr>> merged;
+        unordered_map<string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > merged;
         {
             tku::ReadLock lk(impl->m_mutex);
             merged = impl->m_instrumentsByMarket;
         }
-        for (const pair<const string, unordered_map<r_uint64, tks::CInstrumentDetailPtr>>& mp : newByMarket)
+        for (const pair<const string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> >& mp : newByMarket)
             merged[mp.first] = mp.second;
 
         // 从全部市场重建预分桶索引 (锁外构建)
-        vector<tks::CInstrumentDetailPtr> allInstruments;
-        unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>> byMajorKind;
-        unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>> byCategory;
-        unordered_map<r_uint64, tks::CInstrumentDetailPtr> combined;
+        vector<tks::CStockInstrumentDetailPtr> allInstruments;
+        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> > byMajorKind;
+        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> > byCategory;
+        unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> combined;
 
-        for (const pair<const string, unordered_map<r_uint64, tks::CInstrumentDetailPtr>>& mp : merged)
+        for (const pair<const string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> >& mp : merged)
         {
-            for (const pair<const r_uint64, tks::CInstrumentDetailPtr>& entry : mp.second)
+            for (const pair<const r_uint64, tks::CStockInstrumentDetailPtr>& entry : mp.second)
             {
-                tks::CInstrumentDetailPtr ptrIns = entry.second;
+                tks::CStockInstrumentDetailPtr ptrIns = entry.second;
                 if (!ptrIns) continue;
 
                 combined[entry.first] = ptrIns;
@@ -130,7 +130,7 @@ namespace tkd
         {
             tku::WriteLock lk(impl->m_mutex);
             impl->m_instrumentsByMarket.swap(merged);
-            impl->m_pInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> >(combined);
+            impl->m_pInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> >(combined);
             impl->m_allInstruments.swap(allInstruments);
             impl->m_byMajorKind.swap(byMajorKind);
             impl->m_byCategory.swap(byCategory);
@@ -153,33 +153,33 @@ namespace tkd
         impl->m_sigETFDataChanged();
     }
 
-    tks::CInstrumentDetailPtr CInstrumentCenter::getInstrument(r_uint64 uKey) const
+    tks::CStockInstrumentDetailPtr CInstrumentCenter::getInstrument(r_uint64 uKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        auto it = impl->m_pInstruments->find(uKey);
-        return (it != impl->m_pInstruments->end()) ? it->second : tks::CInstrumentDetailPtr();
+        unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>::const_iterator it = impl->m_pInstruments->find(uKey);
+        return (it != impl->m_pInstruments->end()) ? it->second : tks::CStockInstrumentDetailPtr();
     }
 
-    tks::CInstrumentDetailPtr CInstrumentCenter::getInstrument(const string& strMarket, const string& strCode) const
+    tks::CStockInstrumentDetailPtr CInstrumentCenter::getInstrument(const string& strMarket, const string& strCode) const
     {
         r_uint64 uKey = tkq::stockHash(strMarket, strCode);
         return getInstrument(uKey);
     }
 
-    boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr>> CInstrumentCenter::getInstruments() const
+    boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > CInstrumentCenter::getInstruments() const
     {
         tku::ReadLock lk(impl->m_mutex);
         return impl->m_pInstruments;
     }
 
-    boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> CInstrumentCenter::getInstrumentsByCategory(tkq::TKSecuClass filter) const
+    boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > CInstrumentCenter::getInstrumentsByCategory(tkq::TKSecuClass filter) const
     {
         tku::ReadLock lk(impl->m_mutex);
 
         // filter==0: 返回全部
         if (filter == 0)
         {
-            return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>(impl->m_allInstruments);
+            return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >(impl->m_allInstruments);
         }
 
         tkq::SecurityType f(filter);
@@ -190,36 +190,36 @@ namespace tkd
         // 三字段全非零 → m_byCategory 直接取 O(1)
         if (nMajor != 0 && nMarket != 0 && nBoard != 0)
         {
-            unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>>::const_iterator it =
+            unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
                 impl->m_byCategory.find(categoryKey(nMajor, nMarket, nBoard));
             if (it != impl->m_byCategory.end())
-                return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>(it->second);
-            return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>();
+                return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >(it->second);
+            return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >();
         }
 
         // 只 majorKind 非零 → m_byMajorKind 直接取 O(1)
         if (nMajor != 0 && nMarket == 0 && nBoard == 0)
         {
-            unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>>::const_iterator it =
+            unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
                 impl->m_byMajorKind.find(nMajor);
             if (it != impl->m_byMajorKind.end())
-                return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>(it->second);
-            return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>();
+                return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >(it->second);
+            return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >();
         }
 
         // 部分字段 (majorKind + market 或 majorKind + board) → 桶内过滤
         if (nMajor != 0)
         {
-            unordered_map<r_uint64, vector<tks::CInstrumentDetailPtr>>::const_iterator it =
+            unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
                 impl->m_byMajorKind.find(nMajor);
             if (it != impl->m_byMajorKind.end())
             {
-                const vector<tks::CInstrumentDetailPtr>& bucket = it->second;
-                vector<tks::CInstrumentDetailPtr> result;
+                const vector<tks::CStockInstrumentDetailPtr>& bucket = it->second;
+                vector<tks::CStockInstrumentDetailPtr> result;
                 result.reserve(bucket.size());
                 for (size_t i = 0; i < bucket.size(); ++i)
                 {
-                    const tks::CInstrumentDetailPtr& ptrIns = bucket[i];
+                    const tks::CStockInstrumentDetailPtr& ptrIns = bucket[i];
                     if (!ptrIns)
                         continue;
                     tkq::SecurityType st(ptrIns->m_stock.m_uSecurityID);
@@ -229,11 +229,11 @@ namespace tkd
                         continue;
                     result.push_back(ptrIns);
                 }
-                return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>(result);
+                return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >(result);
             }
         }
 
-        return boost::make_shared<const std::vector<tks::CInstrumentDetailPtr>>();
+        return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >();
     }
 
     // ── 期货合约存储 (独立于股票, 互不影响) ────────────────────────
@@ -270,10 +270,10 @@ namespace tkd
         return impl->m_sigFutureInstrumentsChanged.connect(slot);
     }
 
-    int CInstrumentCenter::getFutureInstrumentCount() const
+    r_int32 CInstrumentCenter::getFutureInstrumentCount() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return static_cast<int>(impl->m_pFutureInstruments->size());
+        return static_cast<r_int32>(impl->m_pFutureInstruments->size());
     }
 
     void CInstrumentCenter::setKLineDatas(const unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr> >& klines)
@@ -282,7 +282,7 @@ namespace tkd
         {
             tku::WriteLock lk(impl->m_mutex);
             impl->m_klines = klines;
-            for (const auto& pair : klines)
+            for (const std::pair<const r_uint64, map<r_int32, tks::CDailyKLinePtr> >& pair : klines)
                 changedKeys.push_back(pair.first);
         }
         for (r_uint64 uKey : changedKeys)
@@ -307,10 +307,10 @@ namespace tkd
         vector<r_uint64> changedKeys;
         {
             tku::WriteLock lk(impl->m_mutex);
-            for (const auto& pair : klines)
+            for (const std::pair<const r_uint64, map<r_int32, tks::CDailyKLinePtr> >& pair : klines)
             {
-                auto& existing = impl->m_klines[pair.first];
-                for (const auto& datePair : pair.second)
+                map<r_int32, tks::CDailyKLinePtr>& existing = impl->m_klines[pair.first];
+                for (const std::pair<const r_int32, tks::CDailyKLinePtr>& datePair : pair.second)
                 {
                     existing[datePair.first] = datePair.second;
                 }
@@ -340,9 +340,9 @@ namespace tkd
             vector<tks::CTimeShareKLinePtr>& existing = impl->m_timeShareKLines[uKey];
             // 按 m_nTime 去重合并: 已有同时间的不替换, 新时间追加
             set<r_int64> existingTimes;
-            for (const auto& p : existing)
+            for (const tks::CTimeShareKLinePtr& p : existing)
                 existingTimes.insert(p->m_nTime);
-            for (const auto& p : klines)
+            for (const tks::CTimeShareKLinePtr& p : klines)
             {
                 if (!p) continue;
                 if (existingTimes.find(p->m_nTime) == existingTimes.end())
@@ -363,7 +363,7 @@ namespace tkd
     vector<tks::CTimeShareKLinePtr> CInstrumentCenter::getTimeShareKLine(r_uint64 uKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        auto it = impl->m_timeShareKLines.find(uKey);
+        unordered_map<r_uint64, vector<tks::CTimeShareKLinePtr> >::iterator it = impl->m_timeShareKLines.find(uKey);
         return (it != impl->m_timeShareKLines.end()) ? it->second : vector<tks::CTimeShareKLinePtr>();
     }
 
@@ -448,14 +448,14 @@ namespace tkd
         const unordered_map<r_uint64, tks::CETFDetailPtr>& etfList)
     {
         tku::WriteLock lk(impl->m_mutex);
-        for (const auto& pair : etfList)
+        for (const std::pair<const r_uint64, tks::CETFDetailPtr>& pair : etfList)
             impl->m_etfDetails[pair.first] = pair.second;
     }
 
     tks::CETFDetailPtr CInstrumentCenter::getETFDetail(r_uint64 uKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        auto it = impl->m_etfDetails.find(uKey);
+        unordered_map<r_uint64, tks::CETFDetailPtr>::iterator it = impl->m_etfDetails.find(uKey);
         return (it != impl->m_etfDetails.end()) ? it->second : tks::CETFDetailPtr();
     }
 
@@ -465,18 +465,18 @@ namespace tkd
         return getETFDetail(uKey);
     }
 
-    boost::shared_ptr<const unordered_map<r_uint64, tks::CETFDetailPtr>> CInstrumentCenter::getETFDetails() const
+    boost::shared_ptr<const unordered_map<r_uint64, tks::CETFDetailPtr> > CInstrumentCenter::getETFDetails() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return boost::make_shared<const unordered_map<r_uint64, tks::CETFDetailPtr>>(impl->m_etfDetails);
+        return boost::make_shared<const unordered_map<r_uint64, tks::CETFDetailPtr> >(impl->m_etfDetails);
     }
 
     // ── ETF 成分股 ────────────────────────────────────────────────────
     void CInstrumentCenter::setETFComponentsBatch(
-        const unordered_map<r_uint64, vector<SETFComponentStock>>& allComponents)
+        const unordered_map<r_uint64, vector<SETFComponentStock> >& allComponents)
     {
         tku::WriteLock lk(impl->m_mutex);
-        for (const auto& pair : allComponents)
+        for (const std::pair<const r_uint64, vector<SETFComponentStock> >& pair : allComponents)
         {
             impl->m_etfComponents[pair.first] = pair.second;
             for (const SETFComponentStock& cs : pair.second)
@@ -492,16 +492,23 @@ namespace tkd
     vector<CInstrumentCenter::SETFComponentStock> CInstrumentCenter::getETFComponents(r_uint64 uETFKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        unordered_map<r_uint64, vector<SETFComponentStock>>::const_iterator it = impl->m_etfComponents.find(uETFKey);
+        unordered_map<r_uint64, vector<SETFComponentStock> >::const_iterator it = impl->m_etfComponents.find(uETFKey);
         if (it != impl->m_etfComponents.end())
             return it->second;
         return {};
     }
 
+    boost::shared_ptr<const unordered_map<r_uint64, vector<CInstrumentCenter::SETFComponentStock> > >
+    CInstrumentCenter::getAllETFComponents() const
+    {
+        tku::ReadLock lk(impl->m_mutex);
+        return boost::make_shared<const unordered_map<r_uint64, vector<SETFComponentStock> > >(impl->m_etfComponents);
+    }
+
     vector<r_uint64> CInstrumentCenter::getETFsByStock(r_uint64 uStockKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        unordered_map<r_uint64, vector<r_uint64>>::const_iterator it = impl->m_stockToETFs.find(uStockKey);
+        unordered_map<r_uint64, vector<r_uint64> >::const_iterator it = impl->m_stockToETFs.find(uStockKey);
         if (it != impl->m_stockToETFs.end())
             return it->second;
         return {};
@@ -514,7 +521,7 @@ namespace tkd
     }
 
     // ── 请求统计 ────────────────────────────────────────────────────
-    void CInstrumentCenter::recordRequestStat(const string& strName, int nCount, int64_t nTimeMs)
+    void CInstrumentCenter::recordRequestStat(const string& strName, r_int32 nCount, r_int64 nTimeMs)
     {
         tku::WriteLock lk(impl->m_mutex);
         SRequestStat stat;
@@ -532,35 +539,35 @@ namespace tkd
         return impl->m_requestStats;
     }
 
-    int CInstrumentCenter::getInstrumentCount() const
+    r_int32 CInstrumentCenter::getInstrumentCount() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return static_cast<int>(impl->m_pInstruments->size());
+        return static_cast<r_int32>(impl->m_pInstruments->size());
     }
 
-    int CInstrumentCenter::getETFCount() const
+    r_int32 CInstrumentCenter::getETFCount() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return static_cast<int>(impl->m_etfDetails.size());
+        return static_cast<r_int32>(impl->m_etfDetails.size());
     }
 
-    int CInstrumentCenter::getKLineCount() const
+    r_int32 CInstrumentCenter::getKLineCount() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return static_cast<int>(impl->m_klines.size());
+        return static_cast<r_int32>(impl->m_klines.size());
     }
 
-    int CInstrumentCenter::getKLineCount(r_uint64 uKey) const
+    r_int32 CInstrumentCenter::getKLineCount(r_uint64 uKey) const
     {
         tku::ReadLock lk(impl->m_mutex);
-        auto it = impl->m_klines.find(uKey);
-        return (it != impl->m_klines.end()) ? static_cast<int>(it->second.size()) : 0;
+        unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr> >::iterator it = impl->m_klines.find(uKey);
+        return (it != impl->m_klines.end()) ? static_cast<r_int32>(it->second.size()) : 0;
     }
 
-    int CInstrumentCenter::getTimeShareKLineCount() const
+    r_int32 CInstrumentCenter::getTimeShareKLineCount() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return static_cast<int>(impl->m_timeShareKLines.size());
+        return static_cast<r_int32>(impl->m_timeShareKLines.size());
     }
 
 }

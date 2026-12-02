@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  SocketOps.h — platform-specific socket operations
  *
  *  @since  2026-11-16
@@ -41,12 +41,12 @@ std::string getRemoteEndpoint(boost::asio::ip::tcp::socket::native_handle_type f
 
 /// Set send buffer size
 void setSendBufferSize(boost::asio::ip::tcp::socket::native_handle_type fd,
-                       int size,
+                       r_int32 size,
                        std::error_code& ec);
 
 /// Set recv buffer size
 void setRecvBufferSize(boost::asio::ip::tcp::socket::native_handle_type fd,
-                       int size,
+                       r_int32 size,
                        std::error_code& ec);
 
 } // namespace tkn::socket_ops

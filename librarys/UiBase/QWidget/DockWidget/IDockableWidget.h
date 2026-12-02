@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKABLEWIDGET_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKABLEWIDGET_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_IDOCKABLEWIDGET_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -152,7 +152,7 @@ namespace tkb
         void slotRequestCloseDockWidget();
         void slotToggleView(bool bOpen = true);
         void slotToggleAutoHide(ESideBarLocation location = SB_None);
-        void slotSetAutoHide(bool bEnable, ESideBarLocation location = SB_None, int nIndex = -1);
+        void slotSetAutoHide(bool bEnable, ESideBarLocation location = SB_None, r_int32 nIndex = -1);
     }; // class IDockableWidget
 } // namespace tkb
 #endif // __TKB_LIBRARY_CUSTOMWIDGET_IDOCKABLEWIDGET_H__

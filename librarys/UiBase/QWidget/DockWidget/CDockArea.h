@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKAREA_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKAREA_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKAREA_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -76,10 +76,10 @@ namespace tkb
         void setDockAreaFlag(EDockAreaFlag eFlag, bool bOn);
         void setDockAreaFlags(EDockAreaFlags eFlags);
 
-        int currentIndex() const;
-        int dockWidgetsCount() const;
-        int openDockWidgetsCount() const;
-        int indexOfFirstOpenDockWidget() const;
+        r_int32 currentIndex() const;
+        r_int32 dockWidgetsCount() const;
+        r_int32 openDockWidgetsCount() const;
+        r_int32 indexOfFirstOpenDockWidget() const;
         bool isTopLevelArea() const;
         bool isCentralWidgetArea() const;
         bool containsCentralWidget() const;
@@ -91,7 +91,7 @@ namespace tkb
 
         IDockPanel* dockPanel() const;
         IDockManager* dockManager() const;
-        IDockableWidget* dockWidget(int nIndex) const;
+        IDockableWidget* dockWidget(r_int32 nIndex) const;
         IDockableWidget* currentDockWidget() const;
         CDockTitleBar* titleBar() const;
         QAbstractButton* titleBarButton(ETitleBarButtonID eButton) const;
@@ -106,22 +106,22 @@ namespace tkb
 
     Q_SIGNALS:
         void sigViewToggled(bool bOpen);
-        void sigTabBarClicked(int nIndex);
-        void sigCurrentChanging(int nIndex);
-        void sigCurrentChanged(int nIndex);
+        void sigTabBarClicked(r_int32 nIndex);
+        void sigCurrentChanging(r_int32 nIndex);
+        void sigCurrentChanged(r_int32 nIndex);
 
     public Q_SLOTS:
         void slotSetFloating();
         void slotCloseArea();
         void slotCloseOtherAreas();
-        void slotSetCurrentIndex(int nIndex);
+        void slotSetCurrentIndex(r_int32 nIndex);
         void slotToggleAutoHide(ESideBarLocation location = SB_None);
-        void slotSetAutoHide(bool bEnable, ESideBarLocation location = SB_None, int nIndex = -1);
+        void slotSetAutoHide(bool bEnable, ESideBarLocation location = SB_None, r_int32 nIndex = -1);
 
     private Q_SLOTS:
         void slotToggleView(bool bOpen);
-        void slotTabCloseRequested(int nIndex);
-        void slotReorderDockWidget(int nFromIndex, int nToIndex);
+        void slotTabCloseRequested(r_int32 nIndex);
+        void slotReorderDockWidget(r_int32 nFromIndex, r_int32 nToIndex);
         void slotUpdateAutoHideButtonCheckState();
         void slotUpdateTitleBarButtonsToolTips();
         ESideBarLocation slotCalculateSideTabBarArea() const;
@@ -130,7 +130,7 @@ namespace tkb
 #ifdef Q_OS_WIN
         virtual bool event(QEvent* e) override;
 #endif
-        int index(IDockableWidget* pDockWidget);
+        r_int32 index(IDockableWidget* pDockWidget);
 
         IDockableWidget* nextOpenDockWidget(IDockableWidget* pDockWidget) const;
 
@@ -139,7 +139,7 @@ namespace tkb
         void hideAreaWithNoVisibleContent();
         void addDockWidget(IDockableWidget* pDockWidget);
         void removeDockWidget(IDockableWidget* pDockWidget);
-        void insertDockWidget(int nIndex, IDockableWidget* pDockWidget, bool bActivate = true);
+        void insertDockWidget(r_int32 nIndex, IDockableWidget* pDockWidget, bool bActivate = true);
         void internalSetCurrentDockWidget(IDockableWidget* pDockWidget);
         void toggleDockWidgetView(IDockableWidget* pDockWidget, bool bOpen);
         void updateTitleBarButtonVisibility(bool bIsTopLevel) const;

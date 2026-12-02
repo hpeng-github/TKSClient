@@ -1,4 +1,4 @@
-#include "CAutoHideSideBar.h"
+﻿#include "CAutoHideSideBar.h"
 
 #include "IDockPanel.h"
 #include "CDockTabPage.h"
@@ -130,7 +130,7 @@ namespace tkb
         }
     }
 
-    void CAutoHideSideBar::insertTab(int nIndex, CAutoHideTab* pSideTab)
+    void CAutoHideSideBar::insertTab(r_int32 nIndex, CAutoHideTab* pSideTab)
     {
         pSideTab->setSideBar(this);
         pSideTab->installEventFilter(this);
@@ -146,7 +146,7 @@ namespace tkb
         show();
     }
 
-    CAutoHidePanel* CAutoHideSideBar::insertDockWidget(int nIndex, IDockableWidget* pDockWidget)
+    CAutoHidePanel* CAutoHideSideBar::insertDockWidget(r_int32 nIndex, IDockableWidget* pDockWidget)
     {
         CAutoHidePanel* pAutoHidePanel = new CAutoHidePanel(pDockWidget, impl->m_eSideTabArea, impl->m_pDockPanel);
         pDockWidget->dockManager()->dockFocusController()->clearDockWidgetFocus(pDockWidget);
@@ -167,7 +167,7 @@ namespace tkb
         pAutoHidePanel->setParent(nullptr);
     }
 
-    void CAutoHideSideBar::addAutoHideWidget(CAutoHidePanel* pAutoHidePanel, int nIndex)
+    void CAutoHideSideBar::addAutoHideWidget(CAutoHidePanel* pAutoHidePanel, r_int32 nIndex)
     {
         CAutoHideSideBar* pSideBar = pAutoHidePanel->autoHideTab()->sideBar();
         if (pSideBar == this)
@@ -244,21 +244,21 @@ namespace tkb
         return impl->m_orientation;
     }
 
-    CAutoHideTab* CAutoHideSideBar::tab(int nIndex) const
+    CAutoHideTab* CAutoHideSideBar::tab(r_int32 nIndex) const
     {
         return qobject_cast<CAutoHideTab*>(impl->m_pTabsLayout->itemAt(nIndex)->widget());
     }
 
-    int CAutoHideSideBar::count() const
+    r_int32 CAutoHideSideBar::count() const
     {
         return impl->m_pTabsLayout->count() - 1;
     }
 
-    int CAutoHideSideBar::visibleTabCount() const
+    r_int32 CAutoHideSideBar::visibleTabCount() const
     {
-        int nVisibleTabCount = 0;
+        r_int32 nVisibleTabCount = 0;
         QWidget* pParentWidget = parentWidget();
-        for (auto i = 0; i < count(); i++)
+        for (r_int32 i = 0; i < count(); i++)
         {
             if (tab(i)->isVisibleTo(pParentWidget))
             {
@@ -272,7 +272,7 @@ namespace tkb
     bool CAutoHideSideBar::hasVisibleTabs() const
     {
         QWidget* pParentWidget = parentWidget();
-        for (auto i = 0; i < count(); i++)
+        for (r_int32 i = 0; i < count(); i++)
         {
             if (tab(i)->isVisibleTo(pParentWidget))
             {
@@ -283,9 +283,9 @@ namespace tkb
         return false;
     }
 
-    int CAutoHideSideBar::indexOfTab(const CAutoHideTab& tab) const
+    r_int32 CAutoHideSideBar::indexOfTab(const CAutoHideTab& tab) const
     {
-        for (auto i = 0; i < count(); i++)
+        for (r_int32 i = 0; i < count(); i++)
         {
             if (this->tab(i) == &tab)
             {
@@ -312,7 +312,7 @@ namespace tkb
         s.writeAttribute("Area", QString::number(sideBarLocation()));
         s.writeAttribute("Tabs", QString::number(count()));
 
-        for (auto i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             CAutoHideTab* pTab = tab(i);
             if (!pTab)
@@ -338,12 +338,12 @@ namespace tkb
         return impl->m_pTabsWidget->sizeHint();
     }
 
-    int CAutoHideSideBar::spacing() const
+    r_int32 CAutoHideSideBar::spacing() const
     {
         return impl->m_pTabsLayout->spacing();
     }
 
-    void CAutoHideSideBar::setSpacing(int nSpacing)
+    void CAutoHideSideBar::setSpacing(r_int32 nSpacing)
     {
         impl->m_pTabsLayout->setSpacing(nSpacing);
     }
@@ -353,7 +353,7 @@ namespace tkb
         return impl->m_pDockPanel;
     }
 
-    int CAutoHideSideBar::tabAt(const QPoint& pt) const
+    r_int32 CAutoHideSideBar::tabAt(const QPoint& pt) const
     {
         if (!isVisible())
         {
@@ -375,7 +375,7 @@ namespace tkb
             }
         }
 
-        for (int i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             if (tab(i)->geometry().contains(pt))
             {
@@ -386,9 +386,9 @@ namespace tkb
         return count();
     }
 
-    int CAutoHideSideBar::tabInsertIndexAt(const QPoint& pt) const
+    r_int32 CAutoHideSideBar::tabInsertIndexAt(const QPoint& pt) const
     {
-        int nIndex = tabAt(pt);
+        r_int32 nIndex = tabAt(pt);
         if (nIndex == Tab_Invalid)
         {
             return Tab_DefaultInsert;

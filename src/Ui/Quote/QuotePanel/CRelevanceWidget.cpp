@@ -32,17 +32,17 @@ namespace tkc
 
     }
 
-    void CRelevanceWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CRelevanceWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
 
     }
 
-    bool CRelevanceWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CRelevanceWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CRelevanceWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CRelevanceWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

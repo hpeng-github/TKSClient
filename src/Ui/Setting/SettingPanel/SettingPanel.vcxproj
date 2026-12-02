@@ -185,7 +185,7 @@
       <PreprocessorDefinitions>TRANS_EXPORT_SETTINGPANEL</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -212,7 +212,7 @@
       <PreprocessorDefinitions>TRANS_EXPORT_SETTINGPANEL</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -241,7 +241,7 @@
       <PreprocessorDefinitions>TRANS_EXPORT_SETTINGPANEL</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -272,7 +272,7 @@
       <PreprocessorDefinitions>TRANS_EXPORT_SETTINGPANEL</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(SRC_DIR);$(PROTOCOL_DIR);$(LIBCOMMON_DIR);$(LIBCOMMON_DIR)\net;$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtWidgets;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>

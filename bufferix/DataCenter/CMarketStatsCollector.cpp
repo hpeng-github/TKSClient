@@ -1,4 +1,4 @@
-#include "CMarketStatsCollector.h"
+﻿#include "CMarketStatsCollector.h"
 #include "CQuotePriceCenter.h"
 #include "CInstrumentCenter.h"
 #include "CWatchlistManager.h"
@@ -81,7 +81,7 @@ namespace tkd
 
     // ── 期货假数据生成 ──
     // 各交易所基础合约数 (用于生成合理的涨跌统计)
-    static const int s_futureBaseCounts[] = {
+    static const r_int32 s_futureBaseCounts[] = {
         0,   // 全市场 (计算得出)
         48,  // 中金所 (IF/IH/IC/IM/T/TF/TS × 各月份合约)
         72,  // 上期所 (CU/AL/ZN/... × 各月份合约)
@@ -95,7 +95,7 @@ namespace tkd
     std::vector<MarketStats> CMarketStatsCollector::getFutureSegmentStats() const
     {
         // 假数据: 基于固定种子生成, 每次调用有微小变化模拟实时行情
-        static unsigned int s_seed = 42;
+        static r_uint32 s_seed = 42;
         s_seed = (s_seed * 1103515245 + 12345) & 0x7FFFFFFF;
 
         std::vector<MarketStats> stats(s_futureSegments.size());
@@ -103,13 +103,13 @@ namespace tkd
         // 各交易所独立生成
         for (size_t i = 1; i < s_futureSegments.size() - 1; ++i) // 跳过全市场和自选
         {
-            int nTotal = s_futureBaseCounts[i];
+            r_int32 nTotal = s_futureBaseCounts[i];
             MarketStats& seg = stats[i];
 
             // 随机涨跌分布 (约 40-55% 上涨, 35-50% 下跌, 5-15% 平盘)
-            int nUp   = (int)(nTotal * (0.40 + (s_seed % 15) / 100.0));
-            int nDown = (int)(nTotal * (0.35 + ((s_seed >> 4) % 15) / 100.0));
-            int nFlat = nTotal - nUp - nDown;
+            r_int32 nUp   = (r_int32)(nTotal * (0.40 + (s_seed % 15) / 100.0));
+            r_int32 nDown = (r_int32)(nTotal * (0.35 + ((s_seed >> 4) % 15) / 100.0));
+            r_int32 nFlat = nTotal - nUp - nDown;
             if (nFlat < 0) { nDown += nFlat; nFlat = 0; }
 
             seg.nUp   = nUp;
@@ -121,17 +121,17 @@ namespace tkd
             seg.nLimitDown = (s_seed >> 12) % 2;
 
             // 分布 (11 buckets)
-            int nRemaining = nUp;
+            r_int32 nRemaining = nUp;
             seg.nDist[0] = seg.nLimitUp;                          // LU
-            seg.nDist[1] = (int)(nRemaining * 0.05);              // 9%~LU
-            seg.nDist[2] = (int)(nRemaining * 0.10);              // 5~9%
-            seg.nDist[3] = (int)(nRemaining * 0.20);              // 3~5%
+            seg.nDist[1] = (r_int32)(nRemaining * 0.05);              // 9%~LU
+            seg.nDist[2] = (r_int32)(nRemaining * 0.10);              // 5~9%
+            seg.nDist[3] = (r_int32)(nRemaining * 0.20);              // 3~5%
             seg.nDist[4] = nRemaining - seg.nDist[0] - seg.nDist[1] - seg.nDist[2] - seg.nDist[3]; // 0~3%
             nRemaining = nDown;
             seg.nDist[10] = seg.nLimitDown;                       // LD
-            seg.nDist[9]  = (int)(nRemaining * 0.05);             // -9%~LD
-            seg.nDist[8]  = (int)(nRemaining * 0.10);             // -9~-5%
-            seg.nDist[7]  = (int)(nRemaining * 0.20);             // -5~-3%
+            seg.nDist[9]  = (r_int32)(nRemaining * 0.05);             // -9%~LD
+            seg.nDist[8]  = (r_int32)(nRemaining * 0.10);             // -9~-5%
+            seg.nDist[7]  = (r_int32)(nRemaining * 0.20);             // -5~-3%
             seg.nDist[6]  = nRemaining - seg.nDist[9] - seg.nDist[10] - seg.nDist[8] - seg.nDist[7]; // -3~0%
             seg.nDist[5]  = nFlat;                                // FT
 
@@ -152,7 +152,7 @@ namespace tkd
             stats[0].nLimitDown += stats[i].nLimitDown;
             stats[0].dTotalAmount += stats[i].dTotalAmount;
             stats[0].dTotalVolume += stats[i].dTotalVolume;
-            for (int b = 0; b < 11; ++b)
+            for (r_int32 b = 0; b < 11; ++b)
                 stats[0].nDist[b] += stats[i].nDist[b];
         }
 
@@ -176,11 +176,11 @@ namespace tkd
 
         // 1. 从合约中心构建涨跌停价表
         {
-            boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> pAll =
+            boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > pAll =
                 CInstrumentCenter::instance()->getInstrumentsByCategory(0);
             if (pAll)
             {
-                for (const tks::CInstrumentDetailPtr& pDetail : *pAll)
+                for (const tks::CStockInstrumentDetailPtr& pDetail : *pAll)
                 {
                     if (!pDetail) continue;
                     r_uint64 key = priceKey(pDetail->m_stock);
@@ -191,7 +191,7 @@ namespace tkd
 
         // 2. 订阅全推价格变更
         m_priceConn = CQuotePriceCenter::instance()->connectPriceChanged(
-            [this](const std::vector<tks::CInstrumentPricePtr>& prices) {
+            [this](const std::vector<tks::CStockInstrumentPricePtr>& prices) {
                 onPriceChanged(prices);
             });
 
@@ -225,7 +225,7 @@ namespace tkd
         return m_segmentStats;
     }
 
-    void CMarketStatsCollector::onPriceChanged(const std::vector<tks::CInstrumentPricePtr>& prices)
+    void CMarketStatsCollector::onPriceChanged(const std::vector<tks::CStockInstrumentPricePtr>& prices)
     {
         // IO线程: 仅 copy + post, 不持锁不计算
         m_pStrand->post([this, copy = prices]() { processBatch(std::move(copy)); });
@@ -235,11 +235,11 @@ namespace tkd
     {
         std::lock_guard<std::mutex> lock(m_cacheMutex);
         m_limitPrices.clear();
-        boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> pAll =
+        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > pAll =
             CInstrumentCenter::instance()->getInstrumentsByCategory(0);
         if (pAll)
         {
-            for (const tks::CInstrumentDetailPtr& pDetail : *pAll)
+            for (const tks::CStockInstrumentDetailPtr& pDetail : *pAll)
             {
                 if (!pDetail) continue;
                 r_uint64 key = priceKey(pDetail->m_stock);
@@ -248,7 +248,7 @@ namespace tkd
         }
     }
 
-    void CMarketStatsCollector::processBatch(std::vector<tks::CInstrumentPricePtr> prices)
+    void CMarketStatsCollector::processBatch(std::vector<tks::CStockInstrumentPricePtr> prices)
     {
         std::lock_guard<std::mutex> lock(m_cacheMutex);
 
@@ -258,13 +258,13 @@ namespace tkd
             rebuildLimitPrices();
         }
 
-        for (const tks::CInstrumentPricePtr& p : prices)
+        for (const tks::CStockInstrumentPricePtr& p : prices)
         {
             if (!p) continue;
 
             r_uint64 key = priceKey(p->m_stock);
 
-            std::unordered_map<r_uint64, tks::CInstrumentPricePtr>::iterator it = m_prices.find(key);
+            std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>::iterator it = m_prices.find(key);
             if (it != m_prices.end())
                 undoContribution(it->second);  // undo 旧贡献
             addContribution(p);                  // add 新贡献
@@ -278,10 +278,10 @@ namespace tkd
         CQuotePriceCenter* pPriceCenter = CQuotePriceCenter::instance();
 
         std::lock_guard<std::mutex> lock(m_cacheMutex);
-        for (const std::pair<const r_uint64, std::pair<double, double>>& kv : m_limitPrices)
+        for (const std::pair<const r_uint64, std::pair<double, double> >& kv : m_limitPrices)
         {
             r_uint64 key = kv.first;
-            tks::CInstrumentPricePtr pPrice = pPriceCenter->getPrice(key);
+            tks::CStockInstrumentPricePtr pPrice = pPriceCenter->getPrice(key);
             if (!pPrice || !tku::isGreaterThanZero(pPrice->m_dLastPrice)) continue;
 
             // 若已在缓存中 (推送batch先到), 不重复加
@@ -292,7 +292,7 @@ namespace tkd
         }
     }
 
-    int CMarketStatsCollector::segmentIndex(tkq::TKSecuClass securityID)
+    r_int32 CMarketStatsCollector::segmentIndex(tkq::TKSecuClass securityID)
     {
         tkq::SecurityType t(securityID);
         r_uint64 mk = t.majorKind();
@@ -336,12 +336,12 @@ namespace tkd
         return -1;
     }
 
-    void CMarketStatsCollector::addContribution(const tks::CInstrumentPricePtr& p)
+    void CMarketStatsCollector::addContribution(const tks::CStockInstrumentPricePtr& p)
     {
         if (!tku::isGreaterThanZero(p->m_dLastPrice)) return;
 
         r_uint64 key = priceKey(p->m_stock);
-        std::unordered_map<r_uint64, std::pair<double, double>>::iterator it = m_limitPrices.find(key);
+        std::unordered_map<r_uint64, std::pair<double, double> >::iterator it = m_limitPrices.find(key);
         bool bLimitUp = false, bLimitDown = false;
         if (it != m_limitPrices.end())
         {
@@ -361,12 +361,12 @@ namespace tkd
             bLimitDown = false;
         }
 
-        int bucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
+        r_int32 nBucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
 
         // 全市场 (白名单: 股票+基金+可转债+REITs)
         if (secType.isTradeable())
         {
-            m_stats.nDist[bucket]++;
+            m_stats.nDist[nBucket]++;
             if (tku::isGreater(p->m_dUpDownRate, 0.0)) m_stats.nUp++;
             else if (tku::isLess(p->m_dUpDownRate, 0.0)) m_stats.nDown++;
             else m_stats.nFlat++;
@@ -379,7 +379,7 @@ namespace tkd
             // 全市场板块 (seg0)
             {
                 MarketStats& seg0 = m_segmentStats[0];
-                seg0.nDist[bucket]++;
+                seg0.nDist[nBucket]++;
                 if (tku::isGreater(p->m_dUpDownRate, 0.0)) seg0.nUp++;
                 else if (tku::isLess(p->m_dUpDownRate, 0.0)) seg0.nDown++;
                 else seg0.nFlat++;
@@ -391,11 +391,11 @@ namespace tkd
         }
 
         // 特定板块 (沪A/深A/创业板/科创板/ETF/可转债)
-        int nSeg = segmentIndex(secID);
-        if (nSeg > 0 && nSeg < (int)m_segmentStats.size())
+        r_int32 nSeg = segmentIndex(secID);
+        if (nSeg > 0 && nSeg < (r_int32)m_segmentStats.size())
         {
             MarketStats& seg = m_segmentStats[nSeg];
-            seg.nDist[bucket]++;
+            seg.nDist[nBucket]++;
             if (tku::isGreater(p->m_dUpDownRate, 0.0)) seg.nUp++;
             else if (tku::isLess(p->m_dUpDownRate, 0.0)) seg.nDown++;
             else seg.nFlat++;
@@ -411,12 +411,12 @@ namespace tkd
             addWatchlistContribution(p);
     }
 
-    void CMarketStatsCollector::undoContribution(const tks::CInstrumentPricePtr& p)
+    void CMarketStatsCollector::undoContribution(const tks::CStockInstrumentPricePtr& p)
     {
         if (!tku::isGreaterThanZero(p->m_dLastPrice)) return;
 
         r_uint64 key = priceKey(p->m_stock);
-        std::unordered_map<r_uint64, std::pair<double, double>>::iterator it = m_limitPrices.find(key);
+        std::unordered_map<r_uint64, std::pair<double, double> >::iterator it = m_limitPrices.find(key);
         bool bLimitUp = false, bLimitDown = false;
         if (it != m_limitPrices.end())
         {
@@ -436,12 +436,12 @@ namespace tkd
             bLimitDown = false;
         }
 
-        int bucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
+        r_int32 nBucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
 
         // 全市场 (白名单: 股票+基金+可转债+REITs)
         if (secType.isTradeable())
         {
-            m_stats.nDist[bucket]--;
+            m_stats.nDist[nBucket]--;
             if (tku::isGreater(p->m_dUpDownRate, 0.0)) m_stats.nUp--;
             else if (tku::isLess(p->m_dUpDownRate, 0.0)) m_stats.nDown--;
             else m_stats.nFlat--;
@@ -454,7 +454,7 @@ namespace tkd
             // 全市场板块 (seg0)
             {
                 MarketStats& seg0 = m_segmentStats[0];
-                seg0.nDist[bucket]--;
+                seg0.nDist[nBucket]--;
                 if (tku::isGreater(p->m_dUpDownRate, 0.0)) seg0.nUp--;
                 else if (tku::isLess(p->m_dUpDownRate, 0.0)) seg0.nDown--;
                 else seg0.nFlat--;
@@ -466,11 +466,11 @@ namespace tkd
         }
 
         // 特定板块 (沪A/深A/创业板/科创板/ETF/可转债)
-        int nSeg = segmentIndex(secID);
-        if (nSeg > 0 && nSeg < (int)m_segmentStats.size())
+        r_int32 nSeg = segmentIndex(secID);
+        if (nSeg > 0 && nSeg < (r_int32)m_segmentStats.size())
         {
             MarketStats& seg = m_segmentStats[nSeg];
-            seg.nDist[bucket]--;
+            seg.nDist[nBucket]--;
             if (tku::isGreater(p->m_dUpDownRate, 0.0)) seg.nUp--;
             else if (tku::isLess(p->m_dUpDownRate, 0.0)) seg.nDown--;
             else seg.nFlat--;
@@ -486,13 +486,13 @@ namespace tkd
             undoWatchlistContribution(p);
     }
 
-    void CMarketStatsCollector::addWatchlistContribution(const tks::CInstrumentPricePtr& p)
+    void CMarketStatsCollector::addWatchlistContribution(const tks::CStockInstrumentPricePtr& p)
     {
-        if (WATCHLIST_SEG >= (int)m_segmentStats.size()) return;
+        if (WATCHLIST_SEG >= (r_int32)m_segmentStats.size()) return;
         MarketStats& seg = m_segmentStats[WATCHLIST_SEG];
 
         r_uint64 key = priceKey(p->m_stock);
-        std::unordered_map<r_uint64, std::pair<double, double>>::iterator it = m_limitPrices.find(key);
+        std::unordered_map<r_uint64, std::pair<double, double> >::iterator it = m_limitPrices.find(key);
         bool bLimitUp = false, bLimitDown = false;
         if (it != m_limitPrices.end())
         {
@@ -511,8 +511,8 @@ namespace tkd
             bLimitDown = false;
         }
 
-        int bucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
-        seg.nDist[bucket]++;
+        r_int32 nBucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
+        seg.nDist[nBucket]++;
         if (p->m_dUpDownRate > 0) seg.nUp++;
         else if (p->m_dUpDownRate < 0) seg.nDown++;
         else seg.nFlat++;
@@ -523,13 +523,13 @@ namespace tkd
         seg.dTotalVolume += p->m_dVolume;
     }
 
-    void CMarketStatsCollector::undoWatchlistContribution(const tks::CInstrumentPricePtr& p)
+    void CMarketStatsCollector::undoWatchlistContribution(const tks::CStockInstrumentPricePtr& p)
     {
-        if (WATCHLIST_SEG >= (int)m_segmentStats.size()) return;
+        if (WATCHLIST_SEG >= (r_int32)m_segmentStats.size()) return;
         MarketStats& seg = m_segmentStats[WATCHLIST_SEG];
 
         r_uint64 key = priceKey(p->m_stock);
-        std::unordered_map<r_uint64, std::pair<double, double>>::iterator it = m_limitPrices.find(key);
+        std::unordered_map<r_uint64, std::pair<double, double> >::iterator it = m_limitPrices.find(key);
         bool bLimitUp = false, bLimitDown = false;
         if (it != m_limitPrices.end())
         {
@@ -548,8 +548,8 @@ namespace tkd
             bLimitDown = false;
         }
 
-        int bucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
-        seg.nDist[bucket]--;
+        r_int32 nBucket = distBucket(p->m_dUpDownRate, bLimitUp, bLimitDown);
+        seg.nDist[nBucket]--;
         if (p->m_dUpDownRate > 0) seg.nUp--;
         else if (p->m_dUpDownRate < 0) seg.nDown--;
         else seg.nFlat--;
@@ -571,7 +571,7 @@ namespace tkd
             if (newSet.count(oldKey) == 0)
             {
                 // 从自选板块移除贡献
-                std::unordered_map<r_uint64, tks::CInstrumentPricePtr>::iterator it = m_prices.find(oldKey);
+                std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>::iterator it = m_prices.find(oldKey);
                 if (it != m_prices.end())
                     undoWatchlistContribution(it->second);
             }
@@ -583,7 +583,7 @@ namespace tkd
             if (m_watchlistKeys.count(newKey) == 0)
             {
                 // 加入自选板块贡献
-                std::unordered_map<r_uint64, tks::CInstrumentPricePtr>::iterator it = m_prices.find(newKey);
+                std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>::iterator it = m_prices.find(newKey);
                 if (it != m_prices.end())
                     addWatchlistContribution(it->second);
             }
@@ -593,7 +593,7 @@ namespace tkd
         m_watchlistKeys = std::move(newSet);
     }
 
-    int CMarketStatsCollector::distBucket(double dRate, bool bLimitUp, bool bLimitDown)
+    r_int32 CMarketStatsCollector::distBucket(double dRate, bool bLimitUp, bool bLimitDown)
     {
         if (bLimitUp)    return 0;   // LmtUp
         if (bLimitDown)  return 10;  // LmtDn

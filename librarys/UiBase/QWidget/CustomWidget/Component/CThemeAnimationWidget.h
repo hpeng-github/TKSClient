@@ -25,7 +25,7 @@ namespace tkb
         explicit CThemeAnimationWidget(QWidget* parent);
         virtual ~CThemeAnimationWidget();
 
-        void startAnimation(int nMsec);
+        void startAnimation(r_int32 nMsec);
 
         void setCenter(QPoint pt);
         void setEndRadius(double dRadius);

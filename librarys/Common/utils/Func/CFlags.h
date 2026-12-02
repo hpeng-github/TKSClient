@@ -27,25 +27,25 @@ public:
 
     constexpr inline void operator+(CFlags other) const noexcept = delete;
     constexpr inline void operator+(Enum other) const noexcept = delete;
-    constexpr inline void operator+(int other) const noexcept = delete;
+    constexpr inline void operator+(r_int32 other) const noexcept = delete;
     constexpr inline void operator-(CFlags other) const noexcept = delete;
     constexpr inline void operator-(Enum other) const noexcept = delete;
-    constexpr inline void operator-(int other) const noexcept = delete;
+    constexpr inline void operator-(r_int32 other) const noexcept = delete;
 
     constexpr inline CFlags& operator=(const CFlags& f) noexcept { flag = f.flag; return *this; }
-    constexpr inline CFlags& operator&=(int mask) noexcept { flag &= mask; return *this; }
+    constexpr inline CFlags& operator&=(r_int32 mask) noexcept { flag &= mask; return *this; }
     constexpr inline CFlags& operator|=(CFlags f) noexcept { flag |= f.flag; return *this; }
     constexpr inline CFlags& operator|=(Enum f) noexcept { flag |= f; return *this; }
     constexpr inline CFlags& operator^=(CFlags f) noexcept { flag ^= f.flag; return *this; }
     constexpr inline CFlags& operator^=(Enum f) noexcept { flag ^= f; return *this; }
 
-    constexpr inline operator int() const noexcept { return flag; }
+    constexpr inline operator r_int32() const noexcept { return flag; }
 
     constexpr inline CFlags operator|(CFlags f) const noexcept { return CFlags(Enum(flag | f.flag)); }
     constexpr inline CFlags operator|(Enum f) const noexcept { return CFlags(Enum(flag | f)); }
     constexpr inline CFlags operator^(CFlags f) const noexcept { return CFlags(Enum(flag ^ f.flag)); }
     constexpr inline CFlags operator^(Enum f) const noexcept { return CFlags(Enum(flag ^ f)); }
-    constexpr inline CFlags operator&(int mask) const noexcept { return CFlags(Enum(flag & mask)); }
+    constexpr inline CFlags operator&(r_int32 mask) const noexcept { return CFlags(Enum(flag & mask)); }
     constexpr inline CFlags operator&(Enum f) const noexcept { return CFlags(Enum(flag & f)); }
     constexpr inline CFlags operator~() const noexcept { return CFlags(Enum(~flag)); }
 
@@ -54,7 +54,7 @@ public:
     constexpr static inline CFlags fromType(Type f) noexcept { return CFlags(CFlags(f)); }
     constexpr inline Type toType() const noexcept { return flag; }
 
-    constexpr inline bool testFlag(Enum f) const noexcept { return (flag & f) == f && (f != 0 || flag == int(f)); }
+    constexpr inline bool testFlag(Enum f) const noexcept { return (flag & f) == f && (f != 0 || flag == r_int32(f)); }
     constexpr inline CFlags& setFlag(Enum f, bool on = true) noexcept { return on ? (*this |= f) : (*this &= ~CFlags(f)); }
 
     friend constexpr inline bool operator==(CFlags lhs, CFlags rhs) noexcept { return lhs.flag == rhs.flag; }

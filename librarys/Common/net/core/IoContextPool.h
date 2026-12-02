@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  IoContextPool.h — io_context thread pool (replaces old RPCEngine multi-io_service)
  *
  *  Uses std::jthread + executor_work_guard for RAII thread lifecycle.
@@ -55,7 +55,7 @@ public:
 
 private:
     struct ContextWork;
-    std::vector<std::unique_ptr<ContextWork>> m_contexts;
+    std::vector<std::unique_ptr<ContextWork> > m_contexts;
     std::atomic<std::size_t> m_nextIndex{0};
     std::atomic<bool>        m_running{false};
     std::mutex               m_mutex;

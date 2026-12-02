@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @file    CMainWindow.h
  *  @brief   主窗口类定义
  *  @author  hxp
@@ -32,17 +32,17 @@ namespace tkc
         ~CMainWindow();
 
         void showInRect(QRect rt) override;
-        void showInScreen(int nScreenID) override;
+        void showInScreen(r_int32 nScreenID) override;
 
-        void mainMenuChange(int nID);
+        void mainMenuChange(r_int32 nID);
 
-        int borderMargin() const;
+        r_int32 borderMargin() const;
 
     protected:
         virtual void resetLayout(QSize sz) override;
         virtual void paintEvent(QPaintEvent* e) override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         /// 全局事件过滤: 捕获键盘输入, 无文本控件聚焦时唤起全局搜索
         virtual bool eventFilter(QObject* obj, QEvent* e) override;
@@ -50,10 +50,10 @@ namespace tkc
         void triggerGlobalSearch(const QString& qsInitialText);
 
         void createUi();
-        tkb::IDockManager* createDockPanel(int nID);
+        tkb::IDockManager* createDockPanel(r_int32 nID);
         void preCreatePanels();    // 空闲时预创建面板（行情等），首次切换秒出
 
-        int                                                    m_nMainMenuID;
+        r_int32                                                    m_nMainMenuID;
 
         tkb::CWidgetList*                                      m_pMainWidgetList;
         tkb::CWidgetList*                                      m_pContentWidgetList;
@@ -64,7 +64,7 @@ namespace tkc
 
         QStackedLayout*                                        m_pCentralLayout;
         tkb::IDockManager*                                  m_pCurrentDockPanel;
-        map<int, tkb::IDockManager*>                        m_mapPanelManager;
+        map<r_int32, tkb::IDockManager*>                        m_mapPanelManager;
     };
 }
 

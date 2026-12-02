@@ -12,7 +12,7 @@ namespace tkc
     class CTradeCategoryBtn : public tkb::CWidget
     {
     public:
-        CTradeCategoryBtn(int nID, const QString& text, QWidget* parent)
+        CTradeCategoryBtn(r_int32 nID, const QString& text, QWidget* parent)
             : tkb::CWidget("trade_cat_btn", parent)
             , m_nID(nID)
             , m_text(text)
@@ -60,7 +60,7 @@ namespace tkc
             p.setFont(f);
             p.setPen(textColor);
 
-            int nPad = m_bChecked ? 21 : 24;
+            r_int32 nPad = m_bChecked ? 21 : 24;
             p.drawText(QRect(nPad, 0, width() - nPad - 8, height()),
                        Qt::AlignLeft | Qt::AlignVCenter, m_text);
         }
@@ -87,7 +87,7 @@ namespace tkc
         }
 
     private:
-        int     m_nID;
+        r_int32     m_nID;
         QString m_text;
         bool    m_bChecked;
         bool    m_bHover;
@@ -120,7 +120,7 @@ namespace tkc
 
         const QString catNames[] = { "账户总览", "持仓", "委托", "成交", "风控" };
 
-        for (int i = 0; i < TRADE_CAT_COUNT; ++i)
+        for (r_int32 i = 0; i < TRADE_CAT_COUNT; ++i)
         {
             CTradeCategoryBtn* pBtn = new CTradeCategoryBtn(ID_TRADE_ACCOUNT + i, catNames[i], m_pLayout);
             pBtn->setFixedHeight(36);
@@ -149,11 +149,11 @@ namespace tkc
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }
 
-    void CTradeSidebar::selectCategory(int nIndex)
+    void CTradeSidebar::selectCategory(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= m_catButtons.size())
             return;
-        for (int i = 0; i < m_catButtons.size(); ++i)
+        for (r_int32 i = 0; i < m_catButtons.size(); ++i)
         {
             CTradeCategoryBtn* pBtn = static_cast<CTradeCategoryBtn*>(m_catButtons[i]);
             pBtn->setChecked(i == nIndex);

@@ -1,4 +1,4 @@
-#ifndef __TKU_UTILS_CONCURRENCY_CSTRAND_H__
+﻿#ifndef __TKU_UTILS_CONCURRENCY_CSTRAND_H__
 #define __TKU_UTILS_CONCURRENCY_CSTRAND_H__
 
 #include "CThreadPool.h"
@@ -65,7 +65,7 @@ namespace tku
         }
 
         CThreadPool*                         m_pPool;
-        std::queue<std::function<void()>>    m_tasks;
+        std::queue<std::function<void()> >    m_tasks;
         std::mutex                           m_mutex;
         bool                                 m_bRunning;
     };

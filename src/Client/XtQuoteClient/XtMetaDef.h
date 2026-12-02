@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtMetaDef.h — XtServer 行情协议前置定义
  *
  *  统一收录 XtServer 行情接入用到的协议层常量:
@@ -31,13 +31,13 @@ namespace tksc
      *     1002 - 1999   L2 行情及指标                                    *
      *     2000 - 7999   L1 行情及指标                                    *
      *==================================================================*/
-    constexpr int META_ID_TRADE_DATE = 2;     // 交易日历
-    constexpr int META_ID_STOCK_LIST = 2000;  // 股票列表
-    constexpr int META_ID_ETF_LIST   = 2004;  // ETF 列表
-    constexpr int META_ID_L1_QUOTE     = 3000;  // L1 实时快照
-    constexpr int META_ID_L1_KLINE     = 3001;  // L1 K线数据 (日线)
-    constexpr int META_ID_TIME_SHARE   = 3002;  // 分时行情
-    constexpr int META_ID_FUTURE_QUOTE = 3024;  // 期货 L1 实时快照
+    constexpr r_int32 META_ID_TRADE_DATE = 2;     // 交易日历
+    constexpr r_int32 META_ID_STOCK_LIST = 2000;  // 股票列表
+    constexpr r_int32 META_ID_ETF_LIST   = 2004;  // ETF 列表
+    constexpr r_int32 META_ID_L1_QUOTE     = 3000;  // L1 实时快照
+    constexpr r_int32 META_ID_L1_KLINE     = 3001;  // L1 K线数据 (日线)
+    constexpr r_int32 META_ID_TIME_SHARE   = 3002;  // 分时行情
+    constexpr r_int32 META_ID_FUTURE_QUOTE = 3024;  // 期货 L1 实时快照
 
     /*==================================================================*
      *  2. 请求 / 响应 BSON 字段 key                                     *
@@ -100,8 +100,60 @@ namespace tksc
     #define XT_FIELD_ETF_CR_CREATION_LIMIT    "11"    // 申购上限
     #define XT_FIELD_ETF_CR_REDEMPTION_LIMIT  "12"    // 赎回上限
 
+    // ── ETF_CR 字段 ID 枚举 (数值与协议字段 ID 一致, 供 switch 使用) ──
+    enum XtEtfCrFieldID : r_int32
+    {
+        XT_ETF_CR_FIELD_CODE           = 0,   // 申赎代码
+        XT_ETF_CR_FIELD_NAME           = 1,   // 申赎名称
+        XT_ETF_CR_FIELD_CASH_BALANCE   = 2,   // 现金差额
+        XT_ETF_CR_FIELD_NAV_PER_CU     = 3,   // 单位净值
+        XT_ETF_CR_FIELD_NAV            = 4,   // 净值
+        XT_ETF_CR_FIELD_ECC            = 5,   // 预估差额
+        XT_ETF_CR_FIELD_MAX_CASH_RATIO = 6,   // 现金替代比例上限
+        XT_ETF_CR_FIELD_PUBLISH        = 7,   // 是否公布
+        XT_ETF_CR_FIELD_CU             = 8,   // 最小申赎单位
+        XT_ETF_CR_FIELD_CAN_CREATION   = 9,   // 是否可申购
+        XT_ETF_CR_FIELD_CAN_REDEMPTION = 10,  // 是否可赎回
+        XT_ETF_CR_FIELD_CREATION_LIMIT = 11,  // 申购上限
+        XT_ETF_CR_FIELD_REDEMPTION_LIMIT = 12, // 赎回上限
+        XT_ETF_CR_FIELD_COMPONENTS     = 13,  // 成分股列表 (BSON_ARRAY)
+    };
+
+    // ── ETF 成分股字段 ID 枚举 ──
+    enum XtEtfCompFieldID : r_int32
+    {
+        XT_ETF_COMP_FIELD_CODE        = 14,  // 成分股代码
+        XT_ETF_COMP_FIELD_NAME        = 15,  // 成分股名称
+        XT_ETF_COMP_FIELD_VOLUME      = 16,  // 成分股数量
+        XT_ETF_COMP_FIELD_CASH_SUB    = 17,  // 现金替代标志
+        XT_ETF_COMP_FIELD_MARKET      = 22,  // 成分股市场
+    };
+
+    // ── ETF 成分股市场 ID ──
+    enum XtEtfCompMarketID : r_int32
+    {
+        XT_ETF_COMP_MARKET_SH = 1,  // 上交所
+        XT_ETF_COMP_MARKET_SZ = 2,  // 深交所
+        XT_ETF_COMP_MARKET_HK = 3,  // 港交所
+        XT_ETF_COMP_MARKET_BJ = 4,  // 北交所
+    };
+
+    // ── 登录结果码 ──
+    enum XtResultCode : r_int32
+    {
+        XT_RESULT_SUCCESS = 0,  // 成功
+    };
+
+    // ── K线推送历史标志 ──
+    enum XtHisFlag : r_int32
+    {
+        XT_HIS_FLAG_PUSH      = 0,  // 实时推送
+        XT_HIS_FLAG_SEGMENTED = 1,  // 分段历史
+        XT_HIS_FLAG_COMPLETE  = 2,  // 完成标记 (通常无数据)
+    };
+
     // ── STOCK_LIST 字段 ID 枚举 (数值与协议字段 ID 一致, 供 switch 使用) ──
-    enum XtStockListFieldId : int
+    enum XtStockListFieldID : r_int32
     {
         XT_STOCK_FIELD_CODE        = 0,   // 股票代码
         XT_STOCK_FIELD_NAME        = 1,   // 股票名称
@@ -132,7 +184,7 @@ namespace tksc
     #define XT_FIELD_FUTURE_POS_MAIN       "58"    // 持仓主力: 0非; 1是
 
     // ── FUTURE_LIST 字段 ID 枚举 ──
-    enum XtFutureListFieldId : int
+    enum XtFutureListFieldID : r_int32
     {
         XT_FUTURE_FIELD_VOL_MULT     = 9,   // 合约乘数
         XT_FUTURE_FIELD_DELIV_YEAR   = 12,  // 交割年
@@ -159,7 +211,7 @@ namespace tksc
     #define XT_FIELD_OPT_TYPE              "159"   // 期权类型: -1非期权; 0认购; 1认沽
 
     // ── OPTION_LIST 字段 ID 枚举 ──
-    enum XtOptionListFieldId : int
+    enum XtOptionListFieldID : r_int32
     {
         XT_OPT_FIELD_MARGIN_UNIT      = 39,   // 单位保证金
         XT_OPT_FIELD_EXERCISE_PRICE   = 40,   // 行权价
@@ -197,7 +249,7 @@ namespace tksc
     #define XT_FIELD_L1_TURNOVER_RATE      "122"   // 换手率
 
     // ── L1_QUOTE 字段 ID 枚举 (数值与协议字段 ID 一致, 供 switch 使用) ──
-    enum XtL1QuoteFieldId : int
+    enum XtL1QuoteFieldID : r_int32
     {
         XT_L1_FIELD_CODE         = 0,    // 股票代码
         XT_L1_FIELD_LAST_PRICE   = 48,   // 最新价
@@ -278,7 +330,7 @@ namespace tksc
     #define XT_FIELD_KLINE_DOWN_STOP      "f"     // 跌停价
 
     // ── K线字段 ID (字符串 → 数值枚举, 供内部映射使用) ──
-    enum XtKLineFieldId : int
+    enum XtKLineFieldID : r_int32
     {
         XT_KLINE_FIELD_TIME        = 0,   // "G" 时间
         XT_KLINE_FIELD_OPEN        = 1,   // "0"

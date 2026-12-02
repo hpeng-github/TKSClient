@@ -1,4 +1,4 @@
-#include "CAutoHideTab.h"
+﻿#include "CAutoHideTab.h"
 
 #include "CAutoHidePanel.h"
 #include "CAutoHideSideBar.h"
@@ -41,7 +41,7 @@ namespace tkb
             }
             else
             {
-                auto area = m_pSideBar->sideBarLocation();
+                ESideBarLocation area = m_pSideBar->sideBarLocation();
                 impl->setOrientation((area == SB_Bottom || area == SB_Top) ? Qt::Horizontal : Qt::Vertical);
             }
         }
@@ -53,7 +53,7 @@ namespace tkb
 
         void forwardEventToDockContainer(QEvent* e)
         {
-            auto DockContainer = dockPanel();
+            IDockPanel* DockContainer = dockPanel();
             if (DockContainer)
             {
                 DockContainer->handleAutoHideWidgetEvent(e, impl);
@@ -125,7 +125,7 @@ namespace tkb
         template <typename T>
         IFloatingWidget* createFloatingWidget(T* pWidget)
         {
-            auto w = new CFloatingDragPreview(pWidget);
+            CFloatingDragPreview* w = new CFloatingDragPreview(pWidget);
             impl->connect(w, &CFloatingDragPreview::sigDraggingCanceled, [=]()
                 {
                     m_eDragState = Drag_Inactive;
@@ -341,7 +341,7 @@ namespace tkb
 
     void CAutoHideTab::slotAutoHideToActionClicked()
     {
-        int nLocation = sender()->property(LocationProperty).toInt();
+        r_int32 nLocation = sender()->property(LocationProperty).toInt();
         impl->m_pDockWidget->slotSetAutoHide(true, (ESideBarLocation)nLocation);
     }
 
@@ -439,7 +439,7 @@ namespace tkb
         QPoint ptMapped = mapToParent(e->pos());
         bool bMouseOutsideBar = (ptMapped.x() < 0) || (ptMapped.x() > parentWidget()->rect().right());
         // Maybe a fixed drag distance is better here ?
-        int nDragDistanceY = qAbs(impl->m_ptGlobalDragStartMousePosition.y() - globalPositionOf(e).y());
+        r_int32 nDragDistanceY = qAbs(impl->m_ptGlobalDragStartMousePosition.y() - globalPositionOf(e).y());
         if (nDragDistanceY >= IDockManager::startDragDistance() || bMouseOutsideBar)
         {
             // bFloating is only allowed for widgets that are floatable
@@ -460,7 +460,7 @@ namespace tkb
         impl->m_pDockWidget->slotRequestCloseDockWidget();
     }
 
-    int CAutoHideTab::tabIndex() const
+    r_int32 CAutoHideTab::tabIndex() const
     {
         if (!impl->m_pSideBar)
         {

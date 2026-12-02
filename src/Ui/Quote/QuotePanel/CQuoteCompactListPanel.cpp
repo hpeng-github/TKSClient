@@ -73,7 +73,7 @@ public:
     QString getDisplayQString(r_int32 nColID) const override
     {
         // ETF (代码 15/51/52 开头) 用 3 位小数, 股票用 2 位
-        int nDec = (m_qsCode.startsWith("15") || m_qsCode.startsWith("51") || m_qsCode.startsWith("52")) ? 3 : 2;
+        r_int32 nDec = (m_qsCode.startsWith("15") || m_qsCode.startsWith("51") || m_qsCode.startsWith("52")) ? 3 : 2;
 
         switch (nColID)
         {
@@ -164,7 +164,7 @@ public:
 class CHpfCompactTable : public tkb::CHpfTable
 {
 public:
-    CHpfCompactTable(int nID, QWidget* parent = nullptr,
+    CHpfCompactTable(r_int32 nID, QWidget* parent = nullptr,
         tkb::ETableFlags flags = tkb::TF_TOP_ROW_COMPLETE | tkb::TF_SHOW_PLACEHOLDER)
         : tkb::CHpfTable(nID, parent, flags)
     {
@@ -186,7 +186,7 @@ public:
 class CUnderlineTabButton : public tkb::CToolButton
 {
 public:
-    CUnderlineTabButton(int nID, QWidget* parent) : tkb::CToolButton(nID, parent)
+    CUnderlineTabButton(r_int32 nID, QWidget* parent) : tkb::CToolButton(nID, parent)
     {
         setAutoRaise(true);
         setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -214,8 +214,8 @@ protected:
         p.setPen(clrText);
 
         QFontMetrics fm(font);
-        int nTextY = (height() - 2 - fm.height()) / 2 + fm.ascent();
-        int nTextX = (width() - fm.horizontalAdvance(text())) / 2;
+        r_int32 nTextY = (height() - 2 - fm.height()) / 2 + fm.ascent();
+        r_int32 nTextX = (width() - fm.horizontalAdvance(text())) / 2;
         p.drawText(nTextX, nTextY, text());
 
         if (bChecked)
@@ -239,6 +239,11 @@ namespace tkc
         , m_pTable(nullptr)
         , m_pFavoritesTable(nullptr)
         , m_pStackedLayout(nullptr)
+        , m_nLocalMarketType(tkq::TKSD_EQUITY)
+        , m_filterCategory(0)
+        , m_nFutureVarietyIndex(-1)
+        , m_pRefreshTimer(nullptr)
+        , m_bDataDirty(false)
     {
         createUi();
 
@@ -291,6 +296,15 @@ namespace tkc
         m_futureInstrConn.disconnect();
     }
 
+    void CQuoteCompactListPanel::showEvent(QShowEvent* e)
+    {
+        // 变为可见时标记脏数据触发一次刷新 (不可见期间回调被跳过)
+        m_bDataDirty = true;
+        if (m_pRefreshTimer && !m_pRefreshTimer->isActive())
+            m_pRefreshTimer->start();
+        tkb::IDockableWidget::showEvent(e);
+    }
+
     void CQuoteCompactListPanel::onPriceTick()
     {
         // 1秒统一刷新: 有脏数据时重绘
@@ -316,7 +330,7 @@ namespace tkc
         QPointer<CQuoteCompactListPanel> pThis(this);
 
         // 期货模式: 订阅期货价格 (独立的价格存储)
-        if (m_nLocalMarketType == 1)  // 期货
+        if (m_nLocalMarketType == tkq::TKSD_FUTURE)  // 期货
         {
             m_priceConn = tkd::CQuotePriceCenter::instance()->connectFuturePriceChanged(
                 [pThis](const std::vector<tks::CFutureInstrumentPricePtr>& prices) {
@@ -324,7 +338,7 @@ namespace tkc
                         return;
                     std::vector<tks::CFutureInstrumentPricePtr> pricesCopy = prices;
                     QMetaObject::invokeMethod(pThis, [pThis, pricesCopy]() {
-                        if (!pThis || !pThis->m_pModel)
+                        if (!pThis || !pThis->isVisible() || !pThis->m_pModel)
                             return;
                         bool bUpdated = false;
                         for (size_t i = 0; i < pricesCopy.size(); ++i)
@@ -332,17 +346,17 @@ namespace tkc
                             const tks::CFutureInstrumentPricePtr& ptrPrice = pricesCopy[i];
                             if (!ptrPrice)
                                 continue;
-                            QString qsCode = tkb::sToQs(ptrPrice->m_stock.m_strInstrumentID);
-                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByKey(qsCode);
-                            if (qData)
+                            r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
+                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            if (it == pThis->m_rowIndexByStockHash.end())
+                                continue;
+                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
+                            CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+                            if (pData)
                             {
-                                CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
-                                if (pData)
-                                {
-                                    pData->m_dLastPrice = ptrPrice->m_dLastPrice;
-                                    pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-                                    bUpdated = true;
-                                }
+                                pData->m_dLastPrice = ptrPrice->m_dLastPrice;
+                                pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+                                bUpdated = true;
                             }
                         }
                         if (bUpdated)
@@ -357,35 +371,35 @@ namespace tkc
         }
 
         // 股票/期权模式: bUseAll 时使用 ALL 过滤器, 否则按分类订阅
-        bool bUseAll = (m_nLocalMarketType != 0) || (m_filterCategory == 0);
+        bool bUseAll = (m_nLocalMarketType != tkq::TKSD_EQUITY) || (m_filterCategory == 0);
 
         if (bUseAll)
         {
             m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-                [pThis](const std::vector<tks::CInstrumentPricePtr>& prices) {
+                [pThis](const std::vector<tks::CStockInstrumentPricePtr>& prices) {
                     if (!pThis)
                         return;
-                    std::vector<tks::CInstrumentPricePtr> pricesCopy = prices;
+                    std::vector<tks::CStockInstrumentPricePtr> pricesCopy = prices;
                     QMetaObject::invokeMethod(pThis, [pThis, pricesCopy]() {
-                        if (!pThis || !pThis->m_pModel)
+                        if (!pThis || !pThis->isVisible() || !pThis->m_pModel)
                             return;
                         bool bUpdated = false;
                         for (size_t i = 0; i < pricesCopy.size(); ++i)
                         {
-                            const tks::CInstrumentPricePtr& ptrPrice = pricesCopy[i];
+                            const tks::CStockInstrumentPricePtr& ptrPrice = pricesCopy[i];
                             if (!ptrPrice)
                                 continue;
-                            QString qsCode = tkb::sToQs(ptrPrice->m_stock.m_strInstrumentID);
-                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByKey(qsCode);
-                            if (qData)
+                            r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
+                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            if (it == pThis->m_rowIndexByStockHash.end())
+                                continue;
+                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
+                            CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+                            if (pData)
                             {
-                                CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
-                                if (pData)
-                                {
-                                    pData->m_dLastPrice = ptrPrice->m_dLastPrice;
-                                    pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-                                    bUpdated = true;
-                                }
+                                pData->m_dLastPrice = ptrPrice->m_dLastPrice;
+                                pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+                                bUpdated = true;
                             }
                         }
                         if (bUpdated)
@@ -401,31 +415,31 @@ namespace tkc
         {
             m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
                 m_filterCategory,
-                [pThis](const std::vector<tks::CInstrumentPricePtr>& prices) {
+                [pThis](const std::vector<tks::CStockInstrumentPricePtr>& prices) {
                     if (!pThis)
                         return;
                     // 价格回调运行在网络线程, 必须 marshal 到 UI 线程操作控件
-                    std::vector<tks::CInstrumentPricePtr> pricesCopy = prices;
+                    std::vector<tks::CStockInstrumentPricePtr> pricesCopy = prices;
                     QMetaObject::invokeMethod(pThis, [pThis, pricesCopy]() {
-                        if (!pThis || !pThis->m_pModel)
+                        if (!pThis || !pThis->isVisible() || !pThis->m_pModel)
                             return;
                         bool bUpdated = false;
                         for (size_t i = 0; i < pricesCopy.size(); ++i)
                         {
-                            const tks::CInstrumentPricePtr& ptrPrice = pricesCopy[i];
+                            const tks::CStockInstrumentPricePtr& ptrPrice = pricesCopy[i];
                             if (!ptrPrice)
                                 continue;
-                            QString qsCode = tkb::sToQs(ptrPrice->m_stock.m_strInstrumentID);
-                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByKey(qsCode);
-                            if (qData)
+                            r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
+                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            if (it == pThis->m_rowIndexByStockHash.end())
+                                continue;
+                            tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
+                            CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+                            if (pData)
                             {
-                                CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
-                                if (pData)
-                                {
-                                    pData->m_dLastPrice = ptrPrice->m_dLastPrice;
-                                    pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-                                    bUpdated = true;
-                                }
+                                pData->m_dLastPrice = ptrPrice->m_dLastPrice;
+                                pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+                                bUpdated = true;
                             }
                         }
                         // 标记脏数据 + 启动3秒定时器, 不直接 update()
@@ -440,7 +454,7 @@ namespace tkc
         }
     }
 
-    bool CQuoteCompactListPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteCompactListPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
@@ -612,7 +626,7 @@ namespace tkc
         setWidget(pContainer, tkb::IDockableWidget::Insert_NoScroll);
     }
 
-    void CQuoteCompactListPanel::setLocalMarketType(int nType)
+    void CQuoteCompactListPanel::setLocalMarketType(r_int32 nType)
     {
         m_nLocalMarketType = nType;
         if (nType != 1)
@@ -621,11 +635,11 @@ namespace tkc
         subscribeStockPriceChanges();
     }
 
-    void CQuoteCompactListPanel::setFutureMarketFilter(const QString& exchange, int nVarietyIndex)
+    void CQuoteCompactListPanel::setFutureMarketFilter(const QString& exchange, r_int32 nVarietyIndex)
     {
         m_strFutureExchange = exchange;
         m_nFutureVarietyIndex = nVarietyIndex;
-        if (m_nLocalMarketType == 1)
+        if (m_nLocalMarketType == tkq::TKSD_FUTURE)
         {
             populateStockList();
             subscribeStockPriceChanges();
@@ -657,12 +671,12 @@ namespace tkc
             return;
 
         // 按市场类型分支: 期货/期权走独立填充逻辑
-        if (m_nLocalMarketType == 1)  // 期货
+        if (m_nLocalMarketType == tkq::TKSD_FUTURE)  // 期货
         {
             populateFutureList();
             return;
         }
-        if (m_nLocalMarketType == 2)  // 期权
+        if (m_nLocalMarketType == tkq::TKSD_OPTION)  // 期权
         {
             populateOptionList();
             return;
@@ -675,17 +689,17 @@ namespace tkc
             return;
 
         // 用预分桶索引直接取匹配分类的合约, 无需遍历全部
-        boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> instruments =
+        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
             pCenter->getInstrumentsByCategory(m_filterCategory);
         if (!instruments || instruments->empty())
             return;
 
         QList<tkb::IBaseTableDataQtr> datas;
-        datas.reserve(static_cast<int>(instruments->size()));
-        int nCount = 0;
+        datas.reserve(static_cast<r_int32>(instruments->size()));
+        r_int32 nCount = 0;
         for (size_t i = 0; i < instruments->size(); ++i)
         {
-            const tks::CInstrumentDetailPtr& ptrIns = (*instruments)[i];
+            const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
             if (!ptrIns)
                 continue;
 
@@ -716,7 +730,7 @@ namespace tkc
             }
 
             r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-            tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+            tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
             double dUpDownRate = 0.0;
             double dLastPrice = 0.0;
             if (ptrPrice)
@@ -766,16 +780,16 @@ namespace tkc
             return;
 
         // 期货合约独立存储 (含期货+期货期权: IF/IFO/SF/SFO/DF/DFO/ZF/INE/GF)
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>> futures =
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > futures =
             pCenter->getFutureInstruments();
 
         QList<tkb::IBaseTableDataQtr> datas;
-        int nCount = 0;
+        r_int32 nCount = 0;
 
         // ── 先尝试从真实数据加载 (按交易所过滤) ──
         if (futures && !futures->empty())
         {
-            datas.reserve(static_cast<int>(futures->size()));
+            datas.reserve(static_cast<r_int32>(futures->size()));
             unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>::const_iterator it;
             for (it = futures->begin(); it != futures->end(); ++it)
             {
@@ -853,14 +867,14 @@ namespace tkc
             static const FakeVar s_gfex[] = {
                 {"SI","工业硅",12850.0},{"LC","碳酸锂",88500.0}};
 
-            struct VarSet { const FakeVar* items; int count; };
+            struct VarSet { const FakeVar* items; r_int32 count; };
             VarSet vs = {nullptr, 0};
-            if (m_strFutureExchange == "IF")  vs = {s_cffex, (int)(sizeof(s_cffex)/sizeof(s_cffex[0]))};
-            else if (m_strFutureExchange == "SF")  vs = {s_shfe,  (int)(sizeof(s_shfe)/sizeof(s_shfe[0]))};
-            else if (m_strFutureExchange == "DF")  vs = {s_dce,   (int)(sizeof(s_dce)/sizeof(s_dce[0]))};
-            else if (m_strFutureExchange == "ZF")  vs = {s_czce,  (int)(sizeof(s_czce)/sizeof(s_czce[0]))};
-            else if (m_strFutureExchange == "INE") vs = {s_ine,   (int)(sizeof(s_ine)/sizeof(s_ine[0]))};
-            else if (m_strFutureExchange == "GF")  vs = {s_gfex,  (int)(sizeof(s_gfex)/sizeof(s_gfex[0]))};
+            if (m_strFutureExchange == "IF")  vs = {s_cffex, (r_int32)(sizeof(s_cffex)/sizeof(s_cffex[0]))};
+            else if (m_strFutureExchange == "SF")  vs = {s_shfe,  (r_int32)(sizeof(s_shfe)/sizeof(s_shfe[0]))};
+            else if (m_strFutureExchange == "DF")  vs = {s_dce,   (r_int32)(sizeof(s_dce)/sizeof(s_dce[0]))};
+            else if (m_strFutureExchange == "ZF")  vs = {s_czce,  (r_int32)(sizeof(s_czce)/sizeof(s_czce[0]))};
+            else if (m_strFutureExchange == "INE") vs = {s_ine,   (r_int32)(sizeof(s_ine)/sizeof(s_ine[0]))};
+            else if (m_strFutureExchange == "GF")  vs = {s_gfex,  (r_int32)(sizeof(s_gfex)/sizeof(s_gfex[0]))};
 
             if (vs.items)
             {
@@ -868,12 +882,12 @@ namespace tkc
                 static const char* s_months[] = {"2501", "2502", "2503", "2504", "2505", "2506"};
 
                 // 品种过滤: m_nFutureVarietyIndex >= 0 时只显示该品种
-                int nVarStart = (m_nFutureVarietyIndex >= 0 && m_nFutureVarietyIndex < vs.count) ? m_nFutureVarietyIndex : 0;
-                int nVarEnd   = (m_nFutureVarietyIndex >= 0 && m_nFutureVarietyIndex < vs.count) ? m_nFutureVarietyIndex + 1 : vs.count;
+                r_int32 nVarStart = (m_nFutureVarietyIndex >= 0 && m_nFutureVarietyIndex < vs.count) ? m_nFutureVarietyIndex : 0;
+                r_int32 nVarEnd   = (m_nFutureVarietyIndex >= 0 && m_nFutureVarietyIndex < vs.count) ? m_nFutureVarietyIndex + 1 : vs.count;
 
-                for (int v = nVarStart; v < nVarEnd; ++v)
+                for (r_int32 v = nVarStart; v < nVarEnd; ++v)
                 {
-                    for (int m = 0; m < 6; ++m)
+                    for (r_int32 m = 0; m < 6; ++m)
                     {
                         if (m >= 3 && (v % 3 != 0)) break;
 
@@ -934,7 +948,7 @@ namespace tkc
             return;
 
         // 股票期权 (SHO/SZO) 在股票合约列表中, 按 exchangeID 过滤
-        boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> instruments =
+        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
             pCenter->getInstrumentsByCategory(0);  // 全部
         if (!instruments || instruments->empty())
         {
@@ -946,10 +960,10 @@ namespace tkc
         }
 
         QList<tkb::IBaseTableDataQtr> datas;
-        int nCount = 0;
+        r_int32 nCount = 0;
         for (size_t i = 0; i < instruments->size(); ++i)
         {
-            const tks::CInstrumentDetailPtr& ptrIns = (*instruments)[i];
+            const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
             if (!ptrIns)
                 continue;
 
@@ -968,7 +982,7 @@ namespace tkc
             }
 
             r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-            tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+            tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
             double dUpDownRate = 0.0;
             double dLastPrice = 0.0;
             if (ptrPrice)
@@ -1031,14 +1045,14 @@ namespace tkc
         if (!pCenter)
             return;
 
-        int nCount = 0;
+        r_int32 nCount = 0;
         for (r_uint64 uKey : watchlist)
         {
-            tks::CInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
+            tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
             if (!ptrIns)
                 continue;
 
-            tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+            tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
             double dUpDownRate = 0.0;
             double dLastPrice = 0.0;
             if (ptrPrice)
@@ -1078,33 +1092,37 @@ namespace tkc
         m_favPriceConn.disconnect();
         m_favPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
             watchlist,
-            [this](const std::vector<tks::CInstrumentPricePtr>& prices) {
+            [this](const std::vector<tks::CStockInstrumentPricePtr>& prices) {
                 // 价格回调运行在网络线程, 必须 marshal 到 UI 线程操作控件
-                std::vector<tks::CInstrumentPricePtr> pricesCopy = prices;
+                std::vector<tks::CStockInstrumentPricePtr> pricesCopy = prices;
                 QMetaObject::invokeMethod(this, [this, pricesCopy]() {
-                    if (!m_pFavModel)
+                    if (!isVisible() || !m_pFavModel)
                         return;
                     bool bUpdated = false;
                     for (size_t i = 0; i < pricesCopy.size(); ++i)
                     {
-                        const tks::CInstrumentPricePtr& ptrPrice = pricesCopy[i];
+                        const tks::CStockInstrumentPricePtr& ptrPrice = pricesCopy[i];
                         if (!ptrPrice)
                             continue;
-                        QString qsCode = tkb::sToQs(ptrPrice->m_stock.m_strInstrumentID);
-                        tkb::IBaseTableDataQtr qData = m_pFavModel->getDataByKey(qsCode);
-                        if (qData)
+                        r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
+                        auto it = m_favRowIndexByStockHash.find(uKey);
+                        if (it == m_favRowIndexByStockHash.end())
+                            continue;
+                        tkb::IBaseTableDataQtr qData = m_pFavModel->getDataByIndex(it.value());
+                        CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+                        if (pData)
                         {
-                            CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
-                            if (pData)
-                            {
-                                pData->m_dLastPrice = ptrPrice->m_dLastPrice;
-                                pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-                                bUpdated = true;
-                            }
+                            pData->m_dLastPrice = ptrPrice->m_dLastPrice;
+                            pData->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+                            bUpdated = true;
                         }
                     }
-                    if (bUpdated && m_pFavoritesTable)
-                        m_pFavoritesTable->update();
+                    if (bUpdated)
+                    {
+                        m_bDataDirty = true;
+                        if (m_pRefreshTimer && !m_pRefreshTimer->isActive())
+                            m_pRefreshTimer->start();
+                    }
                 }, Qt::QueuedConnection);
             });
     }

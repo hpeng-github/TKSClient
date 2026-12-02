@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  SocketOps.cpp — platform-specific socket operations
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "platform/SocketOps.h"
 
@@ -41,12 +41,12 @@ void setKeepAlive(boost::asio::ip::tcp::socket::native_handle_type fd,
     if (WSAIoctl(fd, SIO_KEEPALIVE_VALS, &ka, sizeof(ka), nullptr, 0, &bytes, nullptr, nullptr) == SOCKET_ERROR)
         ec = std::error_code(WSAGetLastError(), std::system_category());
 #else
-    int val = 1;
+    r_int32 val = 1;
     if (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &val, sizeof(val)) < 0) {
         ec = std::error_code(errno, std::system_category());
         return;
     }
-    val = static_cast<int>(interval.count());
+    val = static_cast<r_int32>(interval.count());
     setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &val, sizeof(val));
     setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &val, sizeof(val));
     val = 3;
@@ -59,7 +59,7 @@ void setNoDelay(boost::asio::ip::tcp::socket::native_handle_type fd,
                 std::error_code& ec)
 {
     ec.clear();
-    int val = on ? 1 : 0;
+    r_int32 val = on ? 1 : 0;
     if (setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<char*>(&val), sizeof(val)) < 0)
         ec = std::error_code(
 #ifdef _WIN32
@@ -75,7 +75,7 @@ void setReuseAddr(boost::asio::ip::tcp::socket::native_handle_type fd,
                   std::error_code& ec)
 {
     ec.clear();
-    int val = on ? 1 : 0;
+    r_int32 val = on ? 1 : 0;
     if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<char*>(&val), sizeof(val)) < 0)
         ec = std::error_code(
 #ifdef _WIN32
@@ -92,8 +92,8 @@ std::string getLocalEndpoint(boost::asio::ip::tcp::socket::native_handle_type fd
     ec.clear();
 #ifdef _WIN32
     sockaddr_storage addr;
-    int len = sizeof(addr);
-    if (getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &len) == SOCKET_ERROR) {
+    r_int32 nLen = sizeof(addr);
+    if (getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &nLen) == SOCKET_ERROR) {
         ec = std::error_code(WSAGetLastError(), std::system_category());
         return {};
     }
@@ -106,7 +106,7 @@ std::string getLocalEndpoint(boost::asio::ip::tcp::socket::native_handle_type fd
     }
 #endif
     char buf[INET6_ADDRSTRLEN];
-    std::uint16_t port = 0;
+    r_uint16 port = 0;
     if (addr.ss_family == AF_INET) {
         sockaddr_in* sin = reinterpret_cast<sockaddr_in*>(&addr);
         inet_ntop(AF_INET, &sin->sin_addr, buf, sizeof(buf));
@@ -125,8 +125,8 @@ std::string getRemoteEndpoint(boost::asio::ip::tcp::socket::native_handle_type f
     ec.clear();
 #ifdef _WIN32
     sockaddr_storage addr;
-    int len = sizeof(addr);
-    if (getpeername(fd, reinterpret_cast<sockaddr*>(&addr), &len) == SOCKET_ERROR) {
+    r_int32 nLen = sizeof(addr);
+    if (getpeername(fd, reinterpret_cast<sockaddr*>(&addr), &nLen) == SOCKET_ERROR) {
         ec = std::error_code(WSAGetLastError(), std::system_category());
         return {};
     }
@@ -139,7 +139,7 @@ std::string getRemoteEndpoint(boost::asio::ip::tcp::socket::native_handle_type f
     }
 #endif
     char buf[INET6_ADDRSTRLEN];
-    std::uint16_t port = 0;
+    r_uint16 port = 0;
     if (addr.ss_family == AF_INET) {
         sockaddr_in* sin = reinterpret_cast<sockaddr_in*>(&addr);
         inet_ntop(AF_INET, &sin->sin_addr, buf, sizeof(buf));
@@ -153,7 +153,7 @@ std::string getRemoteEndpoint(boost::asio::ip::tcp::socket::native_handle_type f
 }
 
 void setSendBufferSize(boost::asio::ip::tcp::socket::native_handle_type fd,
-                       int size,
+                       r_int32 size,
                        std::error_code& ec)
 {
     ec.clear();
@@ -168,7 +168,7 @@ void setSendBufferSize(boost::asio::ip::tcp::socket::native_handle_type fd,
 }
 
 void setRecvBufferSize(boost::asio::ip::tcp::socket::native_handle_type fd,
-                       int size,
+                       r_int32 size,
                        std::error_code& ec)
 {
     ec.clear();

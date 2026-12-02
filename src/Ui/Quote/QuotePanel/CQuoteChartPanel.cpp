@@ -1,5 +1,6 @@
 ﻿#include "CQuoteChartPanel.h"
 #include "CQuoteCompactListPanel.h"
+#include "CQuoteStockListPanel.h"
 #include "CQuoteRelatedListPanel.h"
 #include "CQuoteOrderBookPanel.h"
 #include <QWidget/BaseWidget/CWidget.h>
@@ -31,8 +32,11 @@ namespace tkc
         , m_pCompactListPanel(nullptr)
         , m_pRelatedListPanel(nullptr)
         , m_pOrderBookPanel(nullptr)
+        , m_uPrevTimeShareKey(0)
         , m_pCompactListBar(nullptr)
         , m_pCompactMktBtn(nullptr)
+        , m_nCompactTabCount(0)
+        , m_pContainer(nullptr)
     {
         setBackgroundColor(tkb::CLR_WIDGET_Quote);
         createUi();
@@ -49,7 +53,7 @@ namespace tkc
         // 查询合约详情，设置给各面板
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
         if (!pCenter) return;
-        tks::CInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
+        tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
 
         if (ptrIns && m_pKLineWidget)
         {
@@ -65,6 +69,18 @@ namespace tkc
             m_pOrderBookPanel->setStock(uKey);
         if (m_pRelatedListPanel)
             m_pRelatedListPanel->setStock(uKey);
+
+        // 根据合约类型设置简表市场下拉: 股票→0, 期货→1, 期权→2
+        if (ptrIns && m_pCompactMktBtn)
+        {
+            tkq::TKSecuClass secID = ptrIns->m_stock.m_uSecurityID;
+            r_int32 nMarketIndex = 0; // 默认股票
+            if (tkq::isOption(secID))
+                nMarketIndex = 2;
+            else if (tkq::isFuture(secID))
+                nMarketIndex = 1;
+            setCompactMarketIndex(nMarketIndex);
+        }
     }
 
     void CQuoteChartPanel::exitChartMode()
@@ -72,7 +88,7 @@ namespace tkc
         // 简表保留状态，K线/盘口/关联合约由 CQuotePanelManager 切换页面
     }
 
-    bool CQuoteChartPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteChartPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         // 加入/移除自选
         if (nEventID == tkb::EVT_QUOTE_FAVORITE_TOGGLE)
@@ -98,10 +114,10 @@ namespace tkc
             if (nSenderID >= ID_COMPACT_FUTURE_CFFEX && nSenderID <= ID_COMPACT_FUTURE_GFEX && (nSenderID % 100 == 0))
             {
                 static const char* s_exchanges[] = { "IF", "SF", "DF", "ZF", "INE", "GF" };
-                int nIdx = (nSenderID - ID_COMPACT_FUTURE_CFFEX) / 100;
+                r_int32 nIdx = (nSenderID - ID_COMPACT_FUTURE_CFFEX) / 100;
                 m_strCompactExchange = QString::fromLatin1(s_exchanges[nIdx]);
-                static const int s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-                for (int i = 0; i < 6; ++i)
+                static const r_int32 s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+                for (r_int32 i = 0; i < 6; ++i)
                     m_pCompactListBar->setLayerVisible(s_vLayers[i], i == nIdx);
                 m_pCompactListBar->selectTab(0);
                 if (m_pCompactListPanel)
@@ -117,7 +133,7 @@ namespace tkc
             }
             if (nSenderID > ID_COMPACT_VARIETY_ALL)
             {
-                auto it = m_compactVarietyTabMap.find(nSenderID);
+                QMap<r_int32, QPair<QString,r_int32> >::iterator it = m_compactVarietyTabMap.find(nSenderID);
                 if (it != m_compactVarietyTabMap.end() && m_pCompactListPanel)
                     m_pCompactListPanel->setFutureMarketFilter(it.value().first, it.value().second);
                 return true;
@@ -187,7 +203,7 @@ namespace tkc
         pHSplitter->setStretchFactor(0, 0);
         pHSplitter->setStretchFactor(1, 1);
         pHSplitter->setStretchFactor(2, 0);
-        pVSplitter->setSizes({ 500, 170 });
+        pVSplitter->setSizes({ 500, 172 });
 
         m_pDetailHolder->setInnerStretchWidget(pHSplitter);
 
@@ -227,22 +243,22 @@ namespace tkc
         // ── 第一行: 品种行 (仅期货模式可见) ──
         pBar->addTab(ID_COMPACT_VARIETY_ALL, QStringLiteral("全部"), true);
 
-        struct VarSet { const CompactVarDef* items; int count; const char* exchange; };
+        struct VarSet { const CompactVarDef* items; r_int32 count; const char* exchange; };
         static const VarSet s_varSets[] = {
-            { s_cVar, (int)(sizeof(s_cVar)/sizeof(s_cVar[0])),    "IF"  },
-            { s_sVar, (int)(sizeof(s_sVar)/sizeof(s_sVar[0])),    "SF"  },
-            { s_dVar, (int)(sizeof(s_dVar)/sizeof(s_dVar[0])),    "DF"  },
-            { s_zVar, (int)(sizeof(s_zVar)/sizeof(s_zVar[0])),    "ZF"  },
-            { s_iVar, (int)(sizeof(s_iVar)/sizeof(s_iVar[0])),    "INE" },
-            { s_gVar, (int)(sizeof(s_gVar)/sizeof(s_gVar[0])),    "GF"  },
+            { s_cVar, (r_int32)(sizeof(s_cVar)/sizeof(s_cVar[0])),    "IF"  },
+            { s_sVar, (r_int32)(sizeof(s_sVar)/sizeof(s_sVar[0])),    "SF"  },
+            { s_dVar, (r_int32)(sizeof(s_dVar)/sizeof(s_dVar[0])),    "DF"  },
+            { s_zVar, (r_int32)(sizeof(s_zVar)/sizeof(s_zVar[0])),    "ZF"  },
+            { s_iVar, (r_int32)(sizeof(s_iVar)/sizeof(s_iVar[0])),    "INE" },
+            { s_gVar, (r_int32)(sizeof(s_gVar)/sizeof(s_gVar[0])),    "GF"  },
         };
-        static const int s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-        for (int i = 0; i < 6; ++i)
+        static const r_int32 s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+        for (r_int32 i = 0; i < 6; ++i)
         {
-            int nLayerBase = s_varietyLayers[i];
-            for (int j = 0; j < s_varSets[i].count; ++j)
+            r_int32 nLayerBase = s_varietyLayers[i];
+            for (r_int32 j = 0; j < s_varSets[i].count; ++j)
             {
-                int nTabID = nLayerBase + 1 + j;
+                r_int32 nTabID = nLayerBase + 1 + j;
                 QString qsLabel = QString::fromLatin1(s_varSets[i].items[j].code) +
                     QStringLiteral(" ") + QString::fromUtf8(s_varSets[i].items[j].name);
                 pBar->addTab(nTabID, qsLabel, true);
@@ -264,7 +280,7 @@ namespace tkc
         if (pMktMenu)
         {
             QObject::connect(pMktMenu, &QMenu::triggered, this, [this, pMktMenu](QAction* act) {
-                int nIndex = pMktMenu->actions().indexOf(act);
+                r_int32 nIndex = pMktMenu->actions().indexOf(act);
                 if (nIndex >= 0)
                     onCompactMarketChanged(nIndex);
             });
@@ -287,7 +303,7 @@ namespace tkc
         pBar->selectTab(0);
 
         // 期货层控件
-        struct FutureMarketDef { int id; const char* name; };
+        struct FutureMarketDef { r_int32 id; const char* name; };
         static const FutureMarketDef s_futureMarkets[] = {
             { ID_COMPACT_FUTURE_CFFEX, "中金所" },
             { ID_COMPACT_FUTURE_SHFE,  "上期所" },
@@ -296,7 +312,7 @@ namespace tkc
             { ID_COMPACT_FUTURE_INE,   "能源中心" },
             { ID_COMPACT_FUTURE_GFEX,  "广期所" },
         };
-        for (const auto& fm : s_futureMarkets)
+        for (const FutureMarketDef& fm : s_futureMarkets)
             pBar->addTab(fm.id, QString::fromUtf8(fm.name));
         pBar->setLayerVisible(200000, false);
 
@@ -320,7 +336,7 @@ namespace tkc
         return pBar;
     }
 
-    void CQuoteChartPanel::applyCompactTabFilter(int nTabIndex)
+    void CQuoteChartPanel::applyCompactTabFilter(r_int32 nTabIndex)
     {
         if (nTabIndex < 0 || nTabIndex >= m_nCompactTabCount)
             return;
@@ -328,21 +344,21 @@ namespace tkc
             m_pCompactListPanel->setCompactCategoryFilter(m_compactTabFilters[nTabIndex]);
     }
 
-    void CQuoteChartPanel::onCompactMarketChanged(int nIndex)
+    void CQuoteChartPanel::onCompactMarketChanged(r_int32 nIndex)
     {
-        // nIndex: 0=股票 1=期货 2=期权
-        m_pCompactListBar->setLayerVisible(100000, nIndex == 0);
-        m_pCompactListBar->setLayerVisible(200000, nIndex == 1);
+        // nIndex: 0=股票 1=期货 2=期权 (EMarketDropdown)
+        m_pCompactListBar->setLayerVisible(100000, nIndex == MARKET_DROPDOWN_STOCK);
+        m_pCompactListBar->setLayerVisible(200000, nIndex == MARKET_DROPDOWN_FUTURE);
 
         // 品种行: show/hide 整行
-        bool bShowVariety = (nIndex == 1);
+        bool bShowVariety = (nIndex == MARKET_DROPDOWN_FUTURE);
         m_pCompactListBar->setRowVisible(0, bShowVariety);
-        static const int s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-        for (int layer : s_vLayers)
+        static const r_int32 s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+        for (r_int32 layer : s_vLayers)
             m_pCompactListBar->setLayerVisible(layer, false);
 
         // 高度: 期货模式双排
-        int nBarHeight = bShowVariety ? 60 : 36;
+        r_int32 nBarHeight = bShowVariety ? 60 : 36;
         m_pCompactListBar->setFixedHeight(nBarHeight);
         m_pCompactListBar->resize(m_pCompactListBar->width(), nBarHeight);
         if (m_pContainer)
@@ -351,13 +367,13 @@ namespace tkc
         if (m_pCompactListPanel)
             m_pCompactListPanel->setLocalMarketType(nIndex);
 
-        if (nIndex == 1)
+        if (nIndex == MARKET_DROPDOWN_FUTURE)
         {
-            static const int s_compactTabIDs[] = {
+            static const r_int32 s_compactTabIDs[] = {
                 ID_COMPACT_FUTURE_CFFEX, ID_COMPACT_FUTURE_SHFE, ID_COMPACT_FUTURE_DCE,
                 ID_COMPACT_FUTURE_CZCE, ID_COMPACT_FUTURE_INE, ID_COMPACT_FUTURE_GFEX
             };
-            int nBtnIdx = m_pCompactListBar->findTabIndex(s_compactTabIDs[0]);
+            r_int32 nBtnIdx = m_pCompactListBar->findTabIndex(s_compactTabIDs[0]);
             if (nBtnIdx >= 0)
                 m_pCompactListBar->selectTab(nBtnIdx);
 
@@ -367,6 +383,25 @@ namespace tkc
             if (m_pCompactListPanel)
                 m_pCompactListPanel->setFutureMarketFilter(QStringLiteral("IF"));
         }
+    }
+
+    void CQuoteChartPanel::setCompactMarketIndex(r_int32 nIndex)
+    {
+        if (!m_pCompactMktBtn)
+            return;
+
+        // 更新菜单勾选状态
+        QMenu* pMenu = m_pCompactMktBtn->menu();
+        if (pMenu)
+        {
+            const QList<QAction*>& acts = pMenu->actions();
+            for (r_int32 i = 0; i < acts.size(); ++i)
+                acts[i]->setChecked(i == nIndex);
+            if (nIndex >= 0 && nIndex < acts.size())
+                m_pCompactMktBtn->setText(acts[nIndex]->text());
+        }
+
+        onCompactMarketChanged(nIndex);
     }
 
 }

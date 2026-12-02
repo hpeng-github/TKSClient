@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_BASEWIDGET_CPUSHBUTTON_H__
+﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CPUSHBUTTON_H__
 #define __TKB_LIBRARY_BASEWIDGET_CPUSHBUTTON_H__
 
 #include <UiEvent/CEventWidgetT.h>
@@ -65,34 +65,34 @@ namespace tkb
         Q_OBJECT
     public:
         // 构造函数 - 固定大小按钮
-        CPushButton(int nID, QWidget* parent = nullptr);
-        CPushButton(int nID, EThemeImage eImage, QWidget* parent = nullptr);
-        CPushButton(int nID, const QString& qsImgFile, QWidget* parent = nullptr);
-        CPushButton(int nID, const QString& qsImgFile, const CButtonColor& color, QWidget* parent = nullptr);
-        CPushButton(int nID, const QString& qsImgFile, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent = nullptr);
+        CPushButton(r_int32 nID, QWidget* parent = nullptr);
+        CPushButton(r_int32 nID, EThemeImage eImage, QWidget* parent = nullptr);
+        CPushButton(r_int32 nID, const QString& qsImgFile, QWidget* parent = nullptr);
+        CPushButton(r_int32 nID, const QString& qsImgFile, const CButtonColor& color, QWidget* parent = nullptr);
+        CPushButton(r_int32 nID, const QString& qsImgFile, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent = nullptr);
         virtual ~CPushButton();
 
         virtual void setChecked(bool bChecked);
 
         virtual QSize minimumSizeHint()virtual const;
 
-        int id() const;
+        r_int32 id() const;
 
         void clearIcon(); // 清除图标
         void setIcon(QIcon icon); // 设置图标
-        void setIcon(const QString& qsIconFile, EIconAlign align = PIA_BEFORE_TEXT, int nTextIconSpace = 5); // 设置图标
+        void setIcon(const QString& qsIconFile, EIconAlign align = PIA_BEFORE_TEXT, r_int32 nTextIconSpace = 5); // 设置图标
 
         void setImage(const QString& qsImgFile); // 设置背景图(大小不变按钮)
         void setJiuGongImage(const QString& qsImgFile); // 替换背景图(大小可变按钮，拉伸参数不变)
-        void setJiuGongImageImpl(const QString& qsImgFile, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2); // 设置背景图(大小可变按钮，同时设置拉伸参数)
-        void setJiuGongImageImpl(const QString& qsImgFile, const QList<int>& XSplitList, const QList<int>& YSplitList);
+        void setJiuGongImageImpl(const QString& qsImgFile, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2); // 设置背景图(大小可变按钮，同时设置拉伸参数)
+        void setJiuGongImageImpl(const QString& qsImgFile, const QList<r_int32>& XSplitList, const QList<r_int32>& YSplitList);
         void setTextFontKey(EThemeFont eThemeFont);
         void setButtonColor(const CButtonColor& color); // 替换按钮4态
         void setTextColorKey(const CButtonColor& color); // 设置文本4态颜色
         void setButtonDownStyle(EDownStyle eDownStyle); // 设置按钮按下逻辑
-        void setRadius(int nRadius); // 设置圆角半径（0=直角）
+        void setRadius(r_int32 nRadius); // 设置圆角半径（0=直角）
 
-        int getMinWidth() const;
+        r_int32 getMinWidth() const;
 
         EThemeColor getTextColor() const;
         EThemeColor getTextShadowColor() const;
@@ -121,8 +121,8 @@ namespace tkb
         QColor getStatusColor() const;
         EButtonIndex getImageIndex() const;
 
-        const int                                      c_nID;
-        int                                            m_nTextDirection;// 文字方向
+        const r_int32                                      c_nID;
+        r_int32                                            m_nTextDirection;// 文字方向
         bool                                           m_bLeftPressed;  // 鼠标左键按下
         QString                                        m_qsImagFile;    // 背景图片名
         CSpaceInfo                                     m_marginInfo;    // 文本矩形四周边距
@@ -131,18 +131,18 @@ namespace tkb
         CButtonColor*                                  m_p4StatusColor; // 按钮的4态
 
         // 图标
-        int                                            m_nTextIconSpace;  // 文本和按钮的间距
+        r_int32                                            m_nTextIconSpace;  // 文本和按钮的间距
         QPoint                                         m_iconOrTextStartPoint;
         EButtonStatus                                  m_eStatus;       // 当前按钮状态
         CNStateImage*                                  m_pImgIcon;        // 按钮图标
 
         // 下划线
-        int                                            m_nLineWidth;           // 文本下划线宽度
-        int                                            m_nLineTextSpace;       // 文本和下划线间距
+        r_int32                                            m_nLineWidth;           // 文本下划线宽度
+        r_int32                                            m_nLineTextSpace;       // 文本和下划线间距
 
         double                                         m_dLastClick;                        // 最后一次点击时间
         EThemeFont                                     m_fontKey;                           // 文本字体
-        int                                            m_nRadius;                           // 圆角半径（0=直角）
+        r_int32                                            m_nRadius;                           // 圆角半径（0=直角）
 
     private:
         virtual void init();

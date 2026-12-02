@@ -1,4 +1,4 @@
-#ifndef __TKU_UTILS_CONCURRENCY_CEXECUTORHUB_H__
+﻿#ifndef __TKU_UTILS_CONCURRENCY_CEXECUTORHUB_H__
 #define __TKU_UTILS_CONCURRENCY_CEXECUTORHUB_H__
 
 #include "declspec_3rd.hpp"
@@ -63,7 +63,7 @@ namespace tku
 
         /// 便捷提交任务到指定池
         template<typename F>
-        std::future<std::invoke_result_t<F>> submit(EThreadPoolType eType, F&& f)
+        std::future<std::invoke_result_t<F> > submit(EThreadPoolType eType, F&& f)
         {
             return pool(eType)->submit(std::forward<F>(f));
         }

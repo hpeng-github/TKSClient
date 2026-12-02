@@ -12,7 +12,7 @@ namespace tkc
 {
 #define TK_MAIN_ICON "tk.png"
 
-    const int ID_MAIN_WINDOW = 0;
+    const r_int32 ID_MAIN_WINDOW = 0;
 
     DLL_TRANS_UIMAIN void initResources();
 }

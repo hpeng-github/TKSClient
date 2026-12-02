@@ -25,11 +25,11 @@ namespace tkb
         IBackgroundPainterT();
         virtual ~IBackgroundPainterT();
 
-        virtual void setState(int nState);
+        virtual void setState(r_int32 nState);
         virtual void drawBackground(QPainter* painter, const QRect& rect);
 
     protected:
-        int                                m_nState;
+        r_int32                                m_nState;
         TImage*                            m_pBackgroungImg;
     };
 
@@ -42,14 +42,14 @@ namespace tkb
         INStateGridPainter();
         INStateGridPainter(
             const char* const szImageName,
-            int nStateNum,
-            const int* aryXSplits,
-            int nXSplits,
-            const int* aryYSplits,
-            int nYSplits
+            r_int32 nStateNum,
+            const r_int32* aryXSplits,
+            r_int32 nXSplits,
+            const r_int32* aryYSplits,
+            r_int32 nYSplits
         );
 
-        void setBackgroundImage(const char* const szImageName, int nStateNum, const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits);
+        void setBackgroundImage(const char* const szImageName, r_int32 nStateNum, const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits);
     };
 
     /**
@@ -60,14 +60,14 @@ namespace tkb
     public:
         INStateJiuGongPainter(
             const char* const szImageName,
-            int nStateNum,
-            int nXSplit1,
-            int nXSplit2,
-            int nYSplit1,
-            int nYSplit2
+            r_int32 nStateNum,
+            r_int32 nXSplit1,
+            r_int32 nXSplit2,
+            r_int32 nYSplit1,
+            r_int32 nYSplit2
         );
 
-        void setBackgroundImage(const char* const szImageName, int nStateNum, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2);
+        void setBackgroundImage(const char* const szImageName, r_int32 nStateNum, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2);
     };
 
     /**
@@ -78,13 +78,13 @@ namespace tkb
     public:
         IGridPainter(
             const char* const szImageName,
-            const int* aryXSplits,
-            int nXSplits,
-            const int* aryYSplits,
-            int nYSplits
+            const r_int32* aryXSplits,
+            r_int32 nXSplits,
+            const r_int32* aryYSplits,
+            r_int32 nYSplits
         );
 
-        void setBackgroundImage(const char* const szImageName, const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits);
+        void setBackgroundImage(const char* const szImageName, const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits);
     };
 
     /**
@@ -96,13 +96,13 @@ namespace tkb
         IJiuGongPainter();
         IJiuGongPainter(
             const char* const szImageName,
-            int nXSplit1,
-            int nXSplit2,
-            int nYSplit1,
-            int nYSplit2
+            r_int32 nXSplit1,
+            r_int32 nXSplit2,
+            r_int32 nYSplit1,
+            r_int32 nYSplit2
         );
 
-        void setBackgroundImage(const char* const szImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2);
+        void setBackgroundImage(const char* const szImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2);
     };
 
     /**
@@ -111,9 +111,9 @@ namespace tkb
     class DLL_TRANS_UIRESOURCE INStatePainter : public IBackgroundPainterT<CNStateImage>
     {
     public:
-        INStatePainter(const char* const szImageName, int nState);
+        INStatePainter(const char* const szImageName, r_int32 nState);
 
-        void setBackgroundImage(const char* const szImageName, int nState);
+        void setBackgroundImage(const char* const szImageName, r_int32 nState);
     };
 
     /**

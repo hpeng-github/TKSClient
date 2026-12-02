@@ -25,7 +25,7 @@ namespace tkb
         friend class CHpfTableBody;
 
     public:
-        CHpfTable(int nID, QWidget* parent = nullptr, ETableFlags flags = TF_HPF_DEFAULT);
+        CHpfTable(r_int32 nID, QWidget* parent = nullptr, ETableFlags flags = TF_HPF_DEFAULT);
         virtual ~CHpfTable();
 
         virtual void adjustColumnWidth() override;
@@ -48,10 +48,10 @@ namespace tkb
 
         // ========== 统一刷新频率控制 ==========
         /// 设置数据刷新间隔 (毫秒), 0=禁用自动刷新
-        void setRefreshInterval(int nMsec);
+        void setRefreshInterval(r_int32 nMsec);
 
         /// 获取当前刷新间隔
-        int refreshInterval() const { return m_nRefreshInterval; }
+        r_int32 refreshInterval() const { return m_nRefreshInterval; }
 
         /// 标记数据脏 (子类在数据变更后调用, 定时器到期时统一刷新)
         void markDataDirty();
@@ -65,7 +65,7 @@ namespace tkb
         virtual void keyPressEvent(QKeyEvent* e) override;
 
         virtual void resetLayout(QSize sz) override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         virtual void recalcAndUpdate(QSize sz);
         virtual void resetScrollBar(QSize sz);
@@ -88,15 +88,15 @@ namespace tkb
         QSharedPointer<CHpfTableModel>                          m_pModel;
 
         // 统一刷新控制
-        QTimer*                                                 m_pRefreshTimer = nullptr;
-        int                                                     m_nRefreshInterval = 0;   // 0=未启用
-        bool                                                    m_bDataDirty = false;
+        QTimer*                                                 m_pRefreshTimer;
+        r_int32                                                     m_nRefreshInterval;   // 0=未启用
+        bool                                                    m_bDataDirty;
 
     private:
         // 视图状态（从 TableModel 迁移）
-        r_int32                                                 m_nVOffset = 0;
+        r_int32                                                 m_nVOffset;
         tku::TIncSumMap<r_int32>                                m_columnWidths;
-        bool                                                    m_bColumnWidthInited = false;  // 列宽是否已初始化
+        bool                                                    m_bColumnWidthInited;  // 列宽是否已初始化
     };
 }
 #endif // __TKB_LIBRARY_BASETABLE_CHPFTABLE_H__

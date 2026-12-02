@@ -1,4 +1,4 @@
-#include "CQtAwesomeHelper.h"
+﻿#include "CQtAwesomeHelper.h"
 #include <utils/Template/CAutoSingletonT.hpp>
 #include <QtAwesome/QtAwesome.h>
 
@@ -35,7 +35,7 @@ void CQtAwesomeHelper::init()
     m_pImpl->m_bInited = true;
 }
 
-QIcon CQtAwesomeHelper::icon(int style, int character, const QVariantMap& options)
+QIcon CQtAwesomeHelper::icon(r_int32 style, r_int32 character, const QVariantMap& options)
 {
     if (!m_pImpl->m_bInited)
         init();

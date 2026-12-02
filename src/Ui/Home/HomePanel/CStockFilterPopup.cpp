@@ -1,4 +1,4 @@
-#include "CStockFilterPopup.h"
+﻿#include "CStockFilterPopup.h"
 
 #include <DataCenter/CMarketStatsCollector.h>
 #include <DataCenter/CInstrumentCenter.h>
@@ -18,6 +18,7 @@
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <utils_ui/qstrings.h>
 #include <utils/Func/CTypes.h>
+#include <utils/Func/CMathex.h>
 
 #include <QPainter>
 #include <QKeyEvent>
@@ -142,7 +143,7 @@ public:
 class CStockFilterTable : public tkb::CHpfTable
 {
 public:
-    CStockFilterTable(int nID, QWidget* parent = nullptr,
+    CStockFilterTable(r_int32 nID, QWidget* parent = nullptr,
         tkb::ETableFlags flags = tkb::TF_TOP_ROW_COMPLETE | tkb::TF_SHOW_PLACEHOLDER)
         : tkb::CHpfTable(nID, parent, flags)
     {
@@ -170,23 +171,23 @@ struct StockRowData
 };
 
 // ── 涨跌幅分桶 (与 CMarketStatsCollector::distBucket 逻辑一致) ──
-static int computeDistBucket(double dRate, bool bLimitUp, bool bLimitDown)
+static r_int32 computeDistBucket(double dRate, bool bLimitUp, bool bLimitDown)
 {
     if (bLimitUp)    return 0;   // LmtUp
     if (bLimitDown)  return 10;  // LmtDn
-    if (dRate >= 9.0)  return 1; // 9%~LmtUp
-    if (dRate >= 5.0)  return 2; // 5~9%
-    if (dRate >= 3.0)  return 3; // 3~5%
-    if (dRate > 0.0)   return 4; // 0~3%
-    if (dRate == 0.0)  return 5; // Flat
-    if (dRate > -3.0)  return 6; // -3~0%
-    if (dRate > -5.0)  return 7; // -5~-3%
-    if (dRate > -9.0)  return 8; // -9~-5%
+    if (tku::isGreaterEqual(dRate, 9.0))  return 1; // 9%~LmtUp
+    if (tku::isGreaterEqual(dRate, 5.0))  return 2; // 5~9%
+    if (tku::isGreaterEqual(dRate, 3.0))  return 3; // 3~5%
+    if (tku::isGreaterThanZero(dRate))    return 4; // 0~3%
+    if (tku::isZero(dRate))               return 5; // Flat
+    if (tku::isGreater(dRate, -3.0))      return 6; // -3~0%
+    if (tku::isGreater(dRate, -5.0))      return 7; // -5~-3%
+    if (tku::isGreater(dRate, -9.0))      return 8; // -9~-5%
     return 9;                    // -9%~LmtDn
 }
 
 // ── 状态匹配 ──
-static bool matchStatus(int nStatus, double dRate, bool bLimitUp, bool bLimitDown)
+static bool matchStatus(r_int32 nStatus, double dRate, bool bLimitUp, bool bLimitDown)
 {
     switch (nStatus)
     {
@@ -200,19 +201,19 @@ static bool matchStatus(int nStatus, double dRate, bool bLimitUp, bool bLimitDow
 }
 
 // ── 桶匹配 ──
-static bool matchBucket(int nBucket, double dRate, bool bLimitUp, bool bLimitDown)
+static bool matchBucket(r_int32 nBucket, double dRate, bool bLimitUp, bool bLimitDown)
 {
     if (nBucket < 0) return true;      // -1 = 不过滤
     return computeDistBucket(dRate, bLimitUp, bLimitDown) == nBucket;
 }
 
 // ── 过滤股票: 根据条件从数据中心获取匹配的股票列表 ──
-static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilterCriteria& criteria)
+static QVector<QSharedPointer<StockRowData> > filterStocks(const tkc::StockFilterCriteria& criteria)
 {
-    QVector<QSharedPointer<StockRowData>> result;
+    QVector<QSharedPointer<StockRowData> > result;
 
     const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
-    if (criteria.nSegmentIndex < 0 || criteria.nSegmentIndex >= (int)segs.size())
+    if (criteria.nSegmentIndex < 0 || criteria.nSegmentIndex >= (r_int32)segs.size())
         return result;
 
     const tkd::SegmentDef& seg = segs[criteria.nSegmentIndex];
@@ -230,7 +231,7 @@ static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilter
         std::vector<r_uint64> keys = tkd::CWatchlistManager::instance()->getWatchlist();
         for (r_uint64 uKey : keys)
         {
-            tks::CInstrumentPricePtr pPrice = pPriceCenter->getPrice(uKey);
+            tks::CStockInstrumentPricePtr pPrice = pPriceCenter->getPrice(uKey);
             if (!pPrice || pPrice->m_dLastPrice <= 0)
                 continue;
 
@@ -238,7 +239,7 @@ static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilter
             double dLimitUp = 0, dLimitDown = 0;
             if (pInsCenter)
             {
-                tks::CInstrumentDetailPtr pDetail = pInsCenter->getInstrument(uKey);
+                tks::CStockInstrumentDetailPtr pDetail = pInsCenter->getInstrument(uKey);
                 if (pDetail)
                 {
                     dLimitUp = pDetail->m_dLimitUpPrice;
@@ -271,12 +272,12 @@ static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilter
     if (!pInsCenter)
         return result;
 
-    boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> pInstruments =
+    boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > pInstruments =
         pInsCenter->getInstrumentsByCategory(seg.filter);
     if (!pInstruments)
         return result;
 
-    for (const tks::CInstrumentDetailPtr& pDetail : *pInstruments)
+    for (const tks::CStockInstrumentDetailPtr& pDetail : *pInstruments)
     {
         if (!pDetail)
             continue;
@@ -305,7 +306,7 @@ static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilter
 
         r_uint64 uKey = tkq::stockHash(pDetail->m_stock.m_strExchangeID,
                                       pDetail->m_stock.m_strInstrumentID);
-        tks::CInstrumentPricePtr pPrice = pPriceCenter->getPrice(uKey);
+        tks::CStockInstrumentPricePtr pPrice = pPriceCenter->getPrice(uKey);
         if (!pPrice || pPrice->m_dLastPrice <= 0)
             continue;
 
@@ -335,7 +336,7 @@ static QVector<QSharedPointer<StockRowData>> filterStocks(const tkc::StockFilter
 }
 
 // ── 桶标签: 用于标题栏显示 ──
-static QString bucketLabel(int nBucket)
+static QString bucketLabel(r_int32 nBucket)
 {
     switch (nBucket)
     {
@@ -355,7 +356,7 @@ static QString bucketLabel(int nBucket)
 }
 
 // ── 状态标签: 用于标题栏显示 ──
-static QString statusLabel(int nStatus)
+static QString statusLabel(r_int32 nStatus)
 {
     switch (nStatus)
     {
@@ -374,10 +375,10 @@ static QString statusLabel(int nStatus)
 
 namespace tkc
 {
-    static const int POPUP_W = 420;
-    static const int POPUP_H = 500;
-    static const int POPUP_RADIUS = 8;
-    static const int TITLE_H = 36;
+    static const r_int32 POPUP_W = 420;
+    static const r_int32 POPUP_H = 500;
+    static const r_int32 POPUP_RADIUS = 8;
+    static const r_int32 TITLE_H = 36;
 
     CStockFilterPopup::CStockFilterPopup(const StockFilterCriteria& criteria, const QPoint& globalPos, QWidget* parent)
         : QWidget(parent)
@@ -423,7 +424,7 @@ namespace tkc
     {
         const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
         QString segName;
-        if (m_criteria.nSegmentIndex >= 0 && m_criteria.nSegmentIndex < (int)segs.size())
+        if (m_criteria.nSegmentIndex >= 0 && m_criteria.nSegmentIndex < (r_int32)segs.size())
             segName = QString::fromUtf8(segs[m_criteria.nSegmentIndex].name);
         else
             segName = QStringLiteral("未知");
@@ -443,11 +444,11 @@ namespace tkc
     void CStockFilterPopup::createUi()
     {
         // 表格区域: 标题栏下方, 留边距
-        int nMargin = 2;
-        int nTableX = nMargin;
-        int nTableY = TITLE_H;
-        int nTableW = POPUP_W - nMargin * 2;
-        int nTableH = POPUP_H - TITLE_H - nMargin;
+        r_int32 nMargin = 2;
+        r_int32 nTableX = nMargin;
+        r_int32 nTableY = TITLE_H;
+        r_int32 nTableW = POPUP_W - nMargin * 2;
+        r_int32 nTableH = POPUP_H - TITLE_H - nMargin;
 
         QSharedPointer<CStockFilterModel> pModel = QSharedPointer<CStockFilterModel>::create();
         CStockFilterTable* pTable = new CStockFilterTable(1, this);
@@ -468,9 +469,9 @@ namespace tkc
         QSharedPointer<CStockFilterModel> pModel = qSharedPointerCast<CStockFilterModel>(m_pModel);
         pModel->clearData();
 
-        QVector<QSharedPointer<StockRowData>> rows = filterStocks(m_criteria);
+        QVector<QSharedPointer<StockRowData> > rows = filterStocks(m_criteria);
 
-        int nCount = 0;
+        r_int32 nCount = 0;
         for (const QSharedPointer<StockRowData>& pRow : rows)
         {
             QSharedPointer<CStockFilterData> qData = QSharedPointer<CStockFilterData>::create();

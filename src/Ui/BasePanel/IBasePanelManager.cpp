@@ -1,4 +1,4 @@
-#include "IBasePanelManager.h"
+﻿#include "IBasePanelManager.h"
 #include <QWidget/DockWidget/CDockArea.h>
 #include <QWidget/DockWidget/IDockableWidget.h>
 
@@ -31,7 +31,7 @@ namespace tkc
 
     }
 
-    bool IBasePanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool IBasePanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return tkb::IDockManager::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }

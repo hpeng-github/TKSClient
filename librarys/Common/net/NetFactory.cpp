@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  NetFactory.cpp
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "NetFactory.h"
 
@@ -51,11 +51,11 @@ void NetFactory::shutdown()
     m_initialized = false;
 }
 
-void NetFactory::registerVendor(std::string_view vendorId,
+void NetFactory::registerVendor(std::string_view vendorID,
                                 ProtocolHandlerCreator phCreator,
                                 RpcDispatcherCreator rdCreator)
 {
-    m_vendors[std::string(vendorId)] = {
+    m_vendors[std::string(vendorID)] = {
         std::move(phCreator),
         std::move(rdCreator)
     };

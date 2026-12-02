@@ -1,4 +1,4 @@
-#include "CScrollBar.h"
+﻿#include "CScrollBar.h"
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -6,7 +6,7 @@ namespace tkb
     /************************************************************************/
     /* class CScrollBar                                                     */
     /************************************************************************/
-    CScrollBar::CScrollBar(int nID, Qt::Orientation ott, QWidget* parent /*= nullptr*/)
+    CScrollBar::CScrollBar(r_int32 nID, Qt::Orientation ott, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QScrollBar>(parent)
         , c_nID(nID)
     {

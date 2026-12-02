@@ -11,7 +11,7 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CScrollBar(int nID, Qt::Orientation ott, QWidget* parent = nullptr);
+        CScrollBar(r_int32 nID, Qt::Orientation ott, QWidget* parent = nullptr);
         virtual ~CScrollBar();
 
         r_int8 wheelMultiple() const;
@@ -23,7 +23,7 @@ namespace tkb
         void slotUserDraging(int nValue);
 
     protected:
-        const int                                       c_nID;
+        const r_int32                                       c_nID;
     };
 
 }

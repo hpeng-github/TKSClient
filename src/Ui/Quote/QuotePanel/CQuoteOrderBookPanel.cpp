@@ -25,14 +25,14 @@ namespace tkc
             return;
 
         // 通过 CInstrumentCenter 查询合约详情，转发给即时行情组件
-        tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+        tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
         if (ptrIns)
         {
             m_pInstantQuoteWidget->setInstrument(ptrIns);
         }
     }
 
-    bool CQuoteOrderBookPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteOrderBookPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return tkb::IDockableWidget::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }

@@ -14,8 +14,8 @@ namespace tkb
     }
 
     void CEventDeliverer::deliverEvent(
-        int nEventID,
-        int nSenderID /*= -1*/,
+        r_int32 nEventID,
+        r_int32 nSenderID /*= -1*/,
         r_uint64 uIntParam /*= -1*/,
         QString qsParam /*= ""*/,
         void* pParam /*= nullptr */)
@@ -28,8 +28,8 @@ namespace tkb
     }
 
     void CEventDeliverer::nrDeliverEvent(
-        int nEventID,
-        int nSenderID /*= -1*/,
+        r_int32 nEventID,
+        r_int32 nSenderID /*= -1*/,
         r_uint64 uIntParam /*= -1*/,
         QString qsParam /*= ""*/,
         void* pParam /*= nullptr */)
@@ -41,8 +41,8 @@ namespace tkb
     }
 
     bool CEventDeliverer::handleEvent(
-        int nEventID,
-        int nSenderID /*= -1*/,
+        r_int32 nEventID,
+        r_int32 nSenderID /*= -1*/,
         r_uint64 uIntParam /*= -1*/,
         QString qsParam /*= ""*/,
         void* pParam /*= nullptr */

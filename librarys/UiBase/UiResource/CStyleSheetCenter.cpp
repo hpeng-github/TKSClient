@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 样式处理中心实现
  */
 
@@ -132,18 +132,18 @@ namespace tkb
         QRegularExpressionMatchIterator it = importExp.globalMatch(qsTemplate);
 
         // 收集所有匹配（位置 + 长度 + 文件名）
-        struct ImportMatch { int pos; int len; QString file; };
+        struct ImportMatch { r_int32 pos; r_int32 len; QString file; };
         QList<ImportMatch> matches;
         while (it.hasNext())
         {
             QRegularExpressionMatch match = it.next();
-            matches.append({static_cast<int>(match.capturedStart(0)),
-                            static_cast<int>(match.capturedLength(0)),
+            matches.append({static_cast<r_int32>(match.capturedStart(0)),
+                            static_cast<r_int32>(match.capturedLength(0)),
                             match.captured(1)});
         }
 
         // 从后向前替换，保证前面的偏移量不变
-        for (int i = matches.size() - 1; i >= 0; --i)
+        for (r_int32 i = matches.size() - 1; i >= 0; --i)
         {
             const ImportMatch& m = matches[i];
             QString qsFullPath = qsBaseDir + "/" + m.file;
@@ -179,7 +179,7 @@ namespace tkb
             }
         }
 
-        for (auto cIter = qsTokenMap.constBegin(); cIter != qsTokenMap.constEnd(); ++cIter)
+        for (QMap<QString, QString>::const_iterator cIter = qsTokenMap.constBegin(); cIter != qsTokenMap.constEnd(); ++cIter)
         {
             qsResult.replace(QString("{{%1}}").arg(cIter.key()), cIter.value());
         }
@@ -195,7 +195,7 @@ namespace tkb
             QMetaEnum meta = QMetaEnum::fromType<tkb::EThemeColor>();
             if (meta.isValid())
             {
-                int nVal = meta.keyToValue(qsTokenName.toUtf8().constData());
+                r_int32 nVal = meta.keyToValue(qsTokenName.toUtf8().constData());
                 if (nVal != -1)
                 {
                     const QColor* pColor = tkb::CThemeManager::instance()->getColor((tkb::EThemeColor)nVal);
@@ -214,7 +214,7 @@ namespace tkb
             QMetaEnum meta = QMetaEnum::fromType<tkb::EThemeMetrics>();
             if (meta.isValid())
             {
-                int nVal = meta.keyToValue(qsTokenName.toUtf8().constData());
+                r_int32 nVal = meta.keyToValue(qsTokenName.toUtf8().constData());
                 if (nVal != -1)
                 {
                     return QString::number(tkb::CThemeManager::instance()->getMetric((tkb::EThemeMetrics)nVal));

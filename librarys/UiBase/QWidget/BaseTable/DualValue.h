@@ -41,12 +41,14 @@ namespace tkb
     {
     public:
         DualValue()
+            : m_live(tku::invalidValue<T>())
+            , m_pDisp(nullptr)
         {
             std::vector<IDualValueBase*>*& pReg = detail::currentDualRegistry();
             if (pReg)
                 pReg->push_back(this);
         }
-        explicit DualValue(const T& v) : m_live(v)
+        explicit DualValue(const T& v) : m_live(v), m_pDisp(nullptr)
         {
             std::vector<IDualValueBase*>*& pReg = detail::currentDualRegistry();
             if (pReg)
@@ -98,8 +100,8 @@ namespace tkb
         inline operator const T&() const { return display(); }
 
     private:
-        T   m_live = tku::invalidValue<T>();
-        T*  m_pDisp = nullptr;
+        T   m_live;
+        T*  m_pDisp;
     };
 
     using DualDouble  = DualValue<double>;

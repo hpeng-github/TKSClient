@@ -1,4 +1,4 @@
-#include "CPanelGroup.h"
+﻿#include "CPanelGroup.h"
 #include "CMainWindow.h"
 //#include <QWidget/DockWidget/IDockPanel.h>
 //#include <QWidget/DockWidget/CDockArea.h>
@@ -9,7 +9,7 @@ namespace tkc
     /************************************************************************/
     /* class CPanelGroup                                                    */
     /************************************************************************/
-    CPanelGroup::CPanelGroup(int nGroupID, QObject* parent/* = nullptr*/)
+    CPanelGroup::CPanelGroup(r_int32 nGroupID, QObject* parent/* = nullptr*/)
         : QObject(parent)
         , m_nGroupID(nGroupID)
     {
@@ -21,7 +21,7 @@ namespace tkc
 
     }
 
-    int CPanelGroup::groupID() const
+    r_int32 CPanelGroup::groupID() const
     {
         return m_nGroupID;
     }
@@ -34,7 +34,7 @@ namespace tkc
     void CPanelGroup::raiseAllWindow()
     {
         QSet<tkb::CWindow*> l;
-        for (QMap<int, tkb::IDockWindow*>::iterator iter = m_windows.begin(); iter != m_windows.end(); ++iter)
+        for (QMap<r_int32, tkb::IDockWindow*>::iterator iter = m_windows.begin(); iter != m_windows.end(); ++iter)
         {
             tkb::CWindow* pWindow = dynamic_cast<tkb::CWindow*>(iter.value());
             CMainWindow* pMainWindow = dynamic_cast<CMainWindow*>(iter.value());
@@ -80,7 +80,7 @@ namespace tkc
 
     CMainWindow* CPanelGroup::mainWindow()
     {
-        QMap<int, tkb::IDockWindow*>::const_iterator cIter = m_windows.find(tkb::ID_MAIN_WINDOW);
+        QMap<r_int32, tkb::IDockWindow*>::const_iterator cIter = m_windows.find(tkb::ID_MAIN_WINDOW);
         if (m_windows.end() != cIter)
         {
             CMainWindow* pWindow = dynamic_cast<CMainWindow*>(cIter.value());

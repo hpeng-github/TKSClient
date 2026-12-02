@@ -20,7 +20,9 @@ namespace tkn {
 
 class DLL_TRANS_NET BufferChain {
 public:
-    BufferChain() = default;
+    BufferChain()
+        : m_totalSize(0)
+    {}
 
     /// Append a shared buffer segment (zero-copy)
     void append(std::shared_ptr<const Byte[]> data, std::size_t size) {
@@ -104,7 +106,7 @@ private:
         std::size_t size;
     };
     std::vector<Segment> m_segments;
-    std::size_t m_totalSize{0};
+    std::size_t m_totalSize;
 };
 
 } // namespace tkn

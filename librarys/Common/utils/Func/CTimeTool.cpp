@@ -50,8 +50,8 @@ namespace tku
 //    {
 //        boost::xtime xt;
 //        boost::xtime_get(&xt, boost::TIME_UTC_);
-//        xt.sec += (int)dSeconds;
-//        xt.nsec += boost::xtime::xtime_nsec_t((dSeconds - (int)dSeconds) * 1e9);
+//        xt.sec += (r_int32)dSeconds;
+//        xt.nsec += boost::xtime::xtime_nsec_t((dSeconds - (r_int32)dSeconds) * 1e9);
 //        return xt;
 //    }
 //
@@ -73,7 +73,7 @@ namespace tku
 //    string getFullTextTimeByTime(double dTime, bool bToday, const string& format)
 //    {
 //        r_int32 date, time;
-//        secondsToTime((int)dTime, date, time);
+//        secondsToTime((r_int32)dTime, date, time);
 //        char* str = new char[30];
 //        memset(str, 0, 30);
 //        if (bToday)
@@ -187,7 +187,7 @@ namespace tku
 //
 //    r_int64 timeToSeconds(r_int32 year, r_int32 month, r_int32 day, r_int32 hour, r_int32 minute, r_int32 second)
 //    {
-//        if (0 >= (int)(month -= 2))
+//        if (0 >= (r_int32)(month -= 2))
 //        {
 //            /**//* 1..12 -> 11,12,1..10 */
 //            month += 12;      /**//* Puts Feb last since it has leap day */
@@ -301,7 +301,7 @@ namespace tku
 //        r_int32 minute = time % 10000 / 100;
 //        r_int32 second = time % 100;
 //
-//        if (0 >= (int)(month -= 2))
+//        if (0 >= (r_int32)(month -= 2))
 //        {
 //            month += 12;
 //            year -= 1;

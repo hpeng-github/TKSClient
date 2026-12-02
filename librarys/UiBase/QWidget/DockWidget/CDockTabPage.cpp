@@ -1,4 +1,4 @@
-#include "CDockTabPage.h"
+﻿#include "CDockTabPage.h"
 
 #include "CAutoHidePanel.h"
 #include "CFloatingDragPreview.h"
@@ -58,7 +58,7 @@ namespace tkb
             impl->connect(m_pCloseButton, SIGNAL(clicked()), SIGNAL(sigCloseRequested()));
 
             QFontMetrics fm(m_pTitleLabel->font());
-            int nSpacing = qRound(fm.height() / 4.0);
+            r_int32 nSpacing = qRound(fm.height() / 4.0);
 
             // Fill the layout
             QBoxLayout* pLayout = new QBoxLayout(QBoxLayout::LeftToRight);
@@ -222,7 +222,7 @@ namespace tkb
             }
             else
             {
-                auto w = new CFloatingDragPreview(pWidget);
+                CFloatingDragPreview* w = new CFloatingDragPreview(pWidget);
                 impl->connect(w, &CFloatingDragPreview::sigDraggingCanceled, [=]()
                     {
                         m_eDragState = Drag_Inactive;
@@ -364,7 +364,7 @@ namespace tkb
         QPoint ptMapped = mapToParent(e->pos());
         bool bMouseOutsideBar = (ptMapped.x() < 0) || (ptMapped.x() > parentWidget()->rect().right());
         // Maybe a fixed drag distance is better here ?
-        int nDragDistanceY = qAbs(impl->m_globalDragStartMousePosition.y() - globalPositionOf(e).y());
+        r_int32 nDragDistanceY = qAbs(impl->m_globalDragStartMousePosition.y() - globalPositionOf(e).y());
         if (nDragDistanceY >= IDockManager::startDragDistance() || bMouseOutsideBar)
         {
             // If this is the last dock area in a dock container with only
@@ -612,7 +612,7 @@ namespace tkb
 
     void CDockTabPage::slotAutoHideToActionClicked()
     {
-        int location = sender()->property(LocationProperty).toInt();
+        r_int32 location = sender()->property(LocationProperty).toInt();
         impl->m_pDockWidget->slotToggleAutoHide((ESideBarLocation)location);
     }
 

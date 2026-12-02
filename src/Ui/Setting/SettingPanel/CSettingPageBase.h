@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_SETTING_CSETTINGPAGEBASE_H__
+﻿#ifndef __TKC_UI_SETTING_CSETTINGPAGEBASE_H__
 #define __TKC_UI_SETTING_CSETTINGPAGEBASE_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
@@ -24,7 +24,7 @@ namespace tkc
         // 添加一个设置行：标签 + 控件，带卡片背景
         void addRow(const QString& label, QWidget* pControl);
         // 添加固定间距
-        void addSpacing(int nSpace);
+        void addSpacing(r_int32 nSpace);
     };
 }
 

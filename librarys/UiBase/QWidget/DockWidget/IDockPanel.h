@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKPANEL_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKPANEL_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_IDOCKPANEL_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -67,10 +67,10 @@ namespace tkb
         IDockPanel(IDockManager* pDockManager, QWidget* parent = nullptr);
         virtual ~IDockPanel();
 
-        virtual unsigned int zOrderIndex() const;
+        virtual r_uint32 zOrderIndex() const;
 
-        int dockAreaCount() const;
-        int visibleDockAreaCount() const;
+        r_int32 dockAreaCount() const;
+        r_int32 visibleDockAreaCount() const;
 
         bool isFloating() const;
         bool hasOpenDockAreas() const;
@@ -83,9 +83,9 @@ namespace tkb
         EDockFeatures features() const;
 
         IDockManager* dockManager() const;
-        CDockArea* dockArea(int nIndex) const;
+        CDockArea* dockArea(r_int32 nIndex) const;
         CDockArea* dockAreaAt(const QPoint& ptGlobal) const;
-        CDockArea* addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea = nullptr, int nIndex = -1);
+        CDockArea* addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea = nullptr, r_int32 nIndex = -1);
         CAutoHideSideBar* autoHideSideBar(ESideBarLocation area) const;
         CFloatingPanel* floatingWidget() const;
 
@@ -112,14 +112,14 @@ namespace tkb
         IDockableWidget* topLevelDockWidget() const;
         CDockArea* topLevelDockArea() const;
         CDockArea* lastAddedDockAreaWidget(EDockAreaState area) const;
-        CAutoHidePanel* createAutoHidePanel(ESideBarLocation area, IDockableWidget* pDockWidget, int nIndex = -1);
+        CAutoHidePanel* createAutoHidePanel(ESideBarLocation area, IDockableWidget* pDockWidget, r_int32 nIndex = -1);
 
         QList<IDockableWidget*> dockWidgets() const;
 
         void createRootSplitter();
         void createSideTabBarWidgets();
         void dropFloatingWidget(CFloatingPanel* pFloatingWidget, const QPoint& ptTarget);
-        void dropWidget(QWidget* pWidget, EDockAreaState eDropArea, CDockArea* pTargetContainer, int nIndex = -1);
+        void dropWidget(QWidget* pWidget, EDockAreaState eDropArea, CDockArea* pTargetContainer, r_int32 nIndex = -1);
         void addDockArea(CDockArea* pDockArea, EDockAreaState area = Area_Center);
         void removeDockArea(CDockArea* pDockArea);
         void saveState(QXmlStreamWriter& stream) const;

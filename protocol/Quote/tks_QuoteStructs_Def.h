@@ -17,8 +17,8 @@ namespace tks
     class CInstrument;
     using CInstrumentPtr = boost::shared_ptr<CInstrument>;
 
-    class CInstrumentDetailBase;
-    using CInstrumentDetailBasePtr = boost::shared_ptr<CInstrumentDetailBase>;
+    class CInstrumentDetail;
+    using CInstrumentDetailPtr = boost::shared_ptr<CInstrumentDetail>;
 
     class CStockInstrumentDetail;
     using CStockInstrumentDetailPtr = boost::shared_ptr<CStockInstrumentDetail>;
@@ -29,8 +29,8 @@ namespace tks
     class COptionInstrumentDetail;
     using COptionInstrumentDetailPtr = boost::shared_ptr<COptionInstrumentDetail>;
 
-    class CInstrumentPriceBase;
-    using CInstrumentPriceBasePtr = boost::shared_ptr<CInstrumentPriceBase>;
+    class CInstrumentPrice;
+    using CInstrumentPricePtr = boost::shared_ptr<CInstrumentPrice>;
 
     class CStockInstrumentPrice;
     using CStockInstrumentPricePtr = boost::shared_ptr<CStockInstrumentPrice>;
@@ -46,11 +46,5 @@ namespace tks
 
     class CETFDetail;
     using CETFDetailPtr = boost::shared_ptr<CETFDetail>;
-
-    using CInstrumentDetail = CStockInstrumentDetail;
-    using CInstrumentDetailPtr = CStockInstrumentDetailPtr;
-
-    using CInstrumentPrice = CStockInstrumentPrice;
-    using CInstrumentPricePtr = CStockInstrumentPricePtr;
 } // tks 
 #endif // __TK_TKS_QUOTESTRUCTS_DEF_H__

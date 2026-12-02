@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  TcpServer.cpp
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "transport/TcpServer.h"
 
@@ -29,7 +29,7 @@ TcpServer::~TcpServer()
     stop();
 }
 
-std::uint16_t TcpServer::port() const noexcept
+r_uint16 TcpServer::port() const noexcept
 {
     return m_config.port;
 }
@@ -88,7 +88,7 @@ void TcpServer::start(SessionHandler onAccept)
         return;
 
     // Listen
-    m_acceptor.listen(static_cast<int>(m_config.backlog), ec);
+    m_acceptor.listen(static_cast<r_int32>(m_config.backlog), ec);
     if (ec)
         return;
 

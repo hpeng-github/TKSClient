@@ -1,4 +1,4 @@
-#include "CTextWidget.h"
+﻿#include "CTextWidget.h"
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -15,7 +15,7 @@ namespace tkb
         init();
     }
 
-    CTextWidget::CTextWidget(int nID, const QString& qsText, bool bClickable, QWidget* parent /*= nullptr*/)
+    CTextWidget::CTextWidget(r_int32 nID, const QString& qsText, bool bClickable, QWidget* parent /*= nullptr*/)
         : CWidget("tk_textwidget", parent)
         , c_nID(nID)
         , c_bClickable(bClickable)
@@ -78,7 +78,7 @@ namespace tkb
         return m_qsText;
     }
 
-    void CTextWidget::setText(const QString& qsText, const int nMaxLineCount /*= 100000*/)
+    void CTextWidget::setText(const QString& qsText, const r_int32 nMaxLineCount /*= 100000*/)
     {
         m_qsText = qsText;
         m_nMaxLineCount = nMaxLineCount;
@@ -124,12 +124,12 @@ namespace tkb
         update();
     }
 
-    int CTextWidget::flag() const
+    r_int32 CTextWidget::flag() const
     {
         return m_nFlag;
     }
 
-    void CTextWidget::setFlag(int nFlag)
+    void CTextWidget::setFlag(r_int32 nFlag)
     {
         m_nFlag = nFlag;
         resetCacheData();
@@ -138,12 +138,12 @@ namespace tkb
         update();
     }
 
-    int CTextWidget::getLineSpace() const
+    r_int32 CTextWidget::getLineSpace() const
     {
         return m_nLineSpace;
     }
 
-    void CTextWidget::setLineSpace(int nLineSpace)
+    void CTextWidget::setLineSpace(r_int32 nLineSpace)
     {
         m_nLineSpace = nLineSpace;
         resetCacheData();
@@ -166,7 +166,7 @@ namespace tkb
         update();
     }
 
-    void CTextWidget::setShadowInfo(int nXOffset, int nYOffset, EThemeColor eThemeColor, EThemeColor eThemeDisableColor)
+    void CTextWidget::setShadowInfo(r_int32 nXOffset, r_int32 nYOffset, EThemeColor eThemeColor, EThemeColor eThemeDisableColor)
     {
         m_bShowShadow = true;
         m_nShadowXOffset = nXOffset;
@@ -176,7 +176,7 @@ namespace tkb
         update();
     }
 
-    int CTextWidget::heightForWidth(int nWidth) const
+    r_int32 CTextWidget::heightForWidth(r_int32 nWidth) const
     {
         if (nWidth == m_nCurrentWidth)
         {
@@ -185,8 +185,8 @@ namespace tkb
 
         m_nCurrentWidth = nWidth;
 
-        int nTotalHeight = 0;
-        int nCurLineCount = 0;
+        r_int32 nTotalHeight = 0;
+        r_int32 nCurLineCount = 0;
         for (QString qsText : m_vNatrualLines)
         {
             while (!qsText.isEmpty())
@@ -210,8 +210,8 @@ namespace tkb
 
     QSize CTextWidget::sizeHint() const
     {
-        int nWidth = 0;
-        int nHeight = 0;
+        r_int32 nWidth = 0;
+        r_int32 nHeight = 0;
 
         for (const QString& qsText : m_vNatrualLines)
         {
@@ -228,12 +228,12 @@ namespace tkb
         return sizeHint();
     }
 
-    int CTextWidget::textAttribute() const
+    r_int32 CTextWidget::textAttribute() const
     {
         return 0;
     }
 
-    void CTextWidget::setTextAttribute(int nAttribute)
+    void CTextWidget::setTextAttribute(r_int32 nAttribute)
     {
 
     }
@@ -244,8 +244,8 @@ namespace tkb
 
         if (!m_vLines.isEmpty())
         {
-            int nTextTotalHeight = m_vLines.size() * getTextLineHeight() + (m_vLines.size() - 1) * m_nLineSpace;
-            int nY = (height() - nTextTotalHeight) / 2;
+            r_int32 nTextTotalHeight = m_vLines.size() * getTextLineHeight() + (m_vLines.size() - 1) * m_nLineSpace;
+            r_int32 nY = (height() - nTextTotalHeight) / 2;
 
             for (const QString& qsText : m_vLines)
             {
@@ -256,7 +256,7 @@ namespace tkb
                 }
 
                 CSimpleText tx(qsText, getColor(), m_font);
-                int nLineHeight = getTextLineHeight();
+                r_int32 nLineHeight = getTextLineHeight();
                 tx.drawText(&painter, 0, nY, width(), nLineHeight, getDrawFlag(), m_bHovered);
                 nY += (nLineHeight + m_nLineSpace);
             }
@@ -295,7 +295,7 @@ namespace tkb
         {
             if (c_bClickable && m_bEnabled)
             {
-                //deliverEvent(EVT_SIMPLE_TEXT_CLICKED, static_cast<int>(c_nID), 0, m_strText);
+                //deliverEvent(EVT_SIMPLE_TEXT_CLICKED, static_cast<r_int32>(c_nID), 0, m_strText);
                 e->accept();
             }
             else
@@ -335,12 +335,12 @@ namespace tkb
     void CTextWidget::splitShowLines(QSize size)
     {
         m_vLines.clear();
-        int nCurLineCount = 0;
+        r_int32 nCurLineCount = 0;
 
         CSimpleText txEllipsis("……", getColor(), m_font);
-        int nEllipsisLen = txEllipsis.getSize().width();
+        r_int32 nEllipsisLen = txEllipsis.getSize().width();
 
-        for (int i = 0; i < m_vNatrualLines.size() && nCurLineCount < m_nMaxLineCount; ++i)
+        for (r_int32 i = 0; i < m_vNatrualLines.size() && nCurLineCount < m_nMaxLineCount; ++i)
         {
             QString qsText = m_vNatrualLines[i];
             while (!qsText.isEmpty())
@@ -367,7 +367,7 @@ namespace tkb
     {
         m_vNatrualLines.clear();
         QStringList l = m_qsText.split(QRegularExpression("[\r\n]"));
-        for (int i = 0; i < l.size(); i++)
+        for (r_int32 i = 0; i < l.size(); i++)
         {
             m_vNatrualLines.push_back(l[i]);
         }
@@ -394,12 +394,12 @@ namespace tkb
         resetSize(QSize(width(), heightForWidth(width())));
     }
 
-    int CTextWidget::getDrawFlag() const
+    r_int32 CTextWidget::getDrawFlag() const
     {
         return (m_nFlag & (~Qt::TextWordWrap | ~Qt::TextWrapAnywhere)) | Qt::TextSingleLine;
     }
 
-    int CTextWidget::getTextLineHeight() const
+    r_int32 CTextWidget::getTextLineHeight() const
     {
         CSimpleText tx("测试", getColor(), m_font);
         return m_bTight ? tx.getTightSize().height() : tx.getSize().height();

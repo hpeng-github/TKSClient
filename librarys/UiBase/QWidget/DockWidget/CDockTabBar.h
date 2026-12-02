@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTABBAR_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTABBAR_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTABBAR_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -42,35 +42,35 @@ namespace tkb
         virtual QSize sizeHint() const override;
         virtual QSize minimumSizeHint() const override;
 
-        int count() const;
-        int currentIndex() const;
-        int tabAt(const QPoint& pt) const;
-        int tabInsertIndexAt(const QPoint& pt) const;
+        r_int32 count() const;
+        r_int32 currentIndex() const;
+        r_int32 tabAt(const QPoint& pt) const;
+        r_int32 tabInsertIndexAt(const QPoint& pt) const;
 
-        bool isTabOpen(int nIndex) const;
+        bool isTabOpen(r_int32 nIndex) const;
 
         CDockTabPage* currentTab() const;
-        CDockTabPage* tab(int nIndex) const;
+        CDockTabPage* tab(r_int32 nIndex) const;
 
         void addTab(CDockTabPage* pTab);
         void removeTab(CDockTabPage* pTab);
-        void insertTab(int nIndex, CDockTabPage* pTab);
+        void insertTab(r_int32 nIndex, CDockTabPage* pTab);
 
     Q_SIGNALS:
-        void sigCurrentChanging(int nIndex);
-        void sigCurrentChanged(int nIndex);
-        void sigTabBarClicked(int nIndex);
-        void sigTabCloseRequested(int nIndex);
-        void sigTabClosed(int nIndex);
-        void sigTabOpened(int nIndex);
-        void sigTabMoved(int nFrom, int nTo);
-        void sigRemovingTab(int nIndex);
-        void sigTabInserted(int nIndex);
+        void sigCurrentChanging(r_int32 nIndex);
+        void sigCurrentChanged(r_int32 nIndex);
+        void sigTabBarClicked(r_int32 nIndex);
+        void sigTabCloseRequested(r_int32 nIndex);
+        void sigTabClosed(r_int32 nIndex);
+        void sigTabOpened(r_int32 nIndex);
+        void sigTabMoved(r_int32 nFrom, r_int32 nTo);
+        void sigRemovingTab(r_int32 nIndex);
+        void sigTabInserted(r_int32 nIndex);
         void sigElidedChanged(bool bElided);
 
     public Q_SLOTS:
-        void slotCloseTab(int nIndex);
-        void slotSetCurrentIndex(int nIndex);
+        void slotCloseTab(r_int32 nIndex);
+        void slotSetCurrentIndex(r_int32 nIndex);
 
     private Q_SLOTS:
         void slotTabClicked();

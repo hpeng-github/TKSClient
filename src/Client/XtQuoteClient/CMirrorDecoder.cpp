@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  CMirrorDecoder.cpp — XtServer 镜像全推数据解码器实现
  *
  *  对齐 demo XtDecompress3000/XtDecompress 的解压逻辑:
@@ -7,7 +7,7 @@
  *    3. jsoncons bson::decode_bson → JSON 对象
  *    4. 全量 (含 "F"): 解析字段元数据(name/bInc/b64/refField) + 解压全量列 + 缓存快照
  *       增量 (无 "F"): 复制快照 + 按字段级 bInc 标志做 += 累加或 = 替换
- *    5. 转换为 CInstrumentPrice
+ *    5. 转换为 CStockInstrumentPrice
  *
  *  @since  2026-11-20
  */
@@ -45,9 +45,9 @@ namespace tksc
     static constexpr const char* XT_KEY_CODELEN      = "CODELEN";
 
     // ── p4delta 字段类型 (对齐 demo MetaType.h) ──
-    static constexpr int XT_FIELD_TYPE_INT32  = 1;
-    static constexpr int XT_FIELD_TYPE_INT64  = 2;
-    static constexpr int XT_FIELD_TYPE_DOUBLE = 3;
+    static constexpr r_int32 XT_FIELD_TYPE_INT32  = 1;
+    static constexpr r_int32 XT_FIELD_TYPE_INT64  = 2;
+    static constexpr r_int32 XT_FIELD_TYPE_DOUBLE = 3;
 
     // ── 已知字段名 (对齐 demo MetaType.h META_FIELD_L1_*) ──
     static constexpr const char* FN_LAST_PRICE  = "0";  // 最新价 (DOUBLE)
@@ -65,7 +65,11 @@ namespace tksc
     static constexpr const char* FN_ASK_VOLUME  = "g";  // 申卖量 (多档 INT64)
 
     CMirrorDecoder::CMirrorDecoder()
+        : m_size(5)
+        , m_nPT(10000)
+        , m_bHasFieldInfo(false)
     {
+
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -95,22 +99,22 @@ namespace tksc
         if (nOutCap < 1024)
             nOutCap = 1024;
 
-        for (int retry = 0; retry < 4; ++retry)
+        for (r_int32 retry = 0; retry < 4; ++retry)
         {
             outBuf.resize(nOutCap);
             uLongf nOutLen = nOutCap;
-            int ret = uncompress(outBuf.data(), &nOutLen, pZlibData, nZlibLen);
-            if (ret == Z_OK)
+            r_int32 nRet = uncompress(outBuf.data(), &nOutLen, pZlibData, nZlibLen);
+            if (nRet == Z_OK)
             {
                 outBuf.resize(nOutLen);
                 return true;
             }
-            if (ret == Z_BUF_ERROR)
+            if (nRet == Z_BUF_ERROR)
             {
                 nOutCap *= 4;
                 continue;
             }
-            LOGE("[DECODE] zlibDecompress: zlib error={}, zlibLen={}", ret, nZlibLen);
+            LOGE("[DECODE] zlibDecompress: zlib error={}, zlibLen={}", nRet, nZlibLen);
             return false;
         }
         return false;
@@ -286,14 +290,14 @@ namespace tksc
         }
         else
         {
-            bool ok = decompressV32(content, fi.name, out32);
-            if (ok && !out32.empty())
+            bool bOk = decompressV32(content, fi.name, out32);
+            if (bOk && !out32.empty())
             {
                 out64.resize(out32.size());
                 for (size_t k = 0; k < out32.size(); ++k)
                     out64[k] = static_cast<r_int64>(out32[k]);
             }
-            return ok;
+            return bOk;
         }
     }
 
@@ -313,10 +317,10 @@ namespace tksc
     //  decode 入口 (保持不变)
     // ═══════════════════════════════════════════════════════════════════
 
-    std::unordered_map<r_uint64, tks::CInstrumentPricePtr> CMirrorDecoder::decode(
+    std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> CMirrorDecoder::decode(
         const std::string& strMarket, const json& params)
     {
-        std::unordered_map<r_uint64, tks::CInstrumentPricePtr> result;
+        std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> result;
 
         if (!params.contains(XT_KEY_BIN) || !params[XT_KEY_BIN].is_byte_string())
         {
@@ -390,18 +394,18 @@ namespace tksc
     // ═══════════════════════════════════════════════════════════════════
 
     void CMirrorDecoder::applyFields(bool bIncremental, r_int64 id, r_int32 index,
-                                     StockSnap& snap, tks::CInstrumentPricePtr& ptrPrice,
-                                     const std::map<std::string, std::vector<r_int32>>& v32Map,
-                                     const std::map<std::string, std::vector<r_int64>>& v64Map)
+                                     StockSnap& snap, tks::CStockInstrumentPricePtr& ptrPrice,
+                                     const std::map<std::string, std::vector<r_int32> >& v32Map,
+                                     const std::map<std::string, std::vector<r_int64> >& v64Map)
     {
         // 全部 per-stock 状态直接从 snap 取 (一次 find 搞定)
         double dPT = snap.m_dPT;
         double dLastClose = snap.m_dLastClose;
 
-        // Bug 5: 档位数来自 m_size (从 F["N"] 解析), 限制为 CInstrumentPrice 的 5 档
-        int nLevels = (m_size < 5) ? m_size : 5;
+        // Bug 5: 档位数来自 m_size (从 F["N"] 解析), 限制为 CStockInstrumentPrice 的 5 档
+        r_int32 nLevels = (m_size < 5) ? m_size : 5;
 
-        // 全量模式: 初始化买卖盘为 0 (CInstrumentPrice 不保证零初始化)
+        // 全量模式: 初始化买卖盘为 0 (CStockInstrumentPrice 不保证零初始化)
         if (!bIncremental)
         {
             ptrPrice->m_dBidPrice1 = 0; ptrPrice->m_dBidPrice2 = 0;
@@ -446,7 +450,7 @@ namespace tksc
         bool bHasAmountDirect = false;
         bool bAmountDirectInc = false;
 
-        for (const auto& field : m_fields)
+        for (const FieldInfo& field : m_fields)
         {
             const std::string& name = field.name;
 
@@ -456,7 +460,7 @@ namespace tksc
             bool bInc = bIncremental ? field.bInc : false;
 
             // 查找字段数据
-            std::map<std::string, std::vector<r_int64>>::const_iterator it = v64Map.find(name);
+            std::map<std::string, std::vector<r_int64> >::const_iterator it = v64Map.find(name);
             if (it == v64Map.end() || index >= (r_int32)it->second.size())
                 continue;
             r_int64 tickVal = it->second[index];
@@ -465,7 +469,7 @@ namespace tksc
             r_int64 nRef = 0;
             if (!field.refField.empty())
             {
-                std::map<std::string, std::vector<r_int64>>::const_iterator refIt = v64Map.find(field.refField);
+                std::map<std::string, std::vector<r_int64> >::const_iterator refIt = v64Map.find(field.refField);
                 if (refIt != v64Map.end() && index < (r_int32)refIt->second.size())
                     nRef = refIt->second[index];
             }
@@ -564,7 +568,7 @@ namespace tksc
                 if (bInc)
                 {
                     // Bug 2: 增量模式循环所有档位 (不再只更新 level 0)
-                    for (int lv = 0; lv < nLevels; ++lv)
+                    for (r_int32 lv = 0; lv < nLevels; ++lv)
                     {
                         r_int32 off = base + lv * PACK;
                         if (off + PACK > (r_int32)it->second.size())
@@ -588,7 +592,7 @@ namespace tksc
                         *pBidV[0] = static_cast<double>(it->second[base + 2]);
                         *pAskV[0] = static_cast<double>(it->second[base + 3]);
 
-                        for (int lv = 1; lv < nLevels; ++lv)
+                        for (r_int32 lv = 1; lv < nLevels; ++lv)
                         {
                             r_int32 off = base + lv * PACK;
                             bidP -= it->second[off + 0];  // 买价递减
@@ -645,7 +649,7 @@ namespace tksc
 
     // ═══════════════════════════════════════════════════════════════════
     //  decodeFull — 对齐 demo doDecompressFull
-    //  全量快照: 解析元数据 → 解压所有列 → 创建 CInstrumentPrice → 缓存
+    //  全量快照: 解析元数据 → 解压所有列 → 创建 CStockInstrumentPrice → 缓存
     //
     //  修复清单:
     //    Bug 1:  "f" → bInc (不再 isFloat)
@@ -655,7 +659,7 @@ namespace tksc
     // ═══════════════════════════════════════════════════════════════════
 
     bool CMirrorDecoder::decodeFull(const std::string& strMarket, const json& bsonObj,
-                                    std::unordered_map<r_uint64, tks::CInstrumentPricePtr>& outPrices)
+                                    std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>& outPrices)
     {
         const json& info = bsonObj[XT_KEY_META_INFO];
         const json& content = bsonObj[XT_KEY_CONTENT];
@@ -668,7 +672,7 @@ namespace tksc
         m_fieldsSecond.clear();
         if (info.contains(XT_KEY_FIELDS) && info[XT_KEY_FIELDS].is_array())
         {
-            for (const auto& f : info[XT_KEY_FIELDS].array_range())
+            for (const json& f : info[XT_KEY_FIELDS].array_range())
             {
                 FieldInfo fi;
                 if (f.is_object())
@@ -711,7 +715,7 @@ namespace tksc
             m_nPT = info["PT"].as<r_int64>();
 
         // Bug 5: 解析 "N" → m_size (不再 "gear" → m_gear)
-        m_size = info.contains("N") ? info["N"].as<int>() : 5;
+        m_size = info.contains("N") ? info["N"].as<r_int32>() : 5;
 
         // ── 3. 解析 code 映射 ──
         bool bCodeToInt = false;
@@ -719,7 +723,7 @@ namespace tksc
         if (info.contains(XT_KEY_CODELEN))
         {
             bCodeToInt = true;
-            int nCodeLen = info[XT_KEY_CODELEN].as<int>();
+            r_int32 nCodeLen = info[XT_KEY_CODELEN].as<r_int32>();
             std::snprintf(cFormat, sizeof(cFormat), "%%0%dd", nCodeLen);
         }
 
@@ -753,10 +757,10 @@ namespace tksc
             decompressV64(content, "P", m_vPriceTicks);
 
         // ── 6. 解压所有字段列 (Bug 7: 使用 decompressField 按 b64 选择 V32/V64) ──
-        std::map<std::string, std::vector<r_int32>> v32Map;
-        std::map<std::string, std::vector<r_int64>> v64Map;
+        std::map<std::string, std::vector<r_int32> > v32Map;
+        std::map<std::string, std::vector<r_int64> > v64Map;
 
-        for (const auto& field : m_fields)
+        for (const FieldInfo& field : m_fields)
         {
             std::vector<r_int64> out64;
             std::vector<r_int32> out32;
@@ -765,7 +769,7 @@ namespace tksc
             // ref 字段 (i/v/k/l 等) 可能不在 content 中, demo 同样静默跳过
         }
 
-        // ── 7. 构建 CInstrumentPrice (对齐 demo doDecompressFull 循环) ──
+        // ── 7. 构建 CStockInstrumentPrice (对齐 demo doDecompressFull 循环) ──
         m_idToKey.clear();
         m_snapMap.clear();
 
@@ -783,25 +787,25 @@ namespace tksc
             std::string strCode;
             if (bCodeToInt)
             {
-                std::snprintf(cBuf, sizeof(cBuf), cFormat, static_cast<int>(id));
+                std::snprintf(cBuf, sizeof(cBuf), cFormat, static_cast<r_int32>(id));
                 strCode = cBuf;
             }
             else
             {
-                std::snprintf(cBuf, sizeof(cBuf), "%lld", static_cast<long long>(id));
+                std::snprintf(cBuf, sizeof(cBuf), "%lld", static_cast<r_int64>(id));
                 strCode = cBuf;
             }
 
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
             m_idToKey[id] = uKey;
 
-            // 创建 CInstrumentPrice
-            tks::CInstrumentPricePtr ptrPrice = boost::make_shared<tks::CInstrumentPrice>();
+            // 创建 CStockInstrumentPrice
+            tks::CStockInstrumentPricePtr ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>();
             ptrPrice->m_stock.m_strExchangeID = strMarket;
             ptrPrice->m_stock.m_strInstrumentID = strCode;
 
             // 从合约信息赋值分类ID和名称
-            tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+            tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
             if (ptrIns)
             {
                 ptrPrice->m_stock.m_uSecurityID = ptrIns->m_stock.m_uSecurityID;
@@ -839,7 +843,7 @@ namespace tksc
     // ═══════════════════════════════════════════════════════════════════
 
     bool CMirrorDecoder::decodeInc(const std::string& strMarket, const json& bsonObj,
-                                   std::unordered_map<r_uint64, tks::CInstrumentPricePtr>& outPrices)
+                                   std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>& outPrices)
     {
         const json& content = bsonObj[XT_KEY_CONTENT];
 
@@ -858,10 +862,10 @@ namespace tksc
         r_uint32 idCount = static_cast<r_uint32>(vIds.size());
 
         // 解压所有字段列 (Bug 7: 使用 decompressField 按 b64 选择 V32/V64)
-        std::map<std::string, std::vector<r_int32>> v32Map;
-        std::map<std::string, std::vector<r_int64>> v64Map;
+        std::map<std::string, std::vector<r_int32> > v32Map;
+        std::map<std::string, std::vector<r_int64> > v64Map;
 
-        for (const auto& field : m_fields)
+        for (const FieldInfo& field : m_fields)
         {
             std::vector<r_int64> out64;
             std::vector<r_int32> out32;
@@ -871,7 +875,7 @@ namespace tksc
 
         // 遍历每条记录 (对齐 demo doDecompressInc 循环)
         // 注意: ptrPrice 更新在循环后批量执行, 避免同一条推送内重复累加
-        std::unordered_map<r_int64, tks::CInstrumentPricePtr> newPriceMap;
+        std::unordered_map<r_int64, tks::CStockInstrumentPricePtr> newPriceMap;
 
         for (r_uint32 i = 0; i < idCount; ++i)
         {
@@ -879,14 +883,14 @@ namespace tksc
 
             // 查找缓存快照 (一次 find 取全部状态: ptrPrice + dPT + dLastClose + nAmountPriceTick)
             std::unordered_map<r_int64, StockSnap>::iterator snapIt = m_snapMap.find(id);
-            tks::CInstrumentPricePtr ptrPrice;
+            tks::CStockInstrumentPricePtr ptrPrice;
 
             if (snapIt != m_snapMap.end())
             {
                 StockSnap& snap = snapIt->second;
 
                 // 已知股票: 复制上次快照 (对齐 demo makeQuoter)
-                ptrPrice = boost::make_shared<tks::CInstrumentPrice>(*snap.m_pPrice);
+                ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>(*snap.m_pPrice);
 
                 // 按字段级 bInc 标志应用 (Bug 1: bIncremental=true)
                 applyFields(true, id, static_cast<r_int32>(i), snap, ptrPrice, v32Map, v64Map);
@@ -900,10 +904,10 @@ namespace tksc
 
                 StockSnap& snap = m_snapMap[id];
 
-                ptrPrice = boost::make_shared<tks::CInstrumentPrice>();
+                ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>();
                 ptrPrice->m_stock.m_strExchangeID = strMarket;
 
-                tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(keyIt->second);
+                tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(keyIt->second);
                 if (ptrIns)
                 {
                     ptrPrice->m_stock.m_strInstrumentID = ptrIns->m_stock.m_strInstrumentID;
@@ -924,7 +928,7 @@ namespace tksc
         }
 
         // 批量更新快照 ptrPrice (对齐 demo m_mapQuoterInc = m_mapQuoterAll)
-        for (auto& kv : newPriceMap)
+        for (std::pair<const r_int64, tks::CStockInstrumentPricePtr>& kv : newPriceMap)
             m_snapMap[kv.first].m_pPrice = kv.second;
 
         return true;

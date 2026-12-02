@@ -24,21 +24,21 @@ namespace tkb
     class DLL_TRANS_BASETABLE CHpfTableHeaderColumn : public CWidget
     {
     public:
-        CHpfTableHeaderColumn(int nID, const QString& qsName, CHpfTableModelQtr qModel, QWidget* parent = nullptr);
+        CHpfTableHeaderColumn(r_int32 nID, const QString& qsName, CHpfTableModelQtr qModel, QWidget* parent = nullptr);
         virtual ~CHpfTableHeaderColumn();
 
-        int id();
-        int mWidth() const;
+        r_int32 id();
+        r_int32 mWidth() const;
         void setShowSeparator(bool bShow);
 
     protected:
         virtual void paintEvent(QPaintEvent* e);
 
     private:
-        int                                         m_nID;
+        r_int32                                         m_nID;
         CSimpleTextImpl                             m_text;
         CHpfTableModelQtr                           m_qModel;
-        bool                                        m_bShowSeparator = false;
+        bool                                        m_bShowSeparator;
     };
 }
 #endif // __TKB_LIBRARY_BASETABLE_CHPFTABLEHEADECOLUMN_H__

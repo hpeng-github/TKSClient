@@ -10,7 +10,7 @@ namespace tkc
     class CProfileCategoryBtn : public tkb::CWidget
     {
     public:
-        CProfileCategoryBtn(int nID, const QString& text, QWidget* parent)
+        CProfileCategoryBtn(r_int32 nID, const QString& text, QWidget* parent)
             : tkb::CWidget("profile_cat_btn", parent)
             , m_nID(nID), m_text(text), m_bChecked(false), m_bHover(false)
         { setCursor(Qt::PointingHandCursor); setMouseTracking(true); }
@@ -30,7 +30,7 @@ namespace tkc
             QFont f = font(); f.setPixelSize(13);
             if (m_bChecked) f.setBold(true);
             p.setFont(f); p.setPen(tc);
-            int nPad = m_bChecked ? 21 : 24;
+            r_int32 nPad = m_bChecked ? 21 : 24;
             p.drawText(QRect(nPad, 0, width() - nPad - 8, height()), Qt::AlignLeft | Qt::AlignVCenter, m_text);
         }
         void mousePressEvent(QMouseEvent* e) override
@@ -38,7 +38,7 @@ namespace tkc
         void enterEvent(QEnterEvent* e) override { m_bHover = true; update(); tkb::CWidget::enterEvent(e); }
         void leaveEvent(QEvent* e) override { m_bHover = false; update(); tkb::CWidget::leaveEvent(e); }
     private:
-        int m_nID; QString m_text; bool m_bChecked; bool m_bHover;
+        r_int32 m_nID; QString m_text; bool m_bChecked; bool m_bHover;
     };
 
     CProfileSidebar::CProfileSidebar(QWidget* parent)
@@ -55,7 +55,7 @@ namespace tkc
         m_pLayout->addFixedWidget(pTitle, tkb::WAC_FILL);
         m_pLayout->addFixedSpace(12);
         const QString cats[] = { "账户信息", "交易记录", "资金流水", "消息通知" };
-        for (int i = 0; i < PROFILE_CAT_COUNT; ++i) {
+        for (r_int32 i = 0; i < PROFILE_CAT_COUNT; ++i) {
             CProfileCategoryBtn* pBtn = new CProfileCategoryBtn(ID_PROFILE_ACCOUNT + i, cats[i], m_pLayout);
             pBtn->setFixedHeight(36); pBtn->resize(180, 36);
             m_pLayout->addFixedWidget(pBtn, tkb::WAC_FILL);
@@ -73,10 +73,10 @@ namespace tkc
         p.setPen(QPen(TK_CLR(tkb::CLR_LINE_SPILTTER), 1));
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }
-    void CProfileSidebar::selectCategory(int nIndex)
+    void CProfileSidebar::selectCategory(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= m_catButtons.size()) return;
-        for (int i = 0; i < m_catButtons.size(); ++i)
+        for (r_int32 i = 0; i < m_catButtons.size(); ++i)
             static_cast<CProfileCategoryBtn*>(m_catButtons[i])->setChecked(i == nIndex);
     }
 }

@@ -134,7 +134,7 @@ namespace tkb
             if (nullptr != pValidator)
             {
                 QString qsForTest = m_pLineEdit->text() + qsText;
-                int nPos = -1;
+                r_int32 nPos = -1;
                 if (QValidator::Acceptable != pValidator->validate(qsForTest, nPos))
                 {
                     return;

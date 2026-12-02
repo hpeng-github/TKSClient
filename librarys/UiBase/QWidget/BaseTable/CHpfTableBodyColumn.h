@@ -36,7 +36,7 @@ namespace tkb
         r_int32 getAdaptiveWidth(bool bEstimate = true) const;
         r_int32 getAdaptiveRowWidth(r_int32 nRowIndex) const;
 
-        QRect cellRect(int nRowIndex) const;
+        QRect cellRect(r_int32 nRowIndex) const;
 
         void setDelegate(IBaseTableDelegateQtr qDelegate);
 
@@ -44,11 +44,11 @@ namespace tkb
         virtual void paintEvent(QPaintEvent* e);
 
         r_int32 vOffset() const;
-        QRect cellRectOuter(int nRowIndex) const;
-        QRect cellRectInner(int nRowIndex) const;
+        QRect cellRectOuter(r_int32 nRowIndex) const;
+        QRect cellRectInner(r_int32 nRowIndex) const;
 
     private:
-        const int                               m_nID;
+        const r_int32                               m_nID;
         bool                                    m_bLocked;
         IBaseTableDelegateQtr                   m_qDelegate;
         CHpfTableBody*                          m_pBody;

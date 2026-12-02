@@ -11,12 +11,12 @@ namespace tkb
     class DLL_TRANS_CUSTOMWIDGET CImageWidget : public CWidget
     {
     public:
-        CImageWidget(int nID, const QString& qsImageName, QWidget* parent = nullptr);
-        CImageWidget(int nID, const QString& qsImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent = nullptr);
+        CImageWidget(r_int32 nID, const QString& qsImageName, QWidget* parent = nullptr);
+        CImageWidget(r_int32 nID, const QString& qsImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent = nullptr);
         virtual ~CImageWidget();
 
         void setImage(const QString& qsImageName);
-        void setImage(const QString& qsImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2);
+        void setImage(const QString& qsImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2);
         void setPixmap(QPixmap pixmap);
 
         void setClickable(bool bClickable);
@@ -27,7 +27,7 @@ namespace tkb
         void paintEvent(QPaintEvent* e);
         void mousePressEvent(QMouseEvent* e);
 
-        int                                 c_nID;
+        r_int32                                 c_nID;
         bool                                m_bClickable;
         CJiuGongImage*                      m_pImage;
     };

@@ -1,4 +1,4 @@
-#include "CTradePanelManager.h"
+﻿#include "CTradePanelManager.h"
 #include "CTradeSidebar.h"
 #include "CTradeAccountPage.h"
 #include "CTradePositionPage.h"
@@ -40,13 +40,13 @@ namespace tkc
     {
     }
 
-    bool CTradePanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CTradePanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
             if (nSenderID >= ID_TRADE_ACCOUNT && nSenderID <= ID_TRADE_RISK)
             {
-                int nIndex = nSenderID - ID_TRADE_ACCOUNT;
+                r_int32 nIndex = nSenderID - ID_TRADE_ACCOUNT;
                 impl->m_pSidebar->selectCategory(nIndex);
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
                 return true;

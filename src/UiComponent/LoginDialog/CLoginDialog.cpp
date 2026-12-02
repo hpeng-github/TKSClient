@@ -25,10 +25,10 @@ namespace tkc
     };
 
     // 左侧背景图宽度，即右侧内容区的起始位置
-    static const int kPanelLeft = 640;
+    static const r_int32 kPanelLeft = 640;
 
     // 对话框圆角半径，须与 CCustomDialog 绘制缓存保持一致
-    static const int kDialogRadius = 12;
+    static const r_int32 kDialogRadius = 12;
 
     /************************************************************************/
     /* class CGradientTextLabel                                             */
@@ -63,15 +63,15 @@ namespace tkc
             QFontMetrics fm(font());
 
             // 计算带字间距的总宽度
-            int nTextWidth = 0;
-            for (int i = 0; i < m_text.length(); ++i)
+            r_int32 nTextWidth = 0;
+            for (r_int32 i = 0; i < m_text.length(); ++i)
             {
                 nTextWidth += fm.horizontalAdvance(m_text[i]);
             }
             nTextWidth += m_nSpacing * qMax(0, m_text.length() - 1);
 
-            int x = (width() - nTextWidth) / 2;
-            int nBaseline = (height() + fm.ascent() - fm.descent()) / 2;
+            r_int32 x = (width() - nTextWidth) / 2;
+            r_int32 nBaseline = (height() + fm.ascent() - fm.descent()) / 2;
 
             // 横向渐变：蓝 → 紫
             QLinearGradient grad(x, 0, x + nTextWidth, 0);
@@ -79,7 +79,7 @@ namespace tkc
             grad.setColorAt(1.0, QColor(0x8B, 0x5C, 0xF6));
 
             painter.setFont(font());
-            for (int i = 0; i < m_text.length(); ++i)
+            for (r_int32 i = 0; i < m_text.length(); ++i)
             {
                 QPainterPath path;
                 path.addText(x, nBaseline, font(), QString(m_text[i]));
@@ -90,20 +90,20 @@ namespace tkc
 
     private:
         QString m_text;
-        int m_nSpacing;
+        r_int32 m_nSpacing;
     };
 
     /************************************************************************/
     /* class CLoginDialog                                                   */
     /************************************************************************/
     CLoginDialog::CLoginDialog(
-        int nBorderMargin/* = 13*/,
-        int nTitleHeight/* = 377*/,
+        r_int32 nBorderMargin/* = 13*/,
+        r_int32 nTitleHeight/* = 377*/,
         const char* szImageFile/* = ":/dialog_login/image/png/other/img_bg_login_dialog_horizontal.png"*/,
-        int nSrcImageX1/* = 15*/,
-        int nSrcImageX2/* = 38*/,
-        int nSrcImageY1/* = 15*/,
-        int nSrcImageY2/* = 38*/,
+        r_int32 nSrcImageX1/* = 15*/,
+        r_int32 nSrcImageX2/* = 38*/,
+        r_int32 nSrcImageY1/* = 15*/,
+        r_int32 nSrcImageY2/* = 38*/,
         QWidget* parent/* = nullptr*/
     )
         : tkb::CCustomDialog(nBorderMargin, nTitleHeight, szImageFile, nSrcImageX1, nSrcImageX2, nSrcImageY1, nSrcImageY2, parent)
@@ -447,7 +447,7 @@ namespace tkc
         m_pBtnClose->raise();
     }
 
-    bool CLoginDialog::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CLoginDialog::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -459,7 +459,7 @@ namespace tkc
         }
     }
 
-    bool CLoginDialog::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CLoginDialog::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         switch (nSenderID)
         {

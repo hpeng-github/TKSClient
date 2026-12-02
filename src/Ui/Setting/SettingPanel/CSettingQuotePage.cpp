@@ -1,4 +1,4 @@
-#include "CSettingQuotePage.h"
+﻿#include "CSettingQuotePage.h"
 #include <QWidget/BaseWidget/CCheckBox.h>
 #include <QWidget/BaseWidget/CComboBox.h>
 #include <QWidget/BaseWidget/CLineEdit.h>
@@ -27,12 +27,12 @@ namespace tkc
         pRefreshSpin->setFixedWidth(160);
 
         // 从 CUserSettings 加载当前值 (毫秒 → 秒)
-        int nCurSec = tksc::CUserSettings::instance()->getInt(kSecQuote, kKeyRefreshMs, 3000) / 1000;
+        r_int32 nCurSec = tksc::CUserSettings::instance()->getInt(kSecQuote, kKeyRefreshMs, 3000) / 1000;
         pRefreshSpin->setValue(nCurSec);
 
         // 值变更 → 持久化 + 触发 settingChanged 信号 (实时生效)
-        connect(pRefreshSpin, QOverload<int>::of(&QSpinBox::valueChanged), this,
-            [this](int nSec)
+        connect(pRefreshSpin, QOverload<r_int32>::of(&QSpinBox::valueChanged), this,
+            [this](r_int32 nSec)
             {
                 tksc::CUserSettings::instance()->setInt(kSecQuote, kKeyRefreshMs, nSec * 1000);
                 tksc::CUserSettings::instance()->save();

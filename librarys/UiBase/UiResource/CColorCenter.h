@@ -26,7 +26,7 @@ namespace tkb
         void setCurrentTheme(EThemeMode eThemeMode);
 
         /** 切换涨跌颜色方案（A股/美股） */
-        void setPriceColorScheme(int eScheme);
+        void setPriceColorScheme(r_int32 eScheme);
 
         const QColor* getColor(EThemeColor eThemeColor) const;
         const QColor& getColorRef(EThemeColor eThemeColor) const;

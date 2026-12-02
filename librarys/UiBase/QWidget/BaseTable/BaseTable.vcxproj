@@ -114,7 +114,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASETABLE;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -135,7 +135,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASETABLE;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -158,7 +158,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASETABLE;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -183,7 +183,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASETABLE;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>

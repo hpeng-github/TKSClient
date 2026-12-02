@@ -1,4 +1,4 @@
-#include "CCustomDialog.h"
+﻿#include "CCustomDialog.h"
 #include <UiResource/CImage.h>
 
 namespace tkb
@@ -7,13 +7,13 @@ namespace tkb
     /* class CCustomDialog                                                  */
     /************************************************************************/
     CCustomDialog::CCustomDialog(
-        int nBorderMargin, 
-        int nTitleHeight,
+        r_int32 nBorderMargin, 
+        r_int32 nTitleHeight,
         const char* szImageFile,
-        int nSrcImageX1,
-        int nSrcImageX2,
-        int nSrcImageY1,
-        int nSrcImageY2,
+        r_int32 nSrcImageX1,
+        r_int32 nSrcImageX2,
+        r_int32 nSrcImageY1,
+        r_int32 nSrcImageY2,
         QWidget* parent /*= nullptr */
     )
         : IBaseDialog("", "", parent, Qt::Dialog | Qt::Popup | Qt::FramelessWindowHint)
@@ -44,7 +44,7 @@ namespace tkb
         }
     }
 
-    void CCustomDialog::setImageRegion(EImagePosition position, int nSize)
+    void CCustomDialog::setImageRegion(EImagePosition position, r_int32 nSize)
     {
         if (m_imagePosition != position || m_nImageSize != nSize)
         {

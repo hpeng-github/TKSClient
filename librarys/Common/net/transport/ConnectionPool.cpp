@@ -1,9 +1,9 @@
-/**
+﻿/**
  *  ConnectionPool.cpp
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "transport/ConnectionPool.h"
 
@@ -32,9 +32,9 @@ void ConnectionPool::setProtocolHandlerCreator(ProtocolHandlerCreator creator)
     m_phCreator = std::move(creator);
 }
 
-boost::asio::awaitable<std::shared_ptr<TcpSession>> ConnectionPool::acquire(
+boost::asio::awaitable<std::shared_ptr<TcpSession> > ConnectionPool::acquire(
     std::string_view host,
-    std::uint16_t port,
+    r_uint16 port,
     SessionConfig config)
 {
     std::string key = makeKey(host, port);
@@ -73,7 +73,7 @@ boost::asio::awaitable<std::shared_ptr<TcpSession>> ConnectionPool::acquire(
 
 void ConnectionPool::release(std::shared_ptr<TcpSession> session,
                              std::string_view host,
-                             std::uint16_t port)
+                             r_uint16 port)
 {
     if (!session || !session->isConnected())
         return;

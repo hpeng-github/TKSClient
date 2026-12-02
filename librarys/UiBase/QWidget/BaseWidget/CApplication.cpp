@@ -2,7 +2,7 @@
 
 namespace tkb
 {
-    CApplication::CApplication(int &argc, char **argv)
+    CApplication::CApplication(r_int32 &argc, char **argv)
         : QApplication(argc, argv)
     {
 

@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKMANAGER_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_IDOCKMANAGER_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_IDOCKMANAGER_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -90,7 +90,7 @@ namespace tkb
         IDockManager(QWidget* parent = nullptr);
         virtual ~IDockManager() override;
 
-        static int startDragDistance();
+        static r_int32 startDragDistance();
         static QString floatingContainersTitle();
         static void setFloatingContainersTitle(const QString& qsTitle);
         template <class QWidgetPtr>
@@ -113,25 +113,25 @@ namespace tkb
 
         CDockArea* setCentralWidget(IDockableWidget* pWidget);
         CDockArea* addDockWidgetTab(EDockAreaState area, IDockableWidget* pDockwidget);
-        CDockArea* addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea = nullptr, int nIndex = -1);
+        CDockArea* addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea = nullptr, r_int32 nIndex = -1);
         CDockArea* addDockWidgetToArea(EDockAreaState area, IDockableWidget* pDockwidget, IDockPanel* pDockPanel);
-        CDockArea* addDockWidgetTabToArea(IDockableWidget* pDockwidget, CDockArea* pDockArea, int nIndex = -1);
+        CDockArea* addDockWidgetTabToArea(IDockableWidget* pDockwidget, CDockArea* pDockArea, r_int32 nIndex = -1);
 
         CFloatingPanel* addDockWidgetFloating(IDockableWidget* pDockwidget);
         CAutoHidePanel* addAutoHideDockWidget(ESideBarLocation location, IDockableWidget* pDockwidget);
         CAutoHidePanel* addAutoHideDockWidgetToContainer(ESideBarLocation location, IDockableWidget* pDockwidget, IDockPanel* pDockPanel);
 
-        unsigned int zOrderIndex() const override;
+        r_uint32 zOrderIndex() const override;
 
-        bool restoreState(const QByteArray& state, int version = 0);
+        bool restoreState(const QByteArray& state, r_int32 version = 0);
         bool isRestoringState() const;
         bool isLeavingMinimizedState() const;
         bool eventFilter(QObject* obj, QEvent* e) override;
 
-        QByteArray saveState(int version = 0) const;
+        QByteArray saveState(r_int32 version = 0) const;
         QStringList perspectiveNames() const;
 
-        QList<int> splitterSizes(CDockArea* pContainedDock) const;
+        QList<r_int32> splitterSizes(CDockArea* pContainedDock) const;
         const QList<IDockPanel*> dockContainers() const;
         const QList<CFloatingPanel*> floatingWidgets() const;
         QMap<QString, IDockableWidget*> dockWidgetsMap() const;
@@ -142,7 +142,7 @@ namespace tkb
         void removePerspectives(const QStringList& qsNames);
         void savePerspectives(QSettings& settings) const;
         void loadPerspectives(QSettings& settings);
-        void setSplitterSizes(CDockArea* pContainedDock, const QList<int>& sizes);
+        void setSplitterSizes(CDockArea* pContainedDock, const QList<r_int32>& sizes);
         void setViewMenuInsertionOrder(EViewMenuInsertionOrder order);
 
     Q_SIGNALS:

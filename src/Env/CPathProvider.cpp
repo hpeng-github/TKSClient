@@ -48,8 +48,8 @@ namespace tkc
 
     QString userSettingsDir(const QString& username)
     {
-        QString user = username.isEmpty() ? "admin" : username;
-        return userdataDir() + QDir::separator() + "users" + QDir::separator() + user;
+        QString qsUser = username.isEmpty() ? "admin" : username;
+        return userdataDir() + QDir::separator() + "users" + QDir::separator() + qsUser;
     }
 
     void ensureDir(const QString& dir)

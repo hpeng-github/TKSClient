@@ -1,4 +1,4 @@
-#ifndef __TKU_UTILS_CONCURRENCY_CTHREADPOOL_H__
+﻿#ifndef __TKU_UTILS_CONCURRENCY_CTHREADPOOL_H__
 #define __TKU_UTILS_CONCURRENCY_CTHREADPOOL_H__
 
 #include "declspec_3rd.hpp"
@@ -39,11 +39,11 @@ namespace tku
 
         /// 提交任务，返回 future
         template<typename F>
-        std::future<std::invoke_result_t<F>> submit(F&& f)
+        std::future<std::invoke_result_t<F> > submit(F&& f)
         {
             using RetType = std::invoke_result_t<F>;
-            std::shared_ptr<std::packaged_task<RetType()>> task =
-                std::make_shared<std::packaged_task<RetType()>>(std::forward<F>(f));
+            std::shared_ptr<std::packaged_task<RetType()> > task =
+                std::make_shared<std::packaged_task<RetType()> >(std::forward<F>(f));
             std::future<RetType> fut = task->get_future();
             enqueueTask([task]() { (*task)(); });
             return fut;

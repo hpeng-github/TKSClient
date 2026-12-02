@@ -28,12 +28,13 @@ namespace tkc
         CInstantQuoteWidget(QWidget* parent = nullptr);
         virtual ~CInstantQuoteWidget();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
         r_uint64 stockKey() const;
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
+        virtual void showEvent(QShowEvent* e) override;
 
         void createUi();
         void refreshPrice();
@@ -41,8 +42,8 @@ namespace tkc
         void onPriceRefreshTick();
 
         boost::signals2::scoped_connection m_priceConn;
-        r_uint64 m_uSubscribedKey = 0;
-        QTimer* m_pRefreshTimer = nullptr;
+        r_uint64 m_uSubscribedKey;
+        QTimer* m_pRefreshTimer;
 
     }; // class CInstantQuoteWidget
 } // namespace tkc

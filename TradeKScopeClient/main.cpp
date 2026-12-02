@@ -10,7 +10,7 @@
 #include <UiComponent/LoginDialog/CLoginDialog.h>
 #include <QResource>
 
-int main(int _Argc, char **_Argv)
+r_int32 main(r_int32 _Argc, char **_Argv)
 {
     // 设置可打开文件句柄数
     _setmaxstdio(1024 * 2);

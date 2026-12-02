@@ -1,4 +1,4 @@
-#ifndef __TKU_UTILS_LOG_CLOGCENTER_H__
+﻿#ifndef __TKU_UTILS_LOG_CLOGCENTER_H__
 #define __TKU_UTILS_LOG_CLOGCENTER_H__
 
 #include <utils/Template/CAutoSingletonT.h>
@@ -29,8 +29,8 @@ namespace tku
         std::string strAppName  = "tks_client";
         ELogLevel   eMinLevel   = LOG_DEBUG;
         ELogLevel   eFlushLevel = LOG_WARN;
-        int         nMaxFiles   = 10;      // 保留天数
-        int         nQueueSize  = 8192;    // 异步队列大小
+        r_int32         nMaxFiles   = 10;      // 保留天数
+        r_int32         nQueueSize  = 8192;    // 异步队列大小
     };
 
     /// 日志中心 — 单例，封装 spdlog 异步日志

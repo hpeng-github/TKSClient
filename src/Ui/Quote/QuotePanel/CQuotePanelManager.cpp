@@ -1,4 +1,4 @@
-#include "CQuotePanelManager.h"
+﻿#include "CQuotePanelManager.h"
 #include "CQuoteStockListPanel.h"
 #include "CQuoteChartPanel.h"
 #include <QWidget/BaseWidget/CStackedWidget.h>
@@ -40,7 +40,7 @@ namespace tkc
             m_pStockListPanel->setWatchlistMode(true);
     }
 
-    bool CQuotePanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuotePanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -53,7 +53,7 @@ namespace tkc
         return tkc::IBasePanelManager::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CQuotePanelManager::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CQuotePanelManager::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

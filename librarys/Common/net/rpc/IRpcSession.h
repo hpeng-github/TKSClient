@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  IRpcSession.h — RPC session interface (server/client unified)
  *
  *  @since  2026-11-16
@@ -30,17 +30,17 @@ public:
     virtual void setDispatcher(std::shared_ptr<IRpcDispatcher> dispatcher) = 0;
 
     /// Send a request and wait for response (sync)
-    virtual RpcFuturePtr request(std::uint16_t cmd, ByteSpan payload,
+    virtual RpcFuturePtr request(r_uint16 cmd, ByteSpan payload,
         std::chrono::milliseconds timeout = std::chrono::seconds(30)) = 0;
 
     /// Send a one-way notification (no response expected)
-    virtual void notify(std::uint16_t cmd, ByteSpan payload) = 0;
+    virtual void notify(r_uint16 cmd, ByteSpan payload) = 0;
 
     /// Send a push message (server → client, no response)
-    virtual void push(std::uint16_t cmd, ByteSpan payload) = 0;
+    virtual void push(r_uint16 cmd, ByteSpan payload) = 0;
 
     /// Subscribe to a command
-    virtual RpcFuturePtr subscribe(std::uint16_t cmd, ByteSpan payload) = 0;
+    virtual RpcFuturePtr subscribe(r_uint16 cmd, ByteSpan payload) = 0;
 
     /// Lifecycle handlers
     virtual void setConnectedHandler(ConnectedHandler h) = 0;

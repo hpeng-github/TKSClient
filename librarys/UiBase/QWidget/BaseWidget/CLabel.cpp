@@ -22,7 +22,7 @@ namespace tkb
         QString                     m_qsText;
         Qt::TextElideMode           m_eElideMode;
 
-        void elideText(int nWidth)
+        void elideText(r_int32 nWidth)
         {
             if (Qt::ElideNone == m_eElideMode)
             {

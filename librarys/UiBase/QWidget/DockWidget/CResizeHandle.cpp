@@ -18,7 +18,7 @@ namespace tkb
 
         }
 
-        int pick(const QPoint& pt) const
+        r_int32 pick(const QPoint& pt) const
         {
             return Qt::Horizontal == impl->orientation() ? pt.x() : pt.y();
         }
@@ -28,7 +28,7 @@ namespace tkb
             return Qt::Horizontal == impl->orientation();
         }
 
-        void setRubberBand(int nPos)
+        void setRubberBand(r_int32 nPos)
         {
             if (!m_pRubberBand)
             {
@@ -56,7 +56,7 @@ namespace tkb
 
         void doResizing(QMouseEvent* e, bool bForceResize = false)
         {
-            int nPos = pick(e->pos()) - m_nMouseOffset;
+            r_int32 nPos = pick(e->pos()) - m_nMouseOffset;
             QRect ptOldGeometry = m_pTarget->geometry();
             QRect ptNewGeometry = ptOldGeometry;
             switch (m_handlePosition)
@@ -64,7 +64,7 @@ namespace tkb
             case Qt::LeftEdge:
                 {
                     ptNewGeometry.adjust(nPos, 0, 0, 0);
-                    int nSize = qBound(m_nMinSize, ptNewGeometry.width(), m_nMaxSize);
+                    r_int32 nSize = qBound(m_nMinSize, ptNewGeometry.width(), m_nMaxSize);
                     nPos += (ptNewGeometry.width() - nSize);
                     ptNewGeometry.setWidth(nSize);
                     ptNewGeometry.moveTopRight(ptOldGeometry.topRight());
@@ -74,7 +74,7 @@ namespace tkb
             case Qt::RightEdge:
                 {
                     ptNewGeometry.adjust(0, 0, nPos, 0);
-                    int nSize = qBound(m_nMinSize, ptNewGeometry.width(), m_nMaxSize);
+                    r_int32 nSize = qBound(m_nMinSize, ptNewGeometry.width(), m_nMaxSize);
                     nPos -= (ptNewGeometry.width() - nSize);
                     ptNewGeometry.setWidth(nSize);
                 }
@@ -83,7 +83,7 @@ namespace tkb
             case Qt::TopEdge:
                 {
                     ptNewGeometry.adjust(0, nPos, 0, 0);
-                    int nSize = qBound(m_nMinSize, ptNewGeometry.height(), m_nMaxSize);
+                    r_int32 nSize = qBound(m_nMinSize, ptNewGeometry.height(), m_nMaxSize);
                     nPos += (ptNewGeometry.height() - nSize);
                     ptNewGeometry.setHeight(nSize);
                     ptNewGeometry.moveBottomLeft(ptOldGeometry.bottomLeft());
@@ -93,7 +93,7 @@ namespace tkb
             case Qt::BottomEdge:
                 {
                     ptNewGeometry.adjust(0, 0, 0, nPos);
-                    int nSize = qBound(m_nMinSize, ptNewGeometry.height(), m_nMaxSize);
+                    r_int32 nSize = qBound(m_nMinSize, ptNewGeometry.height(), m_nMaxSize);
                     nPos -= (ptNewGeometry.height() - nSize);
                     ptNewGeometry.setHeight(nSize);
                 }
@@ -111,10 +111,10 @@ namespace tkb
         }
 
         CResizeHandle*                    impl;
-        int                               m_nMouseOffset;
-        int                               m_nMinSize;
-        int                               m_nMaxSize;
-        int                               m_nHandleWidth;
+        r_int32                               m_nMouseOffset;
+        r_int32                               m_nMinSize;
+        r_int32                               m_nMaxSize;
+        r_int32                               m_nHandleWidth;
         bool                              m_bPressed;
         bool                              m_bOpaqueResize;
         Qt::Edge                          m_handlePosition;
@@ -249,12 +249,12 @@ namespace tkb
         return impl->m_bPressed;
     }
 
-    void CResizeHandle::setMinResizeSize(int nMinSize)
+    void CResizeHandle::setMinResizeSize(r_int32 nMinSize)
     {
         impl->m_nMinSize = nMinSize;
     }
 
-    void CResizeHandle::setMaxResizeSize(int nMaxSize)
+    void CResizeHandle::setMaxResizeSize(r_int32 nMaxSize)
     {
         impl->m_nMaxSize = nMaxSize;
     }

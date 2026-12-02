@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  SecurityClassifier.cpp — 证券分类器实现
  *
  *  基于 xtstocktype.lua 代码前缀规则, 将 (market, code) 映射为 TKSecuClass.
@@ -20,20 +20,20 @@ namespace tkq
     using ST = SecurityType;
 
     // ── 整数前缀提取 ──
-    // 代码均为数字, 提取前 2/3/4 位为 int, 供 switch 跳转表使用
-    static inline int p2(const std::string& code)
+    // 代码均为数字, 提取前 2/3/4 位为 r_int32, 供 switch 跳转表使用
+    static inline r_int32 p2(const std::string& code)
     {
         if (code.size() < 2) return -1;
         return (code[0]-'0')*10 + (code[1]-'0');
     }
 
-    static inline int p3(const std::string& code)
+    static inline r_int32 p3(const std::string& code)
     {
         if (code.size() < 3) return -1;
         return (code[0]-'0')*100 + (code[1]-'0')*10 + (code[2]-'0');
     }
 
-    static inline int p4(const std::string& code)
+    static inline r_int32 p4(const std::string& code)
     {
         if (code.size() < 4) return -1;
         return (code[0]-'0')*1000 + (code[1]-'0')*100 + (code[2]-'0')*10 + (code[3]-'0');
@@ -45,9 +45,9 @@ namespace tkq
         ST t;
         t.setMarket(ST::MARKET_SH);
 
-        int n2 = p2(code);
-        int n3 = p3(code);
-        int n4 = p4(code);
+        r_int32 n2 = p2(code);
+        r_int32 n3 = p3(code);
+        r_int32 n4 = p4(code);
 
         // ── 先检查需要 4 位精度的类型 (避免被 3 位规则误吞) ──
 
@@ -145,7 +145,7 @@ namespace tkq
             t.setBoard(ST::BOARD_ZHU_BAN_A);
             t.setMinorKind(ST::SH_MINOR_KIND_FUND_EBS);
             // ETF 细分 (6 位完整代码前缀匹配)
-            int n6 = code.size() >= 6
+            r_int32 n6 = code.size() >= 6
                 ? n3 * 1000 + (code[3]-'0')*100 + (code[4]-'0')*10 + (code[5]-'0')
                 : -1;
             if (n3 == 513 || n6 == 510900 ||
@@ -272,9 +272,9 @@ namespace tkq
         ST t;
         t.setMarket(ST::MARKET_SZ);
 
-        int n2 = p2(code);
-        int n3 = p3(code);
-        int n4 = p4(code);
+        r_int32 n2 = p2(code);
+        r_int32 n3 = p3(code);
+        r_int32 n4 = p4(code);
 
         // ── 先检查 4 位前缀 (更具体, 避免与 3 位冲突) ──
 
@@ -346,7 +346,7 @@ namespace tkq
             t.setBoard(ST::BOARD_ZHONG_XIAO_BAN);
             t.setMinorKind(ST::SZ_MINOR_KIND_FUND_ETF);
             // ETF 细分 (6 位完整代码前缀匹配)
-            int n6 = code.size() >= 6
+            r_int32 n6 = code.size() >= 6
                 ? n3 * 1000 + (code[3]-'0')*100 + (code[4]-'0')*10 + (code[5]-'0')
                 : -1;
             if (n6 == 159980 || n6 == 159981 || n6 == 159985)
@@ -488,7 +488,7 @@ namespace tkq
         ST t;
         t.setMarket(ST::MARKET_BJ);
 
-        int n3 = p3(code);
+        r_int32 n3 = p3(code);
 
         switch (n3)
         {

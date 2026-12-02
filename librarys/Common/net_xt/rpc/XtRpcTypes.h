@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtRpcTypes.h — Xt RPC callback types and constants
  *
  *  @since  2026-11-16
@@ -20,19 +20,19 @@ using XtCallbackFunc = std::function<void(const ByteVec& response)>;
 using XtSubCallbackFunc = std::function<void(const ByteVec& data)>;
 
 /// Callback for push (binary)
-using XtPushFunc = std::function<void(std::uint16_t cmd, ByteSpan data)>;
+using XtPushFunc = std::function<void(r_uint16 cmd, ByteSpan data)>;
 
 /// Callback for notification
-using XtNotificationFunc = std::function<void(std::uint16_t cmd, ByteSpan data)>;
+using XtNotificationFunc = std::function<void(r_uint16 cmd, ByteSpan data)>;
 
 /// Callback for server-side request processing
 using XtProcessFunc = std::function<void(
     const ByteVec& request,
-    std::uint32_t seq,
+    r_uint32 seq,
     TcpSessionPtr session)>;
 
 /// Status codes for Xt RPC responses
-enum class XtRpcStatus : std::uint8_t {
+enum class XtRpcStatus : r_uint8 {
     Ok         = 0,
     Error      = 1,
     NotFound   = 2,

@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  网格图片类
  *  将一个图片切成任意m*n个单元格，从左上数第奇数行且奇数列对应单元格不拉伸，其余单元格拉伸。
  *
@@ -27,11 +27,11 @@ namespace tkb
     public:
         CNStateGridImage(
             QString qsPixmapName,
-            int nStateNum,
-            const int* aryXSplits,
-            int nXSplits,
-            const int* aryYSplits,
-            int nYSplits
+            r_int32 nStateNum,
+            const r_int32* aryXSplits,
+            r_int32 nXSplits,
+            const r_int32* aryYSplits,
+            r_int32 nYSplits
         );
         virtual ~CNStateGridImage();
 
@@ -39,31 +39,31 @@ namespace tkb
         void setImage(const QString& qsPixmap);
         void setPixmap(const QPixmap& pixmap);
         void setDrawFlag(EPixmapDrawFlag eFlag);
-        void drawImage(QPainter* painter, int nState, int x, int y, int w, int h) const;
-        void drawImage(QPainter* painter, int nState, const QRect& rtDest) const;
+        void drawImage(QPainter* painter, r_int32 nState, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const;
+        void drawImage(QPainter* painter, r_int32 nState, const QRect& rtDest) const;
 
-        int width() const;
-        int height() const;
+        r_int32 width() const;
+        r_int32 height() const;
         QSize getSize() const;
 
     protected:
-        CNStateGridImage(QString qsPixmapName, int nStateNum);
+        CNStateGridImage(QString qsPixmapName, r_int32 nStateNum);
 
         virtual void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;
 
-        void parseInput(const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits);
-        void testUpdateBuffer(int& nCurState, QSize& cacheSize, QPixmap& bufferDstPixmap, int nState, int nDstWidth, int nDstHeight) const;
-        void genDstSplits(QVector<int>* pDstVector, const QVector<int>* pSrcVector, int nLenDst, int nLenSrc) const;
-        void fixEmptySplitsCase(QVector<int>* pSrcSplitFix, QVector<int>* pDstSplit, const QVector<int>* pSrcSplit, int nLenDst, int nLenSrc) const;
+        void parseInput(const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits);
+        void testUpdateBuffer(r_int32& nCurState, QSize& cacheSize, QPixmap& bufferDstPixmap, r_int32 nState, r_int32 nDstWidth, r_int32 nDstHeight) const;
+        void genDstSplits(QVector<r_int32>* pDstVector, const QVector<r_int32>* pSrcVector, r_int32 nLenDst, r_int32 nLenSrc) const;
+        void fixEmptySplitsCase(QVector<r_int32>* pSrcSplitFix, QVector<r_int32>* pDstSplit, const QVector<r_int32>* pSrcSplit, r_int32 nLenDst, r_int32 nLenSrc) const;
 
-        const int                           c_nStates;
+        const r_int32                           c_nStates;
         const QPixmap*                      m_pPixmap;
         QString                             m_qsImgName;
         EPixmapDrawFlag                     m_eDrawFlag;
         QPixmap                             m_pixmap;
-        QVector<int>                        m_vXSplits;
-        QVector<int>                        m_vYSplits;
-        mutable int                         m_nCurState;
+        QVector<r_int32>                        m_vXSplits;
+        QVector<r_int32>                        m_vYSplits;
+        mutable r_int32                         m_nCurState;
         mutable QSize                       m_cacheSize;
         mutable QPixmap                     m_bufferDstPixmap;
     };
@@ -76,17 +76,17 @@ namespace tkb
     {
     public:
         CGridImage(QString qsPixmapNeme,
-            const int* aryXSplits,
-            int nXSplits,
-            const int* aryYSplits,
-            int nYSplits
+            const r_int32* aryXSplits,
+            r_int32 nXSplits,
+            const r_int32* aryYSplits,
+            r_int32 nYSplits
         );
         virtual ~CGridImage();
 
-        void drawImage(QPainter* painter, int x, int y, int w, int h) const;
+        void drawImage(QPainter* painter, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const;
         void drawImage(QPainter* painter, const QRect& rtDst) const;
-        void drawImage(QPainter* painter, int nState, int x, int y, int w, int h) const;
-        void drawImage(QPainter* painter, int nState, const QRect& rtDst) const;
+        void drawImage(QPainter* painter, r_int32 nState, r_int32 x, r_int32 y, r_int32 w, r_int32 h) const;
+        void drawImage(QPainter* painter, r_int32 nState, const QRect& rtDst) const;
 
     protected:
         CGridImage(QString qsPixmapName);
@@ -101,11 +101,11 @@ namespace tkb
     public:
         CNStateJiuGongImage(
             QString qsPixmapName,
-            int nStateNum,
-            int nXSplit1,
-            int nXSplit2,
-            int nYSplit1,
-            int nYSplit2
+            r_int32 nStateNum,
+            r_int32 nXSplit1,
+            r_int32 nXSplit2,
+            r_int32 nYSplit1,
+            r_int32 nYSplit2
         );
     };
 
@@ -118,10 +118,10 @@ namespace tkb
     public:
         CJiuGongImage(
             QString qsPixmapName,
-            int nXSplit1,
-            int nXSplit2,
-            int nYSplit1,
-            int nYSplit2
+            r_int32 nXSplit1,
+            r_int32 nXSplit2,
+            r_int32 nYSplit1,
+            r_int32 nYSplit2
         );
     };
 
@@ -132,7 +132,7 @@ namespace tkb
     class DLL_TRANS_UIRESOURCE CNStateImage : public CNStateJiuGongImage
     {
     public:
-        CNStateImage(QString qsPixmapName, int nStateNum);
+        CNStateImage(QString qsPixmapName, r_int32 nStateNum);
     };
 
 

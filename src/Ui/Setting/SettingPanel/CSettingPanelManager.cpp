@@ -1,4 +1,4 @@
-#include "CSettingPanelManager.h"
+﻿#include "CSettingPanelManager.h"
 #include "CSettingSidebar.h"
 #include "CSettingGeneralPage.h"
 #include "CSettingAppearancePage.h"
@@ -41,13 +41,13 @@ namespace tkc
     {
     }
 
-    bool CSettingPanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CSettingPanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
             if (nSenderID >= ID_CAT_GENERAL && nSenderID <= ID_CAT_ABOUT)
             {
-                int nIndex = nSenderID - ID_CAT_GENERAL;
+                r_int32 nIndex = nSenderID - ID_CAT_GENERAL;
                 impl->m_pSidebar->selectCategory(nIndex);
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
                 return true;

@@ -41,7 +41,7 @@ namespace tkb
          *  @param  nRightSpace     右边距
          *  @param  nBottomSpace    下边距
          */
-        void setInnerStretchWidget(QWidget* pWidget, int nLeftSpace = 0, int nTopSpace = 0, int nRightSpace = 0, int nBottomSpace = 0)
+        void setInnerStretchWidget(QWidget* pWidget, r_int32 nLeftSpace = 0, r_int32 nTopSpace = 0, r_int32 nRightSpace = 0, r_int32 nBottomSpace = 0)
         {
             m_pInnerWidget = pWidget;
             m_nInnerLeftSpace = nLeftSpace;
@@ -223,10 +223,10 @@ namespace tkb
         }
 
         QWidget*                m_pInnerWidget;
-        int                     m_nInnerLeftSpace;
-        int                     m_nInnerTopSpace;
-        int                     m_nInnerRightSpace;
-        int                     m_nInnerBottomSpace;
+        r_int32                     m_nInnerLeftSpace;
+        r_int32                     m_nInnerTopSpace;
+        r_int32                     m_nInnerRightSpace;
+        r_int32                     m_nInnerBottomSpace;
         bool                    m_bInnerStrech;
         bool                    m_bInShow;
     };

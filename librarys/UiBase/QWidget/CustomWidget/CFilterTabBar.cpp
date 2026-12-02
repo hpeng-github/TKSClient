@@ -50,7 +50,7 @@ namespace tkb
     }
 
     // 渲染 SVG 为指定颜色的 QPixmap
-    static QPixmap renderSvgIcon(const QString& svgPath, const QColor& color, int size)
+    static QPixmap renderSvgIcon(const QString& svgPath, const QColor& color, r_int32 size)
     {
         QSvgRenderer renderer(svgPath);
         QPixmap pixmap(size, size);
@@ -70,7 +70,7 @@ namespace tkb
     // 构建 3 态 QIcon（normal / hover / checked）
     static QIcon buildTriStateIcon(const QString& svgPath)
     {
-        const int iconSize = 14;
+        const r_int32 iconSize = 14;
         QIcon icon;
         icon.addPixmap(renderSvgIcon(svgPath, TK_CLR(CLR_TXT_QuoteNormal), iconSize), QIcon::Normal,  QIcon::Off);
         icon.addPixmap(renderSvgIcon(svgPath, TK_CLR(CLR_TXT_Normal),      iconSize), QIcon::Active,  QIcon::Off);
@@ -115,9 +115,9 @@ namespace tkb
         QList<CPushButton*>  singleTabBtns;
 
         // 非 Tab 控件 (Dropdown/Separator) 的分层注册
-        QMap<int, QList<QWidget*>> layerWidgets;
+        QMap<r_int32, QList<QWidget*> > layerWidgets;
 
-        void addLayerWidget(int nLayerID, QWidget* pW)
+        void addLayerWidget(r_int32 nLayerID, QWidget* pW)
         {
             if (nLayerID > 0)
                 layerWidgets[nLayerID].append(pW);
@@ -158,7 +158,7 @@ namespace tkb
         impl->currentBtnGroup->setExclusive(true);
     }
 
-    void CFilterTabBar::addTab(int nID, const QString& label, bool bCompact,
+    void CFilterTabBar::addTab(r_int32 nID, const QString& label, bool bCompact,
                                 const QString& iconPath)
     {
         CPushButton* pBtn = new CPushButton(nID, this);
@@ -188,23 +188,23 @@ namespace tkb
             impl->currentBtnGroup->addButton(pBtn);
     }
 
-    void CFilterTabBar::selectTab(int nIndex)
+    void CFilterTabBar::selectTab(r_int32 nIndex)
     {
         if (nIndex >= 0 && nIndex < impl->singleTabBtns.size())
             impl->singleTabBtns[nIndex]->setChecked(true);
     }
 
-    int CFilterTabBar::findTabIndex(int nTabID) const
+    r_int32 CFilterTabBar::findTabIndex(r_int32 nTabID) const
     {
-        for (int i = 0; i < impl->singleTabBtns.size(); ++i)
+        for (r_int32 i = 0; i < impl->singleTabBtns.size(); ++i)
             if (impl->singleTabBtns[i]->id() == nTabID)
                 return i;
         return -1;
     }
 
-    void CFilterTabBar::setTabVisible(int nID, bool bVisible)
+    void CFilterTabBar::setTabVisible(r_int32 nID, bool bVisible)
     {
-        for (int i = 0; i < impl->singleTabBtns.size(); ++i)
+        for (r_int32 i = 0; i < impl->singleTabBtns.size(); ++i)
         {
             if (impl->singleTabBtns[i]->id() == nID)
             {
@@ -214,7 +214,7 @@ namespace tkb
         }
     }
 
-    void CFilterTabBar::addTabRight(int nID, const QString& label,
+    void CFilterTabBar::addTabRight(r_int32 nID, const QString& label,
                                      const QString& iconPath /*= QString()*/)
     {
         CPushButton* pBtn = new CPushButton(nID, this);
@@ -243,7 +243,7 @@ namespace tkb
 
     QToolButton* CFilterTabBar::addDropdown(const QString& label, const QStringList& items,
                                                   const QList<bool>& checked /*= {}*/,
-                                                  int nLayerID /*= 0*/,
+                                                  r_int32 nLayerID /*= 0*/,
                                                   const QString& iconPath /*= QString()*/)
     {
         QToolButton* pBtn = new QToolButton(this);
@@ -267,7 +267,7 @@ namespace tkb
         pMenu->setObjectName("filter_tab_menu");
         pMenu->setStyleSheet(modernMenuQss());
         pMenu->setContentsMargins(0, 0, 0, 0);
-        for (int i = 0; i < items.size(); ++i)
+        for (r_int32 i = 0; i < items.size(); ++i)
         {
             QAction* pAct = pMenu->addAction(items[i]);
             pAct->setCheckable(true);
@@ -310,7 +310,7 @@ namespace tkb
         return pBtn;
     }
 
-    void CFilterTabBar::addSeparator(int nLayerID /*= 0*/)
+    void CFilterTabBar::addSeparator(r_int32 nLayerID /*= 0*/)
     {
         QFrame* pSep = new QFrame(this);
         pSep->setFrameShape(QFrame::VLine);
@@ -364,7 +364,7 @@ namespace tkb
     };
 
     QToolButton* CFilterTabBar::addSingleDropdown(const QString& label, const QStringList& items,
-                                                      int nDefaultIndex, int nLayerID,
+                                                      r_int32 nDefaultIndex, r_int32 nLayerID,
                                                       const QString& iconPath)
     {
         QToolButton* pBtn = new QToolButton(this);
@@ -373,7 +373,7 @@ namespace tkb
         pBtn->setPopupMode(QToolButton::MenuButtonPopup);
         pBtn->setObjectName("filter_tab_market");
         pBtn->setFixedHeight(28);
-        pBtn->setMinimumWidth(100);
+        pBtn->setMinimumWidth(140);
         pBtn->setCursor(Qt::PointingHandCursor);
         if (!iconPath.isEmpty())
         {
@@ -417,7 +417,7 @@ namespace tkb
         pMenu->setObjectName("filter_tab_menu");
         pMenu->setStyleSheet(modernMenuQss());
         pMenu->setContentsMargins(0, 0, 0, 0);
-        for (int i = 0; i < items.size(); ++i)
+        for (r_int32 i = 0; i < items.size(); ++i)
         {
             QAction* pAct = pMenu->addAction(items[i]);
             pAct->setCheckable(true);
@@ -443,27 +443,27 @@ namespace tkb
         return pBtn;
     }
 
-    void CFilterTabBar::setRowVisible(int nRow, bool bVisible)
+    void CFilterTabBar::setRowVisible(r_int32 nRow, bool bVisible)
     {
         if (nRow >= 0 && nRow < impl->rowWidgets.size())
             impl->rowWidgets[nRow]->setVisible(bVisible);
     }
 
-    void CFilterTabBar::setLayerVisible(int nLayerID, bool bVisible)
+    void CFilterTabBar::setLayerVisible(r_int32 nLayerID, bool bVisible)
     {
         // 6位ID: MMXXPP (菜单/市场/品种)
         //   100000 级别用 /10000, 200100 级别用 /100, 单个用 ==
-        int divisor;
+        r_int32 divisor;
         if (nLayerID % 10000 == 0)      divisor = 10000;  // 分类层 (100000, 200000)
         else if (nLayerID % 100 == 0)   divisor = 100;    // 市场品种层 (200100, 200200)
         else                             divisor = 1;      // 单个 Tab
 
-        int prefix = nLayerID / divisor;
+        r_int32 prefix = nLayerID / divisor;
 
         // Tab 按钮: 按 ID 前缀匹配
-        for (int i = 0; i < impl->singleTabBtns.size(); ++i)
+        for (r_int32 i = 0; i < impl->singleTabBtns.size(); ++i)
         {
-            int btnID = impl->singleTabBtns[i]->id();
+            r_int32 btnID = impl->singleTabBtns[i]->id();
             if (btnID / divisor != prefix)
                 continue;
             // 市场层操作跳过市场标签本身 (市场标签始终可见)
@@ -473,7 +473,7 @@ namespace tkb
         }
 
         // 非 Tab 控件 (Dropdown/Separator): 按注册的 layerID 匹配
-        auto it = impl->layerWidgets.find(nLayerID);
+        QMap<r_int32, QList<QWidget*> >::iterator it = impl->layerWidgets.find(nLayerID);
         if (it != impl->layerWidgets.end())
         {
             for (QWidget* pW : it.value())
@@ -500,7 +500,7 @@ namespace tkb
         return result;
     }
 
-    bool CFilterTabBar::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam,
+    bool CFilterTabBar::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam,
                                       QString qsParam, void* pParam)
     {
         return CWidget::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);

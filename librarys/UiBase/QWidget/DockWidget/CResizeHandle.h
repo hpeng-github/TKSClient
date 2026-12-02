@@ -29,8 +29,8 @@ namespace tkb
         bool opaqueResize() const;
         Qt::Orientation orientation() const;
 
-        void setMinResizeSize(int nMinSize);
-        void setMaxResizeSize(int nMaxSize);
+        void setMinResizeSize(r_int32 nMinSize);
+        void setMaxResizeSize(r_int32 nMaxSize);
         void setOpaqueResize(bool opaque = true);
 
     protected:

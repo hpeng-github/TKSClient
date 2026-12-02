@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTITLEBAR_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTITLEBAR_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKTITLEBAR_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -76,7 +76,7 @@ namespace tkb
 
         virtual void setVisible(bool bVisible) override;
 
-        int indexOf(QWidget* widget) const;
+        r_int32 indexOf(QWidget* widget) const;
 
         QString titleBarButtonToolTip(ETitleBarButtonID btn) const;
 
@@ -86,17 +86,17 @@ namespace tkb
 
         void setAreaFloating();
         void updateDockWidgetActionsButtons();
-        void insertWidget(int nIndex, QWidget* pWidget);
+        void insertWidget(r_int32 nIndex, QWidget* pWidget);
 
     Q_SIGNALS:
-        void sigTabBarClicked(int nIndex);
+        void sigTabBarClicked(r_int32 nIndex);
 
     private Q_SLOTS:
         void slotTabsMenuAboutToShow();
         void slotCloseButtonClicked();
         void slotUndockButtonClicked();
         void slotTabsMenuActionTriggered(QAction* pAction);
-        void slotCurrentTabChanged(int nIndex);
+        void slotCurrentTabChanged(r_int32 nIndex);
         void slotAutoHideButtonClicked();
         void slotAutoHideDockAreaActionClicked();
         void slotAutoHideToActionClicked();

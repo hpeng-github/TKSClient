@@ -1,4 +1,4 @@
-#include "CFloatingDragPreview.h"
+﻿#include "CFloatingDragPreview.h"
 #include "CAutoHidePanel.h"
 #include <iostream>
 
@@ -74,7 +74,7 @@ namespace tkb
             EDockAreaState dockDropArea = pDockAreaOverlay->dropAreaUnderCursor();
             EDockAreaState containerDropArea = pContainerOverlay->dropAreaUnderCursor();
 
-            int nVisibleDockAreas = pTopPanel->visibleDockAreaCount();
+            r_int32 nVisibleDockAreas = pTopPanel->visibleDockAreaCount();
 
             // Include the pOverlay widget we're dragging as a bVisible widget
             CDockArea* pTmpDockArea = qobject_cast<CDockArea*>(m_pContent);
@@ -184,7 +184,7 @@ namespace tkb
                 if (!CDockConfig::testAttribute(Attr_DragPreviewFrame))
                 {
                     QApplication::processEvents();
-                    int nFrameHeight = pFloatingWidget->frameGeometry().height() - pFloatingWidget->geometry().height();
+                    r_int32 nFrameHeight = pFloatingWidget->frameGeometry().height() - pFloatingWidget->geometry().height();
                     QRect rtFixedGeometry = impl->geometry();
                     rtFixedGeometry.adjust(0, nFrameHeight, 0, 0);
                     pFloatingWidget->setGeometry(rtFixedGeometry);
@@ -256,7 +256,7 @@ namespace tkb
         }
 
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
-        auto flags = windowFlags();
+        Qt::WindowFlags flags = windowFlags();
         flags |= Qt::WindowStaysOnTopHint | Qt::X11BypassWindowManagerHint;
         setWindowFlags(flags);
 #endif
@@ -304,7 +304,7 @@ namespace tkb
 
     void CFloatingDragPreview::moveFloating()
     {
-        int nBorderSize = (frameSize().width() - size().width()) / 2;
+        r_int32 nBorderSize = (frameSize().width() - size().width()) / 2;
         const QPoint ptMoveToPos = QCursor::pos() - impl->m_ptDragStartMousePosition - QPoint(nBorderSize, 0);
         move(ptMoveToPos);
         impl->updateDropOverlays(QCursor::pos());

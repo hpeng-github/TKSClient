@@ -47,10 +47,10 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|x64'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;</ForcedIncludeFiles>
+      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;</ForcedIncludeFiles>
+      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;</ForcedIncludeFiles>
+      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;</ForcedIncludeFiles>
+      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|x64'">declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;</ForcedIncludeFiles>
     </ClCompile>
     <ClCompile Include="tks_QuoteStructs.cpp" />
   </ItemGroup>
@@ -155,11 +155,11 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_TKS_QUOTE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
+      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
       <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(PROTOCOL_DIR);$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
-      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile>stdafx_3rd.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -176,11 +176,11 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_TKS_QUOTE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
+      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
       <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(PROTOCOL_DIR);$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
-      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile>stdafx_3rd.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -199,11 +199,11 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_TKS_QUOTE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
+      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
       <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(PROTOCOL_DIR);$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
-      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile>stdafx_3rd.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -224,11 +224,11 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_TKS_QUOTE</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
+      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_3rd.h;declspecBase.hpp;IData/IDataCommon.h</ForcedIncludeFiles>
       <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(PROTOCOL_DIR);$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
-      <PrecompiledHeaderFile>stdafx.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderFile>stdafx_3rd.h</PrecompiledHeaderFile>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>

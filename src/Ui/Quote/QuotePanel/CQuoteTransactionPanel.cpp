@@ -26,7 +26,7 @@ namespace tkc
         // TODO: 查询成交明细数据并更新显示
     }
 
-    bool CQuoteTransactionPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteTransactionPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return tkb::IDockableWidget::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }

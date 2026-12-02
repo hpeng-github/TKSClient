@@ -36,7 +36,7 @@ namespace tkb
 
     void CTextEngine::initPostfix(const QFont& fnt)
     {
-        for (int i = 0; i < 3; ++i)
+        for (r_int32 i = 0; i < 3; ++i)
         {
             QStaticTextQtr pText = QStaticTextQtr::create();
             genStaticText(pText, ".", fnt);

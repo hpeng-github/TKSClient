@@ -1,4 +1,4 @@
-#include "CProfilePageBase.h"
+﻿#include "CProfilePageBase.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
 #include <UiResource/CThemeManager.h>
@@ -47,7 +47,7 @@ namespace tkc
         pRow->setFixedHeight(36); pRow->resize(100, 36);
         tkb::CWidgetList* pH = new tkb::CWidgetList(Qt::Horizontal, pRow);
         pH->setSpacing(0); pH->setMargin(12, 0, 12, 0);
-        for (int i = 0; i < columns.size(); ++i) {
+        for (r_int32 i = 0; i < columns.size(); ++i) {
             tkb::CLabel* pL = new tkb::CLabel(columns[i], pH);
             QFont f = pL->font(); f.setPointSize(9); f.setBold(true);
             pL->setFont(f); pL->resize(100, 36);
@@ -65,7 +65,7 @@ namespace tkc
         pCard->setFixedHeight(40); pCard->resize(100, 40);
         tkb::CWidgetList* pR = new tkb::CWidgetList(Qt::Horizontal, pCard);
         pR->setSpacing(0); pR->setMargin(12, 0, 12, 0);
-        for (int i = 0; i < columns.size(); ++i) {
+        for (r_int32 i = 0; i < columns.size(); ++i) {
             tkb::CLabel* pL = new tkb::CLabel(columns[i], pR);
             QFont f = pL->font(); f.setPointSize(9); pL->setFont(f); pL->resize(100, 40);
             pR->addFixedWidget(pL, tkb::WAC_MIDDLE);
@@ -75,5 +75,5 @@ namespace tkc
         m_pLayout->addFixedSpace(4);
     }
 
-    void CProfilePageBase::addSpacing(int nSpace) { m_pLayout->addFixedSpace(nSpace); }
+    void CProfilePageBase::addSpacing(r_int32 nSpace) { m_pLayout->addFixedSpace(nSpace); }
 }

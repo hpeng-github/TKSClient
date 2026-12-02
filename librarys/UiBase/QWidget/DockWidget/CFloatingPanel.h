@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CFLOATINGPANEL_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CFLOATINGPANEL_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CFLOATINGPANEL_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -73,7 +73,7 @@ namespace tkb
 
     private Q_SLOTS:
         void slotDockAreasAddedOrRemoved();
-        void slotDockAreaCurrentChanged(int nIndex);
+        void slotDockAreaCurrentChanged(r_int32 nIndex);
 
     protected:
         virtual void changeEvent(QEvent* event) override;

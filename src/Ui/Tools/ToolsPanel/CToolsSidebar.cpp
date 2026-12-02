@@ -11,7 +11,7 @@ namespace tkc
     class CToolsCategoryBtn : public tkb::CWidget
     {
     public:
-        CToolsCategoryBtn(int nID, const QString& text, QWidget* parent)
+        CToolsCategoryBtn(r_int32 nID, const QString& text, QWidget* parent)
             : tkb::CWidget("tools_cat_btn", parent)
             , m_nID(nID), m_text(text), m_bChecked(false), m_bHover(false)
         {
@@ -51,7 +51,7 @@ namespace tkc
             p.setFont(f);
             p.setPen(textColor);
 
-            int nPad = m_bChecked ? 21 : 24;
+            r_int32 nPad = m_bChecked ? 21 : 24;
             p.drawText(QRect(nPad, 0, width() - nPad - 8, height()),
                        Qt::AlignLeft | Qt::AlignVCenter, m_text);
         }
@@ -67,7 +67,7 @@ namespace tkc
         void leaveEvent(QEvent* e) override { m_bHover = false; update(); tkb::CWidget::leaveEvent(e); }
 
     private:
-        int m_nID; QString m_text; bool m_bChecked; bool m_bHover;
+        r_int32 m_nID; QString m_text; bool m_bChecked; bool m_bHover;
     };
 
     /************************************************************************/
@@ -97,7 +97,7 @@ namespace tkc
 
         const QString catNames[] = { "策略回测", "选股器", "数据导出", "计算器", "交易日历", "笔记" };
 
-        for (int i = 0; i < TOOLS_CAT_COUNT; ++i)
+        for (r_int32 i = 0; i < TOOLS_CAT_COUNT; ++i)
         {
             CToolsCategoryBtn* pBtn = new CToolsCategoryBtn(ID_TOOLS_BACKTEST + i, catNames[i], m_pLayout);
             pBtn->setFixedHeight(36);
@@ -123,11 +123,11 @@ namespace tkc
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }
 
-    void CToolsSidebar::selectCategory(int nIndex)
+    void CToolsSidebar::selectCategory(r_int32 nIndex)
     {
         if (nIndex < 0 || nIndex >= m_catButtons.size())
             return;
-        for (int i = 0; i < m_catButtons.size(); ++i)
+        for (r_int32 i = 0; i < m_catButtons.size(); ++i)
         {
             CToolsCategoryBtn* pBtn = static_cast<CToolsCategoryBtn*>(m_catButtons[i]);
             pBtn->setChecked(i == nIndex);

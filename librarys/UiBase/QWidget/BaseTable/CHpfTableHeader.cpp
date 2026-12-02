@@ -1,4 +1,4 @@
-#include "CHpfTableHeader.h"
+﻿#include "CHpfTableHeader.h"
 #include "CHpfTableHeaderColumn.h"
 
 namespace tkb
@@ -6,7 +6,7 @@ namespace tkb
     /************************************************************************/
     /* class CHpfTableHeader                                                */
     /************************************************************************/
-    CHpfTableHeader::CHpfTableHeader(int nTableID, CHpfTable* pTable, QWidget* parent/* = nullptr*/)
+    CHpfTableHeader::CHpfTableHeader(r_int32 nTableID, CHpfTable* pTable, QWidget* parent/* = nullptr*/)
         : IBaseTableHeader(nTableID)
         , m_pTable(pTable)
         , m_qTModel(nullptr)
@@ -20,7 +20,7 @@ namespace tkb
 
     }
 
-    void CHpfTableHeader::addColumn(int nID, const QString& qsName)
+    void CHpfTableHeader::addColumn(r_int32 nID, const QString& qsName)
     {
         CHpfTableHeaderColumn* pColumn = createHeader(nID, qsName);
         addHColumn(pColumn);
@@ -73,14 +73,14 @@ namespace tkb
             return;
         }
 
-        for (int nID = 0; nID < m_qTModel->columnCount(); ++nID)
+        for (r_int32 nID = 0; nID < m_qTModel->columnCount(); ++nID)
         {
             CHpfTableHeaderColumn* pCell = createHeader(nID, m_qTModel->columnHeader(nID));
             addHColumn(pCell);
         }
     }
 
-    CHpfTableHeaderColumn* CHpfTableHeader::createHeader(int nColID, const QString& qsName)
+    CHpfTableHeaderColumn* CHpfTableHeader::createHeader(r_int32 nColID, const QString& qsName)
     {
         CHpfTableHeaderColumn* pCell = new CHpfTableHeaderColumn(nColID, qsName, m_qTModel, this);
         return pCell;

@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_PROFILE_CPROFILESIDEBAR_H__
+﻿#ifndef __TKC_UI_PROFILE_CPROFILESIDEBAR_H__
 #define __TKC_UI_PROFILE_CPROFILESIDEBAR_H__
 #include <QWidget/BaseWidget/CWidget.h>
 namespace tkb { class CWidgetList; class CWidget; }
@@ -11,14 +11,14 @@ namespace tkc
         ID_PROFILE_FUNDFLOW = 3,
         ID_PROFILE_NOTICE   = 4,
     };
-    static const int PROFILE_CAT_COUNT = 4;
+    static const r_int32 PROFILE_CAT_COUNT = 4;
 
     class CProfileSidebar : public tkb::CWidget
     {
     public:
         CProfileSidebar(QWidget* parent = nullptr);
         virtual ~CProfileSidebar();
-        void selectCategory(int nIndex);
+        void selectCategory(r_int32 nIndex);
     protected:
         void paintEvent(QPaintEvent* e) override;
     private:

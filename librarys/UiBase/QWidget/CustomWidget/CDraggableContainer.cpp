@@ -18,7 +18,7 @@ namespace tkb
         }
 
         CDraggableContainer*                                impl;
-        int                                                 m_splitterWidth;
+        r_int32                                                 m_splitterWidth;
         tkb::EThemeColor                                    m_splitterColor;
     };
 
@@ -49,8 +49,8 @@ namespace tkb
         QPen pen(splitterColor);
         painter.setPen(pen);
 
-        int nSplitterCount = getSplitterCount();
-        for (int idx = 0; idx < nSplitterCount; ++idx)
+        r_int32 nSplitterCount = getSplitterCount();
+        for (r_int32 idx = 0; idx < nSplitterCount; ++idx)
         {
             QRect rt = getSplitterDragRect(idx, impl->m_splitterWidth);
             if (1 == impl->m_splitterWidth)
@@ -65,22 +65,22 @@ namespace tkb
         painter.restore();
     }
 
-    bool CDraggableContainer::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CDraggableContainer::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CDraggableContainer::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CDraggableContainer::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }
 
-    int CDraggableContainer::getSplitterCount() const
+    r_int32 CDraggableContainer::getSplitterCount() const
     {
-        return max<int>(0, m_vItems.size() - 1);
+        return max<r_int32>(0, m_vItems.size() - 1);
     }
 
-    QRect CDraggableContainer::getSplitterDragRect(int idx, int nSplitWidth) const
+    QRect CDraggableContainer::getSplitterDragRect(r_int32 idx, r_int32 nSplitWidth) const
     {
         if (
             idx >= 0

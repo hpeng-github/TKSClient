@@ -1,4 +1,4 @@
-#include "CProfilePanelManager.h"
+﻿#include "CProfilePanelManager.h"
 #include "CProfileSidebar.h"
 #include "CProfileAccountPage.h"
 #include "CProfileTradeLogPage.h"
@@ -27,13 +27,13 @@ namespace tkc
     }
     CProfilePanelManager::~CProfilePanelManager() {}
 
-    bool CProfilePanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CProfilePanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
             if (nSenderID >= ID_PROFILE_ACCOUNT && nSenderID <= ID_PROFILE_NOTICE)
             {
-                int nIndex = nSenderID - ID_PROFILE_ACCOUNT;
+                r_int32 nIndex = nSenderID - ID_PROFILE_ACCOUNT;
                 impl->m_pSidebar->selectCategory(nIndex);
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
                 return true;

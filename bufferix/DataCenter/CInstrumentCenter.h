@@ -24,8 +24,8 @@ namespace tkd
     struct DLL_TRANS_DATACENTER SRequestStat
     {
         string      strName;        // 请求名称
-        int         nCount = 0;     // 返回条数
-        int64_t     nTimeMs = 0;    // 耗时(ms)
+        r_int32         nCount = 0;     // 返回条数
+        r_int64     nTimeMs = 0;    // 耗时(ms)
         r_int64     nTimestamp = 0; // 完成时间戳
     };
 
@@ -38,28 +38,28 @@ namespace tkd
         CInstrumentCenter();
         virtual ~CInstrumentCenter();
 
-        void setInstruments(const unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments);
+        void setInstruments(const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments);
 
         /// 连接合约列表变更信号 (setInstruments 完成后触发, 调用方线程)
         boost::signals2::connection connectInstrumentsChanged(std::function<void()> slot);
 
-        tks::CInstrumentDetailPtr getInstrument(r_uint64 uKey) const;
-        tks::CInstrumentDetailPtr getInstrument(const string& strMarket, const string& strCode) const;
+        tks::CStockInstrumentDetailPtr getInstrument(r_uint64 uKey) const;
+        tks::CStockInstrumentDetailPtr getInstrument(const string& strMarket, const string& strCode) const;
 
         /// 获取合约列表快照（线程安全，返回 immutable shared_ptr，持有期间不会被写操作影响）
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> > getInstruments() const;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > getInstruments() const;
 
         /// 按分类过滤获取合约列表 (预分桶索引, 无需遍历全部)
         /// filter==0 返回全部; 三字段全非零 O(1); 只 majorKind 非零 O(1); 部分字段 O(桶大小)
-        boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> getInstrumentsByCategory(tkq::TKSecuClass filter) const;
+        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > getInstrumentsByCategory(tkq::TKSecuClass filter) const;
 
         // ── 期货合约存储 (独立于股票, 互不影响) ────────────────────────
         void setFutureInstruments(const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments);
         tks::CFutureInstrumentDetailPtr getFutureInstrument(r_uint64 uKey) const;
         tks::CFutureInstrumentDetailPtr getFutureInstrument(const string& strMarket, const string& strCode) const;
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>> getFutureInstruments() const;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > getFutureInstruments() const;
         boost::signals2::connection connectFutureInstrumentsChanged(std::function<void()> slot);
-        int getFutureInstrumentCount() const;
+        r_int32 getFutureInstrumentCount() const;
 
         // ── ETF 申赎清单 (独立存储, 不覆盖合约列表) ────────────────────
         void setETFList(const string& strMarket, const unordered_map<r_uint64, tks::CETFDetailPtr>& etfList);
@@ -69,11 +69,11 @@ namespace tkd
         void notifyETFDataChanged();
         tks::CETFDetailPtr getETFDetail(r_uint64 uKey) const;
         tks::CETFDetailPtr getETFDetail(const string& strMarket, const string& strCode) const;
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CETFDetailPtr>> getETFDetails() const;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CETFDetailPtr> > getETFDetails() const;
 
         // ── ETF 成分股 (从申赎清单 field 13 MEM_INFO 解析) ──────────────
         // 现金替代标志 (协议 rpc_Enums.h XT_REPLACE_FLAG_*, 值为字符 '0'-'8')
-        enum ECashSubFlag : int
+        enum ECashSubFlag : r_int32
         {
             CASH_SUB_UNKNOWN        = -1,  // 未知
             CASH_SUB_FORBID         = '0', // 禁止现金替代（必须有股票）
@@ -92,13 +92,15 @@ namespace tkd
             string strCode;           // 成分股代码
             string strName;           // 成分股名称
             string strMarket;         // 成分股市场 (SH/SZ)
-            int    nVolume = 0;       // 成分股数量 (手)
-            int    nCashSubFlag = CASH_SUB_UNKNOWN; // 现金替代标志 (ECashSubFlag)
+            r_int32    nVolume = 0;       // 成分股数量 (手)
+            r_int32    nCashSubFlag = CASH_SUB_UNKNOWN; // 现金替代标志 (ECashSubFlag)
         };
         /// 批量设置 ETF 成分股 (一次加锁, 替代循环中逐条调 setETFComponents)
-        void setETFComponentsBatch(const unordered_map<r_uint64, vector<SETFComponentStock>>& allComponents);
+        void setETFComponentsBatch(const unordered_map<r_uint64, vector<SETFComponentStock> >& allComponents);
         /// 获取 ETF 的成分股列表
         vector<SETFComponentStock> getETFComponents(r_uint64 uETFKey) const;
+        /// 获取全部 ETF 成分股快照 (缓存序列化用)
+        boost::shared_ptr<const unordered_map<r_uint64, vector<SETFComponentStock> > > getAllETFComponents() const;
         /// 反向查询: 包含指定股票的 ETF 列表
         vector<r_uint64> getETFsByStock(r_uint64 uStockKey) const;
         /// 判断指定股票是否为某 ETF 的成分股
@@ -155,14 +157,14 @@ namespace tkd
         void requestDailyKLine(r_uint64 uKey, r_int64 nStartDate, r_int64 nEndDate);
 
         // ── 请求统计 ────────────────────────────────────────────────
-        void recordRequestStat(const string& strName, int nCount, int64_t nTimeMs);
+        void recordRequestStat(const string& strName, r_int32 nCount, r_int64 nTimeMs);
         std::vector<SRequestStat> getRequestStats() const;
-        int getInstrumentCount() const;
-        int getETFCount() const;
-        int getKLineCount() const;
+        r_int32 getInstrumentCount() const;
+        r_int32 getETFCount() const;
+        r_int32 getKLineCount() const;
         /// 获取某合约日线数据条数 (不拷贝 map, 比 getKLine().size() 高效)
-        int getKLineCount(r_uint64 uKey) const;
-        int getTimeShareKLineCount() const;
+        r_int32 getKLineCount(r_uint64 uKey) const;
+        r_int32 getTimeShareKLineCount() const;
 
     private:
     };

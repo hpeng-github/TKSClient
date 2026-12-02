@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  CMirrorDecoder.h — XtServer 镜像全推数据解码器
  *
  *  解码 B/T 推送格式 (对齐 demo CNewMirrorDecompress):
@@ -6,7 +6,7 @@
  *      → zlib uncompress → 内层 BSON
  *      → BSON 解析: "F" (字段元数据) + "C" (列式内容)
  *      → p4delta 逐列解压 (V32=decompressNewT, V64=decompressP4deltaLen)
- *      → 转换为 CInstrumentPrice
+ *      → 转换为 CStockInstrumentPrice
  *
  *  全量快照 (含 "F"): 解析字段元数据, 解压全量数据, 缓存快照
  *  增量推送 (无 "F"): 复制快照, 按字段 bInc 标志做 += 累加或直接赋值
@@ -38,7 +38,7 @@ namespace tksc
         CMirrorDecoder();
 
         /// 解码 B/T 推送格式
-        std::unordered_map<r_uint64, tks::CInstrumentPricePtr> decode(
+        std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> decode(
             const std::string& strMarket, const jsoncons::json& params);
 
         bool isInitialized() const { return m_bHasFieldInfo; }
@@ -56,21 +56,29 @@ namespace tksc
         std::vector<FieldInfo> m_fieldsFirst;     // 无 "i" 的字段 (全量优先处理)
         std::vector<FieldInfo> m_fieldsSecond;    // 有 "i" 的字段 (delta-from-other)
 
-        int m_size = 5;                // 档位数 (从 F["N"] 解析, 默认5)
-        r_int64 m_nPT = 10000;         // 价格乘数 PT (从 F 元数据获取)
+        r_int32 m_size;                // 档位数 (从 F["N"] 解析, 默认5)
+        r_int64 m_nPT;         // 价格乘数 PT (从 F 元数据获取)
         std::vector<r_int64> m_vPriceTicks;  // 全量的 P 列 (per-stock priceTick), 增量复用
 
         // ── ID 映射 ──
         std::unordered_map<r_int64, r_uint64> m_idToKey;  // push ID → stockHash
-        bool m_bHasFieldInfo = false;
+        bool m_bHasFieldInfo;
 
         // ── 每只股票的快照缓存 (增量推送时复制并累加, 一次 find 取全部状态) ──
         struct StockSnap
         {
-            tks::CInstrumentPricePtr m_pPrice;              // 快照 (增量复制用)
-            double                   m_dPT = 0.01;          // priceTick / PT (全量缓存, 增量复用)
-            double                   m_dLastClose = 0;      // 昨收 (upDown 计算用)
-            r_int64                  m_nAmountPriceTick = 0; // 成交额 raw tick (增量累积)
+            tks::CStockInstrumentPricePtr m_pPrice;              // 快照 (增量复制用)
+            double                   m_dPT;          // priceTick / PT (全量缓存, 增量复用)
+            double                   m_dLastClose;      // 昨收 (upDown 计算用)
+            r_int64                  m_nAmountPriceTick; // 成交额 raw tick (增量累积)
+
+            StockSnap()
+                : m_dPT(0.01)
+                , m_dLastClose(0)
+                , m_nAmountPriceTick(0)
+            {
+
+            }
         };
         std::unordered_map<r_int64, StockSnap> m_snapMap;
 
@@ -79,17 +87,17 @@ namespace tksc
 
         // ── 解码 ──
         bool decodeFull(const std::string& strMarket, const jsoncons::json& bsonObj,
-                        std::unordered_map<r_uint64, tks::CInstrumentPricePtr>& outPrices);
+                        std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>& outPrices);
         bool decodeInc(const std::string& strMarket, const jsoncons::json& bsonObj,
-                       std::unordered_map<r_uint64, tks::CInstrumentPricePtr>& outPrices);
+                       std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr>& outPrices);
 
         // ── 字段应用 ──
         // bIncremental=false: 全量, 所有字段直接赋值
         // bIncremental=true:  增量, 按字段级 bInc 决定累加/替换
         void applyFields(bool bIncremental, r_int64 id, r_int32 index,
-                         StockSnap& snap, tks::CInstrumentPricePtr& ptrPrice,
-                         const std::map<std::string, std::vector<r_int32>>& v32Map,
-                         const std::map<std::string, std::vector<r_int64>>& v64Map);
+                         StockSnap& snap, tks::CStockInstrumentPricePtr& ptrPrice,
+                         const std::map<std::string, std::vector<r_int32> >& v32Map,
+                         const std::map<std::string, std::vector<r_int64> >& v64Map);
 
         // ── 解压单个字段列 (按 b64 选择 V32 或 V64) ──
         bool decompressField(const FieldInfo& fi, const jsoncons::json& content,

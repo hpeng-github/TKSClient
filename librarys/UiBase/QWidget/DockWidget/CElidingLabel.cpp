@@ -1,4 +1,4 @@
-#include "CElidingLabel.h"
+﻿#include "CElidingLabel.h"
 #include "CDockDef.h"
 #include <QMouseEvent>
 
@@ -19,7 +19,7 @@ namespace tkb
         
         }
 
-        void elideText(int Width)
+        void elideText(r_int32 Width)
         {
             if (isModeElideNone())
             {

@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_BASEWIDGET_CCHECKBOX_H__
+﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CCHECKBOX_H__
 #define __TKB_LIBRARY_BASEWIDGET_CCHECKBOX_H__
 
 #include <QtWidgets/QCheckBox>
@@ -18,8 +18,8 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CCheckBox(int nID, QWidget* parent = nullptr);
-        CCheckBox(int nID, const QString& qsText, QWidget* parent = nullptr);
+        CCheckBox(r_int32 nID, QWidget* parent = nullptr);
+        CCheckBox(r_int32 nID, const QString& qsText, QWidget* parent = nullptr);
         virtual ~CCheckBox();
 
         void setFontKey(EThemeFont eThemeFont);
@@ -40,7 +40,7 @@ namespace tkb
         void resetStyleSheet();
         void initAnimation();
 
-        const int                c_nID;
+        const r_int32                c_nID;
         EThemeFont               m_fontKey;
         EThemeColor              m_textColorKey;
         QColor                   m_textColor;   // 显式文字颜色，无效时使用主题色

@@ -8,7 +8,7 @@ namespace tkb
     /************************************************************************/
     /* class CLineEdit                                                      */
     /************************************************************************/
-    CLineEdit::CLineEdit(int nID, QWidget* parent /*= nullptr*/)
+    CLineEdit::CLineEdit(r_int32 nID, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QLineEdit>(parent)
         , c_nID(nID)
         , m_eValueType(QVariant::String)
@@ -30,7 +30,7 @@ namespace tkb
 
     }
 
-    CLineEdit::CLineEdit(int nID, const char* const szImage, int nSrcImageX1, int nSrcImageX2, int nSrcImageY1, int nSrcImageY2, QWidget* parent /*= nullptr */)
+    CLineEdit::CLineEdit(r_int32 nID, const char* const szImage, r_int32 nSrcImageX1, r_int32 nSrcImageX2, r_int32 nSrcImageY1, r_int32 nSrcImageY2, QWidget* parent /*= nullptr */)
         : CEventWidgetT<QLineEdit>(parent)
         , c_nID(nID)
         , m_eValueType(QVariant::String)
@@ -63,7 +63,7 @@ namespace tkb
 
     }
 
-    int CLineEdit::toInt() const
+    r_int32 CLineEdit::toInt() const
     {
         QString qsText = text();
         return qsText.toInt();
@@ -75,7 +75,7 @@ namespace tkb
         return qsText.toDouble();
     }
 
-    long long CLineEdit::toLongLong() const
+    r_int64 CLineEdit::toLongLong() const
     {
         QString qsText = text();
         return qsText.toLongLong();
@@ -87,14 +87,14 @@ namespace tkb
         return qsText;
     }
 
-    void CLineEdit::setInt(int nValue)
+    void CLineEdit::setInt(r_int32 nValue)
     {
         m_eValueType = QVariant::Int;
         const QValidator* pValidator = dynamic_cast<const QValidator*>(validator());
-        QString qs = tku::isInvalidValue<int>(nValue) ? "" : QString::number(nValue);
+        QString qs = tku::isInvalidValue<r_int32>(nValue) ? "" : QString::number(nValue);
         if (nullptr != pValidator)
         {
-            int pos = -1;
+            r_int32 pos = -1;
             if (pValidator->validate(qs, pos) != QValidator::Acceptable)
             {
                 pValidator->fixup(qs);
@@ -113,7 +113,7 @@ namespace tkb
         QString qsValue = "";
         if (nullptr != pValidator)
         {
-            int pos = -1;
+            r_int32 pos = -1;
             qsValue = tkb::formatDouble(dValue, static_cast<tku::EFormatFlag>(m_nNumberFormat | tkb::precisionToFlag(pValidator ? pValidator->decimals() : 2)));
             if (pValidator->validate(qsValue, pos) != QValidator::Acceptable)
             {
@@ -127,14 +127,14 @@ namespace tkb
         }
     }
 
-    void CLineEdit::setLongLong(long long llValue)
+    void CLineEdit::setLongLong(r_int64 llValue)
     {
         m_eValueType = QVariant::LongLong;
         const QDoubleValidator* pValidator = dynamic_cast<const QDoubleValidator*>(validator());
         QString qsValue = "";
         if (nullptr != pValidator)
         {
-            int pos = -1;
+            r_int32 pos = -1;
             qsValue = tkb::formatLonglong(llValue, m_nNumberFormat);
             if (pValidator->validate(qsValue, pos) != QValidator::Acceptable)
             {
@@ -169,12 +169,12 @@ namespace tkb
 
     void CLineEdit::setTextRs(const QString& qsText)
     {
-        int nStart = selectionStart();
-        int nLen = selectedText().size();
+        r_int32 nStart = selectionStart();
+        r_int32 nLen = selectedText().size();
         setText(qsText);
         if (nStart >= 0 && nStart < nLen)
         {
-            int nTextLen = qsText.length();
+            r_int32 nTextLen = qsText.length();
             setSelection(nStart, qMax(nLen, nTextLen));
         }
     }
@@ -223,8 +223,8 @@ namespace tkb
             const QIntValidator* pIntValidator = dynamic_cast<const QIntValidator*>(validator());
             if (nullptr != pIntValidator)
             {
-                connect(pIntValidator, SIGNAL(sigInvalidate(int, int)), this, SLOT(slotIntInvalidate(int, int)));
-                connect(pIntValidator, SIGNAL(sigInvalidMinStep(int)), this, SLOT(slotIntInvalidMinStep(int)));
+                connect(pIntValidator, SIGNAL(sigInvalidate(r_int32, r_int32)), this, SLOT(slotIntInvalidate(r_int32, r_int32)));
+                connect(pIntValidator, SIGNAL(sigInvalidMinStep(r_int32)), this, SLOT(slotIntInvalidMinStep(r_int32)));
             }
 
             const CDoubleValidator* pDoubleValidator = dynamic_cast<const CDoubleValidator*>(validator());
@@ -237,8 +237,8 @@ namespace tkb
             const CLongLongValidator* pLongLongValidator = dynamic_cast<const CLongLongValidator*>(validator());
             if (nullptr != pLongLongValidator)
             {
-                connect(pLongLongValidator, SIGNAL(sigInvalidate(long long, long long)), this, SLOT(slotLongLongInvalidate(long long, long long)));
-                connect(pLongLongValidator, SIGNAL(sigInvalidMinStep(long long)), this, SLOT(slotLongLongInvalidMinStep(long long)));
+                connect(pLongLongValidator, SIGNAL(sigInvalidate(r_int64, r_int64)), this, SLOT(slotLongLongInvalidate(r_int64, r_int64)));
+                connect(pLongLongValidator, SIGNAL(sigInvalidMinStep(r_int64)), this, SLOT(slotLongLongInvalidMinStep(r_int64)));
             }
         }
         else
@@ -246,8 +246,8 @@ namespace tkb
             const CIntValidator* pIntValidator = dynamic_cast<const CIntValidator*>(validator());
             if (nullptr != pIntValidator)
             {
-                disconnect(pIntValidator, SIGNAL(sigInvalidate(int, int)), this, SLOT(slotIntInvalidate(int, int)));
-                disconnect(pIntValidator, SIGNAL(sigInvalidMinStep(int)), this, SLOT(slotIntInvalidMinStep(int)));
+                disconnect(pIntValidator, SIGNAL(sigInvalidate(r_int32, r_int32)), this, SLOT(slotIntInvalidate(r_int32, r_int32)));
+                disconnect(pIntValidator, SIGNAL(sigInvalidMinStep(r_int32)), this, SLOT(slotIntInvalidMinStep(r_int32)));
             }
 
             const CDoubleValidator* pDoubleValidator = dynamic_cast<const CDoubleValidator*>(validator());
@@ -260,8 +260,8 @@ namespace tkb
             const CLongLongValidator* pLongLongValidator = dynamic_cast<const CLongLongValidator*>(validator());
             if (nullptr != pLongLongValidator)
             {
-                disconnect(pLongLongValidator, SIGNAL(sigInvalidate(long long, long long)), this, SLOT(slotLongLongInvalidate(long long, long long)));
-                disconnect(pLongLongValidator, SIGNAL(sigInvalidMinStep(long long)), this, SLOT(slotLongLongInvalidMinStep(long long)));
+                disconnect(pLongLongValidator, SIGNAL(sigInvalidate(r_int64, r_int64)), this, SLOT(slotLongLongInvalidate(r_int64, r_int64)));
+                disconnect(pLongLongValidator, SIGNAL(sigInvalidMinStep(r_int64)), this, SLOT(slotLongLongInvalidMinStep(r_int64)));
             }
         }*/
     }
@@ -284,8 +284,8 @@ namespace tkb
 
         // 调整字符串
         QString qsTargetText;
-        int nLenth = qsText.length();
-        int nSubIndex = qsText.indexOf(".");
+        r_int32 nLenth = qsText.length();
+        r_int32 nSubIndex = qsText.indexOf(".");
         QString qsLeftText = qsText;
         QString qsDecimal = "";
         if (nSubIndex != -1)
@@ -294,10 +294,10 @@ namespace tkb
             qsLeftText = qsText.left(nSubIndex);
         }
 
-        int nStart = 0;
-        int nLeftLength = qsLeftText.length();
-        int nDela = m_nNumberFormat & tku::FNF_SEGMENTED_THREE ? 3 : (m_nNumberFormat & tku::FNF_SEGMENTED_FOUR) ? 4 : 1;
-        int nIdx = nLeftLength % nDela;
+        r_int32 nStart = 0;
+        r_int32 nLeftLength = qsLeftText.length();
+        r_int32 nDela = m_nNumberFormat & tku::FNF_SEGMENTED_THREE ? 3 : (m_nNumberFormat & tku::FNF_SEGMENTED_FOUR) ? 4 : 1;
+        r_int32 nIdx = nLeftLength % nDela;
         QStringList strList;
         if (nIdx != 0)
         {
@@ -372,7 +372,7 @@ namespace tkb
             qsTextTmp = getOriginalText();
             qsTextTmp = getNumberFlagText(qsTextTmp);
 
-            int nCurPos = cursorPosition();
+            r_int32 nCurPos = cursorPosition();
             setText(qsTextTmp);
             if (qsTextTmp.length() > qsText.length())
             {
@@ -403,7 +403,7 @@ namespace tkb
         }
     }
 
-    void CLineEdit::slotIntInvalidMinStep(int)
+    void CLineEdit::slotIntInvalidMinStep(r_int32)
     {
         if (m_bShowInvalidateTip)
         {
@@ -413,7 +413,7 @@ namespace tkb
         }
     }
 
-    void CLineEdit::slotIntInvalidate(int, int)
+    void CLineEdit::slotIntInvalidate(r_int32, r_int32)
     {
         if (m_bShowInvalidateTip)
         {
@@ -439,7 +439,7 @@ namespace tkb
         }
     }
 
-    void CLineEdit::slotLongLongInvalidMinStep(long long)
+    void CLineEdit::slotLongLongInvalidMinStep(r_int64)
     {
         if (m_bShowInvalidateTip)
         {
@@ -449,7 +449,7 @@ namespace tkb
         }
     }
 
-    void CLineEdit::slotLongLongInvalidate(long long, long long)
+    void CLineEdit::slotLongLongInvalidate(r_int64, r_int64)
     {
         if (m_bShowInvalidateTip)
         {
@@ -464,8 +464,8 @@ namespace tkb
             QKeyEvent* pKeyEvent = dynamic_cast<QKeyEvent*>(e);
             if (nullptr != pKeyEvent)
             {
-                int nKey = pKeyEvent->key();
-                int nMod = pKeyEvent->modifiers();
+                r_int32 nKey = pKeyEvent->key();
+                r_int32 nMod = pKeyEvent->modifiers();
 
                 if (Qt::Key_Return == nKey || Qt::Key_Enter == nKey)
                 {
@@ -512,7 +512,7 @@ namespace tkb
             QPainter painter(this);
             CSimpleText tx(m_qsEmptyHintText, m_hintTextColor, m_hintTextFont);
             QSize size = tx.getSize();
-            int nX = (height() - size.height()) / 2;
+            r_int32 nX = (height() - size.height()) / 2;
             tx.drawText(&painter, nX, nX, size.width(), size.height(), Qt::TextSingleLine | Qt::AlignCenter);
         }
     }
@@ -635,11 +635,11 @@ namespace tkb
     {
         resetSpinVisibility();
 
-        int nYMargin = 1;
-        int nXMargin = size.width() - 1;
+        r_int32 nYMargin = 1;
+        r_int32 nXMargin = size.width() - 1;
 
-        int nTextRightMargin = 1;
-        int nTextLeftMargin = 1;
+        r_int32 nTextRightMargin = 1;
+        r_int32 nTextLeftMargin = 1;
 
         resetTextLeftMargin(nTextLeftMargin);
         resetTextRightMargin(nTextRightMargin);
@@ -671,7 +671,7 @@ namespace tkb
         // deliverEvent(EVT_LINEEDIT_EDITING_FINISHED, c_nID, 0, text(), this);
     }
 
-    bool CLineEdit::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CLineEdit::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -685,21 +685,21 @@ namespace tkb
 
     }
 
-    void CLineEdit::resetTextLeftMargin(int nLeftMargin)
+    void CLineEdit::resetTextLeftMargin(r_int32 nLeftMargin)
     {
         QMargins m = textMargins();
         m.setLeft(nLeftMargin);
         setTextMargins(m);
     }
 
-    void CLineEdit::resetTextRightMargin(int nRightMargin)
+    void CLineEdit::resetTextRightMargin(r_int32 nRightMargin)
     {
         QMargins m = textMargins();
         m.setRight(nRightMargin);
         setTextMargins(m);
     }
 
-    QString CLineEdit::formatInvalidMessage(int nBottom, int nTop) const
+    QString CLineEdit::formatInvalidMessage(r_int32 nBottom, r_int32 nTop) const
     {
         if (nBottom == nTop)
         {
@@ -707,7 +707,7 @@ namespace tkb
         }
         else
         {
-            if (tku::isInvalidValue<int>(nTop))
+            if (tku::isInvalidValue<r_int32>(nTop))
             {
                 return tr("请输入不小于 ") + QString::number(nBottom) + " 的整数";
             }
@@ -720,7 +720,7 @@ namespace tkb
 
     QString CLineEdit::formatInvalidMessage(double dBottom, double dTop) const
     {
-        int nPrecision = 2;
+        r_int32 nPrecision = 2;
         const QDoubleValidator* pDoubleValidator = dynamic_cast<const QDoubleValidator*>(validator());
         if (nullptr != pDoubleValidator)
         {
@@ -728,7 +728,7 @@ namespace tkb
         }
 
         QString qsNum = text();
-        int nIndex = qsNum.indexOf(".");
+        r_int32 nIndex = qsNum.indexOf(".");
         if (-1 != nIndex && (qsNum.length() - nIndex - 1) > nPrecision)
         {
             return QString("仅支持小数点后%1位").arg(nPrecision);
@@ -744,7 +744,7 @@ namespace tkb
         }
     }
 
-    QString CLineEdit::formatInvalidMessage(long long llBottom, long long llTop) const
+    QString CLineEdit::formatInvalidMessage(r_int64 llBottom, r_int64 llTop) const
     {
         if (llBottom == llTop)
         {
@@ -752,7 +752,7 @@ namespace tkb
         }
         else
         {
-            if (tku::isInvalidValue<long long>(llTop))
+            if (tku::isInvalidValue<r_int64>(llTop))
             {
                 return tr("请输入不小于 ") + QString::number(llBottom) + " 的整数";
             }

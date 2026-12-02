@@ -199,6 +199,8 @@
     <ClInclude Include="Func\defaultValue.h" />
     <ClInclude Include="Func\STLHelper.h" />
     <ClInclude Include="Func\strings.h" />
+    <ClInclude Include="Serialize\ByteBuffer.h" />
+    <ClInclude Include="Serialize\SchemaContext.h" />
     <ClInclude Include="IPrivate.h" />
     <ClInclude Include="Template\CAutoSingletonT.h" />
     <ClInclude Include="Template\CAutoSingletonT.hpp" />

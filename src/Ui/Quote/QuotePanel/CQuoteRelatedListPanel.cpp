@@ -1,4 +1,4 @@
-#include "CQuoteRelatedListPanel.h"
+﻿#include "CQuoteRelatedListPanel.h"
 #include "CComponentTable.h"
 #include "CRelEtfTable.h"
 #include <DataCenter/CInstrumentCenter.h>
@@ -42,16 +42,16 @@ enum RelatedTableIndex
 };
 
 // UI 尺寸常量
-static const int RELATED_TAB_BAR_HEIGHT   = 28;
-static const int RELATED_NAME_EXTRA_WIDTH = 20;
+static const r_int32 RELATED_TAB_BAR_HEIGHT   = 28;
+static const r_int32 RELATED_NAME_EXTRA_WIDTH = 20;
 // 名称列在两种表格中都是第1列
-static const int RELATED_NAME_COLUMN      = 1;
+static const r_int32 RELATED_NAME_COLUMN      = 1;
 
 // HPF 表格子类 — 暴露 protected setTableModel，统一配色
 class CHpfRelatedTable : public tkb::CHpfTable
 {
 public:
-    CHpfRelatedTable(int nID, QWidget* parent = nullptr,
+    CHpfRelatedTable(r_int32 nID, QWidget* parent = nullptr,
         tkb::ETableFlags flags = tkb::TF_TOP_ROW_COMPLETE | tkb::TF_SHOW_PLACEHOLDER)
         : tkb::CHpfTable(nID, parent, flags)
     {
@@ -87,7 +87,7 @@ public:
 class CDeliverTabButton : public tkb::CToolButton
 {
 public:
-    CDeliverTabButton(int nID, QWidget* parent) : tkb::CToolButton(nID, parent)
+    CDeliverTabButton(r_int32 nID, QWidget* parent) : tkb::CToolButton(nID, parent)
     {
         connect(this, &QToolButton::clicked, this, [this](bool bChecked) {
             deliverEvent(tkb::EVT_PUSH_BUTTON_CLICKED, c_nID,
@@ -103,7 +103,7 @@ namespace tkc
     /************************************************************************/
     namespace
     {
-        bool isEtf(const tks::CInstrumentDetailPtr& ptrIns)
+        bool isEtf(const tks::CStockInstrumentDetailPtr& ptrIns)
         {
             if (!ptrIns)
                 return false;
@@ -166,7 +166,7 @@ namespace tkc
             return;
         }
 
-        tks::CInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
+        tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
         bool bIsEtf = isEtf(ptrIns);
 
         if (bIsEtf)
@@ -211,7 +211,7 @@ namespace tkc
         }
     }
 
-    bool CQuoteRelatedListPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteRelatedListPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
@@ -345,7 +345,7 @@ namespace tkc
         setWidget(pContainer, tkb::IDockableWidget::Insert_NoScroll);
     }
 
-    void CQuoteRelatedListPanel::fillTable(int nTableIndex)
+    void CQuoteRelatedListPanel::fillTable(r_int32 nTableIndex)
     {
         tkb::CHpfTable* pTable = (nTableIndex == IDX_TABLE_ETF_CONTRACTS) ? m_pEtfContractsTable : m_pContractEtfsTable;
         if (!pTable)
@@ -377,14 +377,14 @@ namespace tkc
         }
 
         QList<tkb::IBaseTableDataQtr> dataList;
-        int nCount = 0;
+        r_int32 nCount = 0;
 
         if (nTableIndex == IDX_TABLE_ETF_CONTRACTS && m_uCurrentKey != 0)
         {
             // ── 成分股: 显示当前 ETF 的成分股列表 ──
             // m_uCurrentKey 是 stockHash, 但 ETF 成分股存储用 CETFDetail::genHashKey, 需转换
             r_uint64 uETFKey = m_uCurrentKey;
-            tks::CInstrumentDetailPtr ptrEtfIns = pCenter->getInstrument(m_uCurrentKey);
+            tks::CStockInstrumentDetailPtr ptrEtfIns = pCenter->getInstrument(m_uCurrentKey);
             if (ptrEtfIns)
                 uETFKey = tks::CETFDetail::genHashKey(ptrEtfIns->m_stock.m_strExchangeID, ptrEtfIns->m_stock.m_strInstrumentID);
 
@@ -397,8 +397,8 @@ namespace tkc
             for (const tkd::CInstrumentCenter::SETFComponentStock& cs : components)
             {
                 r_uint64 uCompKey = tkq::stockHash(cs.strMarket, cs.strCode);
-                tks::CInstrumentDetailPtr ptrIns = pCenter->getInstrument(uCompKey);
-                tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uCompKey);
+                tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uCompKey);
+                tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uCompKey);
 
                 QSharedPointer<CHpfComponentData> qData = QSharedPointer<CHpfComponentData>::create();
                 if (ptrIns)
@@ -431,7 +431,7 @@ namespace tkc
         {
             // ── 关联ETF: 显示包含当前股票的 ETF 列表 ──
             // 当前股票价格只查一次, 避免在内层循环中重复查询
-            tks::CInstrumentPricePtr ptrStockPrice = tkd::CQuotePriceCenter::instance()->getPrice(m_uCurrentKey);
+            tks::CStockInstrumentPricePtr ptrStockPrice = tkd::CQuotePriceCenter::instance()->getPrice(m_uCurrentKey);
 
             vector<r_uint64> etfKeys = pCenter->getETFsByStock(m_uCurrentKey);
             for (r_uint64 uETFKey : etfKeys)
@@ -441,8 +441,8 @@ namespace tkc
                     continue;
 
                 r_uint64 uStockKey = tkq::stockHash(ptrETF->m_etfExchID, ptrETF->m_etfCode);
-                tks::CInstrumentDetailPtr ptrIns = pCenter->getInstrument(uStockKey);
-                tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uStockKey);
+                tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uStockKey);
+                tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uStockKey);
 
                 QSharedPointer<CHpfRelEtfData> qData = QSharedPointer<CHpfRelEtfData>::create();
                 if (ptrIns)

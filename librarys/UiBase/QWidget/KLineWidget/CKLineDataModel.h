@@ -24,7 +24,7 @@ namespace tkb
         CKLineDataModel();
         virtual ~CKLineDataModel();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
 
         r_int64 minDspIndex() const;
         r_int64 maxDspIndex() const;

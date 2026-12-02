@@ -1,4 +1,4 @@
-#include "CThreadPool.h"
+﻿#include "CThreadPool.h"
 
 namespace tku
 {
@@ -18,7 +18,7 @@ namespace tku
         std::atomic<bool>                    m_bRunning;
         std::size_t                          m_nThreadCount;
         std::vector<std::jthread>            m_workers;
-        std::queue<std::function<void()>>    m_tasks;
+        std::queue<std::function<void()> >    m_tasks;
         std::mutex                           m_mutex;
         std::condition_variable              m_cv;
     };

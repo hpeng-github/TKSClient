@@ -11,26 +11,26 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CLineEdit(int nID, QWidget* parent = nullptr);
+        CLineEdit(r_int32 nID, QWidget* parent = nullptr);
         CLineEdit(
-            int nID,
+            r_int32 nID,
             const char* const szImage,
-            int nSrcImageX1,
-            int nSrcImageX2,
-            int nSrcImageY1,
-            int nSrcImageY2,
+            r_int32 nSrcImageX1,
+            r_int32 nSrcImageX2,
+            r_int32 nSrcImageY1,
+            r_int32 nSrcImageY2,
             QWidget* parent = nullptr
         );
         virtual ~CLineEdit();
 
-        int toInt() const;
+        r_int32 toInt() const;
         double toDouble() const;
-        long long toLongLong() const;
+        r_int64 toLongLong() const;
         QString toString() const;
 
-        virtual void setInt(int nValue);
+        virtual void setInt(r_int32 nValue);
         virtual void setDouble(double dValue);
-        virtual void setLongLong(long long llValue);
+        virtual void setLongLong(r_int64 llValue);
         virtual void setString(const QString& qsText);
 
         void setValueType(QVariant::Type eType);
@@ -60,12 +60,12 @@ namespace tkb
         void slotEditingFinished();
         void slotTextEdited(const QString& qsText);
         void slotTextChanged(const QString& qsText);
-        void slotIntInvalidMinStep(int);
-        void slotIntInvalidate(int, int);
+        void slotIntInvalidMinStep(r_int32);
+        void slotIntInvalidate(r_int32, r_int32);
         void slotDoubleInvalidMinStep(double);
         void slotDoubleInvalidate(double, double);
-        void slotLongLongInvalidMinStep(long long);
-        void slotLongLongInvalidate(long long, long long);
+        void slotLongLongInvalidMinStep(r_int64);
+        void slotLongLongInvalidate(r_int64, r_int64);
 
     protected:
         bool eventFilter(QObject* obj, QEvent* e);
@@ -84,17 +84,17 @@ namespace tkb
         virtual void scaleChanged() override;
         virtual void resetLayout(QSize size);
         virtual void onEditingFinished();
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void resetSpinVisibility();
-        void resetTextLeftMargin(int nLeftMargin);
-        void resetTextRightMargin(int nRightMargin);
+        void resetTextLeftMargin(r_int32 nLeftMargin);
+        void resetTextRightMargin(r_int32 nRightMargin);
 
-        QString formatInvalidMessage(int nBottom, int nTop) const;
+        QString formatInvalidMessage(r_int32 nBottom, r_int32 nTop) const;
         QString formatInvalidMessage(double dBottom, double dTop) const;
-        QString formatInvalidMessage(long long llBottom, long long llTop) const;
+        QString formatInvalidMessage(r_int64 llBottom, r_int64 llTop) const;
 
-        const int                      c_nID;
+        const r_int32                      c_nID;
         tku::EFormatFlag               m_nNumberFormat;
         bool                           m_bShowTip;
         bool                           m_bAutoSelectALL;

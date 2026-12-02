@@ -36,15 +36,16 @@ namespace tksc
         CXtQuoteClient*                     m_pQuoteClientCentralized;   // 集中行情客户端
         QuoteSourceConfig                   m_quoteConfig;               // 当前激活普通行情配置（兼容）
         std::vector<QuoteSourceItem>        m_quoteSources;              // 全部行情源（普通+集中）
-        int                                 m_nActiveProvider;           // 当前激活服务商
-        int                                 m_nActiveNormalIndex;        // 激活的普通行情源索引（在 m_quoteSources 中）
-        int                                 m_nActiveCentralizedIndex;   // 激活的集中行情源索引
+        r_int32                                 m_nActiveProvider;           // 当前激活服务商
+        r_int32                                 m_nActiveNormalIndex;        // 激活的普通行情源索引（在 m_quoteSources 中）
+        r_int32                                 m_nActiveCentralizedIndex;   // 激活的集中行情源索引
     };
 
     /************************************************************************/
     /* class CClientManager                                                 */
     /************************************************************************/
     CClientManager::CClientManager()
+        : m_eSecurityDomain(tkq::TKSD_EQUITY)
     {
         impl = boost::make_shared<CClientManagerPrivate>(this);
     }
@@ -210,47 +211,47 @@ namespace tksc
         return impl->m_quoteSources;
     }
 
-    int CClientManager::activeProvider() const
+    r_int32 CClientManager::activeProvider() const
     {
         return impl->m_nActiveProvider;
     }
 
-    void CClientManager::setActiveProvider(int nProvider)
+    void CClientManager::setActiveProvider(r_int32 nProvider)
     {
         impl->m_nActiveProvider = nProvider;
     }
 
-    int CClientManager::activeNormalIndex() const
+    r_int32 CClientManager::activeNormalIndex() const
     {
         return impl->m_nActiveNormalIndex;
     }
 
-    void CClientManager::setActiveNormalIndex(int nIndex)
+    void CClientManager::setActiveNormalIndex(r_int32 nIndex)
     {
         impl->m_nActiveNormalIndex = nIndex;
         // 同步更新 m_quoteConfig（兼容旧接口）
-        if (nIndex >= 0 && nIndex < (int)impl->m_quoteSources.size())
+        if (nIndex >= 0 && nIndex < (r_int32)impl->m_quoteSources.size())
         {
             impl->m_quoteConfig = impl->m_quoteSources[nIndex].config;
         }
     }
 
-    int CClientManager::activeCentralizedIndex() const
+    r_int32 CClientManager::activeCentralizedIndex() const
     {
         return impl->m_nActiveCentralizedIndex;
     }
 
-    void CClientManager::setActiveCentralizedIndex(int nIndex)
+    void CClientManager::setActiveCentralizedIndex(r_int32 nIndex)
     {
         impl->m_nActiveCentralizedIndex = nIndex;
     }
 
-    int CClientManager::activeQuoteSourceIndex() const
+    r_int32 CClientManager::activeQuoteSourceIndex() const
     {
         return impl->m_nActiveNormalIndex;
     }
 
-    void CClientManager::setActiveQuoteSourceIndex(int nIndex)
+    void CClientManager::setActiveQuoteSourceIndex(r_int32 nIndex)
     {
         setActiveNormalIndex(nIndex);
     }
@@ -303,7 +304,7 @@ namespace tksc
 
         // 同步 m_quoteConfig
         if (impl->m_nActiveNormalIndex >= 0 &&
-            impl->m_nActiveNormalIndex < (int)impl->m_quoteSources.size())
+            impl->m_nActiveNormalIndex < (r_int32)impl->m_quoteSources.size())
         {
             impl->m_quoteConfig = impl->m_quoteSources[impl->m_nActiveNormalIndex].config;
         }
@@ -318,7 +319,7 @@ namespace tksc
         for (const QuoteSourceItem& item : impl->m_quoteSources)
         {
             QJsonObject o;
-            o["provider"] = static_cast<int>(item.eProvider);
+            o["provider"] = static_cast<r_int32>(item.eProvider);
             o["sub_mode"] = item.nSubMode;
             o["name"]     = QString::fromStdString(item.strName);
             o["host"]     = QString::fromStdString(item.config.strHost);
@@ -348,7 +349,7 @@ namespace tksc
         _connectByMode(XTQM_CENTRALIZED, impl->m_nActiveCentralizedIndex);
     }
 
-    void CClientManager::_connectByMode(XunTouQuoteMode eMode, int nIndex)
+    void CClientManager::_connectByMode(XunTouQuoteMode eMode, r_int32 nIndex)
     {
         CXtQuoteClient* pClient = (eMode == XTQM_CENTRALIZED)
             ? impl->m_pQuoteClientCentralized
@@ -369,7 +370,7 @@ namespace tksc
         // 找到对应配置项（subMode 匹配）— 拷贝出来避免 vector 修改后悬垂指针
         QuoteSourceItem itemCopy;
         bool bFound = false;
-        if (nIndex >= 0 && nIndex < (int)impl->m_quoteSources.size())
+        if (nIndex >= 0 && nIndex < (r_int32)impl->m_quoteSources.size())
         {
             const QuoteSourceItem& item = impl->m_quoteSources[nIndex];
             if (item.nSubMode == eMode && item.eProvider == impl->m_nActiveProvider)
@@ -417,20 +418,20 @@ namespace tksc
     }
 
     // ── 市场类型切换 ──
-    CClientManager::EMarketType CClientManager::getMarketType() const
+    tkq::ESecurityDomain CClientManager::getSecurityDomain() const
     {
-        return m_eMarketType;
+        return m_eSecurityDomain;
     }
 
-    void CClientManager::setMarketType(EMarketType eType)
+    void CClientManager::setSecurityDomain(tkq::ESecurityDomain ESecurityDomain)
     {
-        if (m_eMarketType == eType) return;
-        m_eMarketType = eType;
-        m_sigMarketTypeChanged();
+        if (m_eSecurityDomain == ESecurityDomain) return;
+        m_eSecurityDomain = ESecurityDomain;
+        m_sigSecurityDomainChanged();
     }
 
-    boost::signals2::connection CClientManager::connectMarketTypeChanged(std::function<void()> slot)
+    boost::signals2::connection CClientManager::connectSecurityDomainChanged(std::function<void()> slot)
     {
-        return m_sigMarketTypeChanged.connect(slot);
+        return m_sigSecurityDomainChanged.connect(slot);
     }
 }

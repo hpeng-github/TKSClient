@@ -1,4 +1,4 @@
-#include "CTradePageBase.h"
+﻿#include "CTradePageBase.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
 #include <QWidget/BaseWidget/CWidget.h>
@@ -72,8 +72,8 @@ namespace tkc
         pHLayout->setSpacing(0);
         pHLayout->setMargin(12, 0, 12, 0);
 
-        int nColWidth = 100;
-        for (int i = 0; i < columns.size(); ++i)
+        r_int32 nColWidth = 100;
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pLabel = new tkb::CLabel(columns[i], pHLayout);
             QFont f = pLabel->font();
@@ -101,8 +101,8 @@ namespace tkc
         pRowLayout->setSpacing(0);
         pRowLayout->setMargin(12, 0, 12, 0);
 
-        int nColWidth = 100;
-        for (int i = 0; i < columns.size(); ++i)
+        r_int32 nColWidth = 100;
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pLabel = new tkb::CLabel(columns[i], pRowLayout);
             QFont f = pLabel->font();
@@ -162,7 +162,7 @@ namespace tkc
         pHLayout->setSpacing(12);
         pHLayout->setMargin(0, 0, 0, 0);
 
-        for (const auto& card : cards)
+        for (const TradeCard& card : cards)
         {
             tkb::CWidget* pCard = new tkb::CWidget("trade_card_item", pHLayout);
             pCard->setBackgroundColor(tkb::CLR_BasicBase);
@@ -225,9 +225,9 @@ namespace tkc
         pTable->setShowGrid(false);
 
         // 填充数据
-        for (int r = 0; r < rows.size(); ++r)
+        for (r_int32 r = 0; r < rows.size(); ++r)
         {
-            for (int c = 0; c < rows[r].size() && c < headers.size(); ++c)
+            for (r_int32 c = 0; c < rows[r].size() && c < headers.size(); ++c)
             {
                 QTableWidgetItem* pItem = new QTableWidgetItem(rows[r][c]);
                 pItem->setTextAlignment(Qt::AlignCenter);
@@ -243,7 +243,7 @@ namespace tkc
         return pTable;
     }
 
-    void CTradePageBase::addSpacing(int nSpace)
+    void CTradePageBase::addSpacing(r_int32 nSpace)
     {
         m_pLayout->addFixedSpace(nSpace);
     }

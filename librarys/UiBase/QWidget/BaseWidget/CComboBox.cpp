@@ -6,7 +6,7 @@ namespace tkb
     /************************************************************************/
     /* class CComboBox                                                      */
     /************************************************************************/
-    CComboBox::CComboBox(int nID, QWidget* parent /*= nullptr*/)
+    CComboBox::CComboBox(r_int32 nID, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QComboBox>(parent)
         , c_nID(nID)
         , m_fontKey(EThemeFont::FNT_Normal)
@@ -60,7 +60,7 @@ namespace tkb
             if (pPopup)
             {
                 QPoint pt = mapToGlobal(QPoint(0, 0));
-                int nPopupH = pPopup->height();
+                r_int32 nPopupH = pPopup->height();
                 pPopup->move(pt.x(), pt.y() - nPopupH);
             }
         }
@@ -99,7 +99,7 @@ namespace tkb
         tku::safeDeletePtr(m_pListView);
     }
 
-    void CComboBox::setViewWidth(int nWidth)
+    void CComboBox::setViewWidth(r_int32 nWidth)
     {
         if (nullptr != m_pListView)
         {
@@ -111,9 +111,9 @@ namespace tkb
     {
         if (nullptr != m_pListView)
         {
-            int nWidth = 0;
+            r_int32 nWidth = 0;
             QFontMetrics fm = QFontMetrics(m_pListView->font());
-            for (int nIndex = 0; nIndex < count(); ++nIndex)
+            for (r_int32 nIndex = 0; nIndex < count(); ++nIndex)
             {
                 nWidth = max(nWidth, fm.horizontalAdvance(itemText(nIndex)));
             }

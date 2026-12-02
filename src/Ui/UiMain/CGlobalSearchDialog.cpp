@@ -33,7 +33,7 @@ namespace tkc
 #ifdef _WIN32
         wchar_t wc = ch.unicode();
         char buf[4] = {0};
-        int nLen = WideCharToMultiByte(936, 0, &wc, 1, buf, 4, NULL, NULL);
+        r_int32 nLen = WideCharToMultiByte(936, 0, &wc, 1, buf, 4, NULL, NULL);
         if (nLen < 2)
             return 0;
 
@@ -47,7 +47,7 @@ namespace tkc
             0xC5BF, 0xC5B5, 0xC4C3, 0xC2E8, 0xC0AC, 0xBFA6, 0xBBF7, 0xB9FF,
             0xB8C1, 0xB7A2, 0xB6EA, 0xB3EF, 0xB2C1, 0xB0C5
         };
-        for (int i = 0; i < 22; ++i)
+        for (r_int32 i = 0; i < 22; ++i)
         {
             if (uGbCode >= sc_bounds[i])
                 return sc_initials[i];
@@ -85,7 +85,7 @@ namespace tkc
             { 0x5BBF, "SX" },  // 宿: sù(S) / xiǔ(X)
             { 0x5C09, "WY" },  // 尉: wèi(W) / yù(Y)
         };
-        static const int sc_polyCount = sizeof(sc_polyphones) / sizeof(sc_polyphones[0]);
+        static const r_int32 sc_polyCount = sizeof(sc_polyphones) / sizeof(sc_polyphones[0]);
 
         // 收集每个字符的所有可能首字母
         QVector<QString> charInitials;
@@ -95,7 +95,7 @@ namespace tkc
 
             // 先检查多音字表
             bool bPoly = false;
-            for (int i = 0; i < sc_polyCount; ++i)
+            for (r_int32 i = 0; i < sc_polyCount; ++i)
             {
                 if (sc_polyphones[i].uCode == uCode)
                 {
@@ -140,7 +140,7 @@ namespace tkc
     struct SearchFunctionItem
     {
         const char* szName;
-        int         nMenuId;
+        r_int32         nMenuID;
     };
 
     static const SearchFunctionItem sc_functions[] = {
@@ -152,7 +152,7 @@ namespace tkc
         {"设置",     tkb::G_ID_SETTING},
         {"个人中心", tkb::G_ID_PROFILE},
     };
-    static const int sc_nFunctionCount = sizeof(sc_functions) / sizeof(sc_functions[0]);
+    static const r_int32 sc_nFunctionCount = sizeof(sc_functions) / sizeof(sc_functions[0]);
 
     enum SearchResultType
     {
@@ -164,8 +164,8 @@ namespace tkc
 
     enum { COL_TYPE = 0, COL_NAME, COL_CODE, COL_MARKET, COL_COUNT };
 
-    static const int sc_nMaxContracts = 30;
-    static const int sc_nMaxFunctions = 8;
+    static const r_int32 sc_nMaxContracts = 30;
+    static const r_int32 sc_nMaxFunctions = 8;
 
     /**************************************************************************/
     /* class CGlobalSearchDialog                                             */
@@ -176,7 +176,8 @@ namespace tkc
         , m_pResultTable(nullptr)
         , m_bContractSelected(false)
         , m_uSelectedStockKey(0)
-        , m_nSelectedMenuId(-1)
+        , m_nSelectedMenuID(-1)
+        , m_bCacheDirty(true)
     {
         // Qt::Popup: 点外部自动关闭, 不阻塞主窗口 (通达信风格)
         setWindowFlags(Qt::Popup | Qt::FramelessWindowHint);
@@ -198,7 +199,7 @@ namespace tkc
     {
         m_bContractSelected = false;
         m_uSelectedStockKey = 0;
-        m_nSelectedMenuId = -1;
+        m_nSelectedMenuID = -1;
 
         if (m_pSearchEdit)
         {
@@ -217,9 +218,9 @@ namespace tkc
         return m_uSelectedStockKey;
     }
 
-    int CGlobalSearchDialog::selectedMenuId() const
+    r_int32 CGlobalSearchDialog::selectedMenuID() const
     {
-        return m_nSelectedMenuId;
+        return m_nSelectedMenuID;
     }
 
     void CGlobalSearchDialog::showEvent(QShowEvent* e)
@@ -235,33 +236,33 @@ namespace tkc
     void CGlobalSearchDialog::positionAt(const QPoint& ptBottomRight)
     {
         // 右下角对齐: 右边贴右边缘, 底部贴传入的 y 坐标
-        int nX = ptBottomRight.x() - width();
-        int nY = ptBottomRight.y() - height();
+        r_int32 nX = ptBottomRight.x() - width();
+        r_int32 nY = ptBottomRight.y() - height();
         move(nX, nY);
     }
 
     void CGlobalSearchDialog::keyPressEvent(QKeyEvent* e)
     {
-        int key = e->key();
+        r_int32 nKey = e->key();
 
-        if (key == Qt::Key_Escape)
+        if (nKey == Qt::Key_Escape)
         {
             reject();
             return;
         }
 
-        if (key == Qt::Key_Return || key == Qt::Key_Enter)
+        if (nKey == Qt::Key_Return || nKey == Qt::Key_Enter)
         {
             activateCurrentRow();
             return;
         }
 
-        if (key == Qt::Key_Down || key == Qt::Key_Up)
+        if (nKey == Qt::Key_Down || nKey == Qt::Key_Up)
         {
             if (m_pResultTable)
             {
                 QApplication::postEvent(m_pResultTable,
-                    new QKeyEvent(QEvent::KeyPress, key, e->modifiers(), e->text()));
+                    new QKeyEvent(QEvent::KeyPress, nKey, e->modifiers(), e->text()));
                 e->accept();
                 return;
             }
@@ -306,7 +307,7 @@ namespace tkc
         m_pResultTable->horizontalHeader()->setSectionResizeMode(COL_MARKET, QHeaderView::Fixed);
         m_pResultTable->horizontalHeader()->resizeSection(COL_MARKET, 36);
 
-        QObject::connect(m_pResultTable, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
+        QObject::connect(m_pResultTable, &QTableWidget::cellDoubleClicked, this, [this](r_int32 row, r_int32) {
             activateCurrentRow();
         });
 
@@ -406,14 +407,14 @@ namespace tkc
         m_bCacheDirty = false;
         m_instrumentCache.clear();
 
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr>> spInstruments =
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > spInstruments =
             tkd::CInstrumentCenter::instance()->getInstruments();
         if (spInstruments)
         {
             m_instrumentCache.reserve(spInstruments->size());
-            for (const auto& pair : *spInstruments)
+            for (const std::pair<const r_uint64, tks::CStockInstrumentDetailPtr>& pair : *spInstruments)
             {
-                const tks::CInstrumentDetailPtr& ptrIns = pair.second;
+                const tks::CStockInstrumentDetailPtr& ptrIns = pair.second;
                 if (!ptrIns) continue;
 
                 SearchInstrumentCache item;
@@ -437,11 +438,11 @@ namespace tkc
         if (m_bCacheDirty)
             buildPinyinCache();
         QString qsLower = qsText.toLower();
-        int nContractCount = 0;
-        int nFunctionCount = 0;
+        r_int32 nContractCount = 0;
+        r_int32 nFunctionCount = 0;
 
         // ── 合约搜索 (使用缓存, 不再每次重算拼音) ──
-        for (const auto& item : m_instrumentCache)
+        for (const SearchInstrumentCache& item : m_instrumentCache)
         {
             if (nContractCount >= sc_nMaxContracts)
                 break;
@@ -452,32 +453,32 @@ namespace tkc
             if (!bMatch)
                 continue;
 
-            int row = m_pResultTable->rowCount();
-            m_pResultTable->insertRow(row);
+            r_int32 nRow = m_pResultTable->rowCount();
+            m_pResultTable->insertRow(nRow);
 
             QTableWidgetItem* pTypeItem = new QTableWidgetItem(QStringLiteral("合约"));
             pTypeItem->setForeground(m_clrContract);
             pTypeItem->setData(Qt::UserRole, RT_CONTRACT);
             pTypeItem->setData(Qt::UserRole + 1, static_cast<qulonglong>(item.key));
-            m_pResultTable->setItem(row, COL_TYPE, pTypeItem);
+            m_pResultTable->setItem(nRow, COL_TYPE, pTypeItem);
 
             QTableWidgetItem* pNameItem = new QTableWidgetItem(item.name);
             pNameItem->setForeground(m_clrName);
-            m_pResultTable->setItem(row, COL_NAME, pNameItem);
+            m_pResultTable->setItem(nRow, COL_NAME, pNameItem);
 
             QTableWidgetItem* pCodeItem = new QTableWidgetItem(item.code);
             pCodeItem->setForeground(m_clrCode);
-            m_pResultTable->setItem(row, COL_CODE, pCodeItem);
+            m_pResultTable->setItem(nRow, COL_CODE, pCodeItem);
 
             QTableWidgetItem* pMarketItem = new QTableWidgetItem(item.exchange);
             pMarketItem->setForeground(m_clrMarket);
-            m_pResultTable->setItem(row, COL_MARKET, pMarketItem);
+            m_pResultTable->setItem(nRow, COL_MARKET, pMarketItem);
 
             ++nContractCount;
         }
 
         // ── 功能搜索 ──
-        for (int i = 0; i < sc_nFunctionCount; ++i)
+        for (r_int32 i = 0; i < sc_nFunctionCount; ++i)
         {
             if (nFunctionCount >= sc_nMaxFunctions)
                 break;
@@ -492,38 +493,38 @@ namespace tkc
 
             if (nFunctionCount == 0 && nContractCount > 0)
             {
-                int sepRow = m_pResultTable->rowCount();
-                m_pResultTable->insertRow(sepRow);
-                m_pResultTable->setSpan(sepRow, 0, 1, COL_COUNT);
+                r_int32 nSepRow = m_pResultTable->rowCount();
+                m_pResultTable->insertRow(nSepRow);
+                m_pResultTable->setSpan(nSepRow, 0, 1, COL_COUNT);
                 QTableWidgetItem* pSepItem = new QTableWidgetItem();
                 pSepItem->setFlags(Qt::NoItemFlags);
                 pSepItem->setData(Qt::UserRole, RT_SEPARATOR);
                 pSepItem->setBackground(m_clrSeparator);
-                m_pResultTable->setItem(sepRow, 0, pSepItem);
-                m_pResultTable->setRowHeight(sepRow, 20);  // 留白间隔
+                m_pResultTable->setItem(nSepRow, 0, pSepItem);
+                m_pResultTable->setRowHeight(nSepRow, 20);  // 留白间隔
             }
 
-            int row = m_pResultTable->rowCount();
-            m_pResultTable->insertRow(row);
+            r_int32 nRow = m_pResultTable->rowCount();
+            m_pResultTable->insertRow(nRow);
 
             QTableWidgetItem* pTypeItem = new QTableWidgetItem(QStringLiteral("功能"));
             pTypeItem->setForeground(m_clrFunction);
             pTypeItem->setData(Qt::UserRole, RT_FUNCTION);
-            pTypeItem->setData(Qt::UserRole + 1, sc_functions[i].nMenuId);
-            m_pResultTable->setItem(row, COL_TYPE, pTypeItem);
+            pTypeItem->setData(Qt::UserRole + 1, sc_functions[i].nMenuID);
+            m_pResultTable->setItem(nRow, COL_TYPE, pTypeItem);
 
             QTableWidgetItem* pNameItem = new QTableWidgetItem(qsFuncName);
             pNameItem->setForeground(m_clrName);
-            m_pResultTable->setItem(row, COL_NAME, pNameItem);
+            m_pResultTable->setItem(nRow, COL_NAME, pNameItem);
 
-            m_pResultTable->setItem(row, COL_CODE, new QTableWidgetItem(""));
-            m_pResultTable->setItem(row, COL_MARKET, new QTableWidgetItem(""));
+            m_pResultTable->setItem(nRow, COL_CODE, new QTableWidgetItem(""));
+            m_pResultTable->setItem(nRow, COL_MARKET, new QTableWidgetItem(""));
 
             ++nFunctionCount;
         }
 
         // 默认选中第一行 (跳过分隔线)
-        for (int i = 0; i < m_pResultTable->rowCount(); ++i)
+        for (r_int32 i = 0; i < m_pResultTable->rowCount(); ++i)
         {
             QTableWidgetItem* pItem = m_pResultTable->item(i, 0);
             if (pItem && pItem->data(Qt::UserRole).toInt() != RT_SEPARATOR)
@@ -543,21 +544,21 @@ namespace tkc
             return;
         }
 
-        int row = m_pResultTable->currentRow();
-        if (row < 0)
+        r_int32 nRow = m_pResultTable->currentRow();
+        if (nRow < 0)
         {
             reject();
             return;
         }
 
-        QTableWidgetItem* pItem = m_pResultTable->item(row, COL_TYPE);
+        QTableWidgetItem* pItem = m_pResultTable->item(nRow, COL_TYPE);
         if (!pItem)
         {
             reject();
             return;
         }
 
-        int nType = pItem->data(Qt::UserRole).toInt();
+        r_int32 nType = pItem->data(Qt::UserRole).toInt();
         if (nType == RT_CONTRACT)
         {
             m_bContractSelected = true;
@@ -567,7 +568,7 @@ namespace tkc
         else if (nType == RT_FUNCTION)
         {
             m_bContractSelected = false;
-            m_nSelectedMenuId = pItem->data(Qt::UserRole + 1).toInt();
+            m_nSelectedMenuID = pItem->data(Qt::UserRole + 1).toInt();
             accept();
         }
         else

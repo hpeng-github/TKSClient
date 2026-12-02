@@ -28,7 +28,11 @@ namespace tkc
         {"",    "LD", true},   // 跌停
     };
 
-    static const int segIconChars[] = {
+    // 行索引常量: 0-4=涨, 5=平盘, 6-10=跌
+    static const r_int32 UP_ROW_MAX_INDEX = 4;
+    static const r_int32 FLAT_ROW_INDEX   = 5;
+
+    static const r_int32 segIconChars[] = {
         fa::fa_globe,       // 全市场
         fa::fa_chart_line,  // 沪A
         fa::fa_chart_bar,   // 深A
@@ -57,7 +61,7 @@ namespace tkc
     {
         m_cachedIcons.clear();
         m_cachedIcons.resize(8);
-        for (int i = 0; i < 8; ++i)
+        for (r_int32 i = 0; i < 8; ++i)
         {
             QVariantMap iconOpts;
             iconOpts["color"] = QVariant::fromValue(segIconColors[i]);
@@ -92,8 +96,8 @@ namespace tkc
         p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::TextAntialiasing);
 
-        int nW = width();
-        int nH = height();
+        r_int32 nW = width();
+        r_int32 nH = height();
 
         QColor clrBase = TK_CLR(tkb::CLR_BasicBase);
         QColor clrBorder = TK_CLR(tkb::CLR_BasicBorder);
@@ -106,38 +110,38 @@ namespace tkc
         QColor clrLine = bDark ? QColor(255, 255, 255, 20) : QColor(0, 0, 0, 15);
 
         const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
-        int nSegs = (int)segs.size();
+        r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0) return;
 
         // 布局
-        int nLabelColW = 96;
-        int nLabelX    = 16;   // 标签区域起始 x
-        int nTildePosX = nLabelX + 28;  // ~ 固定 x 坐标
-        int nCardGap = 12;
-        int nCardAreaW = nW - nLabelColW;
-        int nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
+        r_int32 nLabelColW = 96;
+        r_int32 nLabelX    = 16;   // 标签区域起始 x
+        r_int32 nTildePosX = nLabelX + 28;  // ~ 固定 x 坐标
+        r_int32 nCardGap = 12;
+        r_int32 nCardAreaW = nW - nLabelColW;
+        r_int32 nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
 
-        int nTitleH = 24;
-        int nRowH = 24;
-        int nRows = 11;
-        int nCardPad = 8;
+        r_int32 nTitleH = 24;
+        r_int32 nRowH = 24;
+        r_int32 nRows = 11;
+        r_int32 nCardPad = 8;
 
         QFontMetrics fmLabel(m_fontLabel);
 
         // 左侧标签列 — 右对齐 (靠近卡片)
-        for (int r = 0; r < nRows; ++r)
+        for (r_int32 r = 0; r < nRows; ++r)
         {
-            int rowY = nTitleH + r * nRowH;
+            r_int32 rowY = nTitleH + r * nRowH;
             QColor clrBar;
-            if (r <= 4)      clrBar = clrUp;    // 涨
-            else if (r == 5) clrBar = clrDim;   // 平盘
+            if (r <= UP_ROW_MAX_INDEX)      clrBar = clrUp;    // 涨
+            else if (r == FLAT_ROW_INDEX)   clrBar = clrDim;   // 平盘
             else             clrBar = clrDown;  // 跌
 
             p.setFont(m_fontLabel);
             p.setPen(clrBar);
 
-            const auto& def = s_labelDefs[r];
-            int nLabelW = nLabelColW - 8 - nLabelX;
+            const LabelDef& def = s_labelDefs[r];
+            r_int32 nLabelW = nLabelColW - 8 - nLabelX;
 
             // 组合标签文本
             QString label;
@@ -151,9 +155,9 @@ namespace tkc
         }
 
         // 卡片
-        for (int s = 0; s < nSegs; ++s)
+        for (r_int32 s = 0; s < nSegs; ++s)
         {
-            int cardX = nLabelColW + s * (nCardW + nCardGap);
+            r_int32 cardX = nLabelColW + s * (nCardW + nCardGap);
 
             // 卡片边框 (无背景色)
             p.setPen(QPen(clrBorder, 1));
@@ -161,7 +165,7 @@ namespace tkc
             p.drawRoundedRect(cardX, 0, nCardW, nH, 8, 8);
 
             // 卡片图标 (Font Awesome)
-            int iconSize = 12;
+            r_int32 iconSize = 12;
             const QIcon& icon = m_cachedIcons[s % 8];
             icon.paint(&p, cardX + nCardPad, (nTitleH - iconSize) / 2, iconSize, iconSize);
 
@@ -179,47 +183,47 @@ namespace tkc
             p.drawLine(cardX + nCardPad, nTitleH, cardX + nCardW - nCardPad, nTitleH);
 
             // 本卡片的 min/max (独立缩放)
-            int nCardMax = 1;
-            int nCardMin = INT_MAX;
-            if (s < (int)m_segStats.size())
+            r_int32 nCardMax = 1;
+            r_int32 nCardMin = INT_MAX;
+            if (s < (r_int32)m_segStats.size())
             {
-                for (int i = 0; i < nRows; ++i)
+                for (r_int32 i = 0; i < nRows; ++i)
                 {
-                    int v = m_segStats[s].nDist[i];
+                    r_int32 v = m_segStats[s].nDist[i];
                     if (v > nCardMax) nCardMax = v;
                     if (v > 0 && v < nCardMin) nCardMin = v;
                 }
             }
             if (nCardMin == INT_MAX) nCardMin = 0;
-            int nRange = nCardMax - nCardMin;
+            r_int32 nRange = nCardMax - nCardMin;
             if (nRange <= 0) nRange = 1;
 
             // 12行迷你条
-            int barAreaX = cardX + nCardPad;
-            int barAreaW = nCardW - nCardPad * 2;
+            r_int32 barAreaX = cardX + nCardPad;
+            r_int32 barAreaW = nCardW - nCardPad * 2;
 
-            for (int r = 0; r < nRows; ++r)
+            for (r_int32 r = 0; r < nRows; ++r)
             {
-                int rowY = nTitleH + r * nRowH;
-                int nCount = (s < (int)m_segStats.size()) ? m_segStats[s].nDist[r] : 0;
+                r_int32 rowY = nTitleH + r * nRowH;
+                r_int32 nCount = (s < (r_int32)m_segStats.size()) ? m_segStats[s].nDist[r] : 0;
 
-                bool bUp = (r <= 4);
-                QColor clrBar = bUp ? clrUp : (r == 5 ? clrDim : clrDown);
+                bool bUp = (r <= UP_ROW_MAX_INDEX);
+                QColor clrBar = bUp ? clrUp : (r == FLAT_ROW_INDEX ? clrDim : clrDown);
 
                 // 数字区域 — 宽度48px, 适配5位数字
-                int nTextW = 48;
-                int nBarX = barAreaX;
-                int nBarW = barAreaW - nTextW - 6;
-                int nBarH = nRowH - 8;
-                int nBarY = rowY + 4;
+                r_int32 nTextW = 48;
+                r_int32 nBarX = barAreaX;
+                r_int32 nBarW = barAreaW - nTextW - 6;
+                r_int32 nBarH = nRowH - 8;
+                r_int32 nBarY = rowY + 4;
 
                 if (nBarW < 4) nBarW = 4;
 
                 // min-max 缩放 (本卡片独立)
                 if (nCount > 0)
                 {
-                    int nMinBarW = 6;
-                    int nFillW = nMinBarW + (int)((double)(nCount - nCardMin) / nRange * (nBarW - nMinBarW));
+                    r_int32 nMinBarW = 6;
+                    r_int32 nFillW = nMinBarW + (r_int32)((double)(nCount - nCardMin) / nRange * (nBarW - nMinBarW));
                     if (nFillW < nMinBarW) nFillW = nMinBarW;
                     if (nFillW > nBarW) nFillW = nBarW;
 
@@ -241,13 +245,13 @@ namespace tkc
     void CMarketDistTable::mouseMoveEvent(QMouseEvent* e)
     {
         // 布局常量 (与 paintEvent / mousePressEvent 一致)
-        int nLabelColW = 96;
-        int nCardGap   = 12;
-        int nTitleH    = 24;
-        int nRowH      = 24;
+        r_int32 nLabelColW = 96;
+        r_int32 nCardGap   = 12;
+        r_int32 nTitleH    = 24;
+        r_int32 nRowH      = 24;
 
-        int nX = e->pos().x();
-        int nY = e->pos().y();
+        r_int32 nX = e->pos().x();
+        r_int32 nY = e->pos().y();
 
         // 标签列或标题行: 普通箭头
         if (nX < nLabelColW || nY < nTitleH)
@@ -258,7 +262,7 @@ namespace tkc
         }
 
         // 行范围检查 (bucket 0-10)
-        int nRow = (nY - nTitleH) / nRowH;
+        r_int32 nRow = (nY - nTitleH) / nRowH;
         if (nRow < 0 || nRow >= 11)
         {
             setCursor(Qt::ArrowCursor);
@@ -268,7 +272,7 @@ namespace tkc
 
         // 列范围检查 (卡片区域, 排除间隙)
         const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
-        int nSegs = (int)segs.size();
+        r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0)
         {
             setCursor(Qt::ArrowCursor);
@@ -276,8 +280,8 @@ namespace tkc
             return;
         }
 
-        int nCardAreaW = width() - nLabelColW;
-        int nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
+        r_int32 nCardAreaW = width() - nLabelColW;
+        r_int32 nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
         if (nCardW <= 0)
         {
             setCursor(Qt::ArrowCursor);
@@ -285,8 +289,8 @@ namespace tkc
             return;
         }
 
-        int nRelX = nX - nLabelColW;
-        int nInCardX = nRelX % (nCardW + nCardGap);
+        r_int32 nRelX = nX - nLabelColW;
+        r_int32 nInCardX = nRelX % (nCardW + nCardGap);
         if (nInCardX < nCardW)
             setCursor(Qt::PointingHandCursor);
         else
@@ -304,13 +308,13 @@ namespace tkc
         }
 
         // 布局常量 (与 paintEvent 一致)
-        int nLabelColW = 96;
-        int nCardGap   = 12;
-        int nTitleH    = 24;
-        int nRowH      = 24;
+        r_int32 nLabelColW = 96;
+        r_int32 nCardGap   = 12;
+        r_int32 nTitleH    = 24;
+        r_int32 nRowH      = 24;
 
-        int nX = e->pos().x();
-        int nY = e->pos().y();
+        r_int32 nX = e->pos().x();
+        r_int32 nY = e->pos().y();
 
         // 标签列不响应
         if (nX < nLabelColW)
@@ -327,7 +331,7 @@ namespace tkc
         }
 
         const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
-        int nSegs = (int)segs.size();
+        r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0)
         {
             tkb::CWidget::mousePressEvent(e);
@@ -335,7 +339,7 @@ namespace tkc
         }
 
         // 确定行 (bucket 0-10)
-        int nRow = (nY - nTitleH) / nRowH;
+        r_int32 nRow = (nY - nTitleH) / nRowH;
         if (nRow < 0 || nRow >= 11)
         {
             tkb::CWidget::mousePressEvent(e);
@@ -343,18 +347,18 @@ namespace tkc
         }
 
         // 确定列 (卡片/板块索引)
-        int nCardAreaW = width() - nLabelColW;
-        int nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
+        r_int32 nCardAreaW = width() - nLabelColW;
+        r_int32 nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
         if (nCardW <= 0)
         {
             tkb::CWidget::mousePressEvent(e);
             return;
         }
 
-        int nRelX = nX - nLabelColW;
-        int nSeg  = nRelX / (nCardW + nCardGap);
+        r_int32 nRelX = nX - nLabelColW;
+        r_int32 nSeg  = nRelX / (nCardW + nCardGap);
         // 检查是否在卡片间隙
-        int nInCardX = nRelX - nSeg * (nCardW + nCardGap);
+        r_int32 nInCardX = nRelX - nSeg * (nCardW + nCardGap);
         if (nInCardX >= nCardW)
         {
             tkb::CWidget::mousePressEvent(e);

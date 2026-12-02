@@ -77,7 +77,7 @@ namespace tkb
             update();
         }
 
-        void setVisibleBars(int n)
+        void setVisibleBars(r_int32 n)
         {
             m_nVisibleBars = n;
             update();
@@ -100,21 +100,21 @@ namespace tkb
             painter.fillRect(rect(), TK_CLR(tkb::CLR_Quote_Canvas));
 
             // Y轴标签区域（右侧）
-            const int nYAxisWidth = 52;
+            const r_int32 nYAxisWidth = 52;
             QRect volRect(rect().left(), rect().top(),
                           rect().width() - nYAxisWidth, rect().height());
 
             QPen gridPen(TK_CLR(tkb::CLR_Quote_Grid));
             gridPen.setStyle(Qt::DotLine);
             painter.setPen(gridPen);
-            int gridCount = 4;
-            for (int i = 1; i < gridCount; ++i)
+            r_int32 gridCount = 4;
+            for (r_int32 i = 1; i < gridCount; ++i)
             {
-                int y = volRect.top() + (volRect.height() * i) / gridCount;
+                r_int32 y = volRect.top() + (volRect.height() * i) / gridCount;
                 painter.drawLine(volRect.left(), y, volRect.right(), y);
             }
 
-            auto drawVolCross = [&]() {
+            std::function<void()> drawVolCross = [&]() {
                 if (m_bCrossVisible && m_crossPos.x() >= 0 && m_crossPos.x() <= volRect.right())
                 {
                     QPen crossPen(TK_CLR(tkb::CLR_Quote_CrossHair));
@@ -126,14 +126,14 @@ namespace tkb
             };
 
             // 从缓存取数据 (构造时加载, 信号推送更新), 不在绘制时读数据中心
-            int nCount = 0;
+            r_int32 nCount = 0;
             double dMaxVolume = 0;
 
             if (KLINE_MODE_TIMESHARE == m_nKLineMode)
             {
                 // 分时模式: 量来自 m_timeShareCache
-                nCount = (int)m_timeShareCache.size();
-                for (const auto& p : m_timeShareCache)
+                nCount = (r_int32)m_timeShareCache.size();
+                for (const tks::CTimeShareKLinePtr& p : m_timeShareCache)
                 {
                     if (p->m_dVolume > dMaxVolume)
                         dMaxVolume = p->m_dVolume;
@@ -142,16 +142,16 @@ namespace tkb
             else
             {
                 // 日线模式: 量来自 m_dailyCache (可见范围)
-                int nTotal = (int)m_dailyCache.size();
-                int nStart = 0;
+                r_int32 nTotal = (r_int32)m_dailyCache.size();
+                r_int32 nStart = 0;
                 nCount = nTotal;
                 if (m_nVisibleBars > 0 && m_nVisibleBars < nTotal)
                 {
                     nStart = nTotal - m_nVisibleBars;
                     nCount = m_nVisibleBars;
                 }
-                int idx = 0;
-                for (const auto& pair : m_dailyCache)
+                r_int32 idx = 0;
+                for (const pair<const r_int32, tks::CDailyKLinePtr>& pair : m_dailyCache)
                 {
                     if (idx >= nStart && idx < nStart + nCount)
                     {
@@ -176,51 +176,51 @@ namespace tkb
             if (KLINE_MODE_TIMESHARE == m_nKLineMode)
             {
                 // 固定 240 分钟交易日, 按实际时间映射 x 轴
-                const int nTotalSlots = 240;
-                auto timeToSlot = [](r_int64 nTimeMs) -> int {
+                const r_int32 nTotalSlots = 240;
+                std::function<r_int32(r_int64)> timeToSlot = [](r_int64 nTimeMs) -> r_int32 {
                     QDateTime dt = QDateTime::fromMSecsSinceEpoch(nTimeMs);
                     QTime t = dt.time();
-                    int nHour = t.hour();
-                    int nMin = t.minute();
+                    r_int32 nHour = t.hour();
+                    r_int32 nMin = t.minute();
                     if (nHour < 12) {
-                        int slot = (nHour - 9) * 60 + (nMin - 30);
+                        r_int32 slot = (nHour - 9) * 60 + (nMin - 30);
                         return qBound(0, slot, 119);
                     } else {
-                        int slot = (nHour - 13) * 60 + nMin + 120;
+                        r_int32 slot = (nHour - 13) * 60 + nMin + 120;
                         return qBound(120, slot, nTotalSlots - 1);
                     }
                 };
                 double dSlotW = volRect.width() * 1.0 / (nTotalSlots - 1);
-                for (int i = 0; i < nCount; ++i)
+                for (r_int32 i = 0; i < nCount; ++i)
                 {
-                    int slot = timeToSlot(m_timeShareCache[i]->m_nTime);
-                    int x = volRect.left() + (int)(slot * dSlotW);
-                    int barHeight = (int)((m_timeShareCache[i]->m_dVolume / dMaxVolume) * (volRect.height() - 4));
+                    r_int32 slot = timeToSlot(m_timeShareCache[i]->m_nTime);
+                    r_int32 x = volRect.left() + (r_int32)(slot * dSlotW);
+                    r_int32 barHeight = (r_int32)((m_timeShareCache[i]->m_dVolume / dMaxVolume) * (volRect.height() - 4));
                     barHeight = qMax(1, barHeight);
-                    int y = volRect.top() + volRect.height() - barHeight;
+                    r_int32 y = volRect.top() + volRect.height() - barHeight;
                     painter.fillRect(x, y, 1, barHeight, volColor);
                 }
             }
             else
             {
-                int nTotal = (int)m_dailyCache.size();
-                int nStart = 0;
-                int nVisible = nTotal;
+                r_int32 nTotal = (r_int32)m_dailyCache.size();
+                r_int32 nStart = 0;
+                r_int32 nVisible = nTotal;
                 if (m_nVisibleBars > 0 && m_nVisibleBars < nTotal)
                 {
                     nStart = nTotal - m_nVisibleBars;
                     nVisible = m_nVisibleBars;
                 }
-                int idx = 0;
-                int drawIdx = 0;
-                for (const auto& pair : m_dailyCache)
+                r_int32 idx = 0;
+                r_int32 drawIdx = 0;
+                for (const pair<const r_int32, tks::CDailyKLinePtr>& pair : m_dailyCache)
                 {
                     if (idx >= nStart && idx < nStart + nVisible)
                     {
-                        int x = volRect.left() + (int)(drawIdx * dRatioX);
-                        int barHeight = (int)((pair.second->m_dVolume / dMaxVolume) * (volRect.height() - 4));
+                        r_int32 x = volRect.left() + (r_int32)(drawIdx * dRatioX);
+                        r_int32 barHeight = (r_int32)((pair.second->m_dVolume / dMaxVolume) * (volRect.height() - 4));
                         barHeight = qMax(1, barHeight);
-                        int y = volRect.top() + volRect.height() - barHeight;
+                        r_int32 y = volRect.top() + volRect.height() - barHeight;
                         painter.fillRect(x, y, 1, barHeight, volColor);
                         ++drawIdx;
                     }
@@ -239,20 +239,20 @@ namespace tkb
         {
             painter->setPen(TK_CLR(tkb::CLR_Quote_TabInactive));
             QFontMetrics fm = painter->fontMetrics();
-            const int nPadding = 4;
+            const r_int32 nPadding = 4;
 
             // 3个刻度: 最大值、中间值、0
-            for (int i = 0; i <= 2; ++i)
+            for (r_int32 i = 0; i <= 2; ++i)
             {
                 double t = (double)i / 2.0;
                 double vol = dMaxVol * (1.0 - t);
-                int y = rt.top() + (int)(t * (rt.height() - 4)) + 2;
+                r_int32 y = rt.top() + (r_int32)(t * (rt.height() - 4)) + 2;
                 QString text;
                 if (vol >= 10000)
                     text = QString::number(vol / 10000.0, 'f', 1) + "万";
                 else
-                    text = QString::number((int)vol);
-                int textWidth = fm.horizontalAdvance(text);
+                    text = QString::number((r_int32)vol);
+                r_int32 textWidth = fm.horizontalAdvance(text);
                 painter->drawText(rt.right() - textWidth - nPadding, y + fm.ascent(), text);
             }
         }
@@ -273,7 +273,7 @@ namespace tkb
     private:
         r_uint64                                m_uStockKey;
         EKLineMode                              m_nKLineMode;
-        int                                     m_nVisibleBars;
+        r_int32                                     m_nVisibleBars;
         bool                                    m_bCrossVisible;
         QPoint                                  m_crossPos;
         map<r_int32, tks::CDailyKLinePtr>       m_dailyCache;
@@ -307,7 +307,7 @@ namespace tkb
         CKLineGraphWidget*                          m_pGraphWidget;
         CVolumeWidget*                              m_pVolumeWidget;
         EKLineMode                                  m_nKLineMode;
-        int                                         m_nVisibleBars;
+        r_int32                                         m_nVisibleBars;
         bool                                        m_bCrossVisible;
         QPoint                                      m_mousePos;
     };
@@ -355,7 +355,7 @@ namespace tkb
         update();
     }
 
-    void CKLineWidget::setVisibleBars(int n)
+    void CKLineWidget::setVisibleBars(r_int32 n)
     {
         impl->m_nVisibleBars = n;
         TK_CALLFUNC(impl->m_pGraphWidget, setVisibleBars, n);
@@ -448,12 +448,12 @@ namespace tkb
         impl->m_pVolumeWidget->setCrossHairState(bVisible, volPos);
     }
 
-    bool CKLineWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CKLineWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CKLineWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CKLineWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

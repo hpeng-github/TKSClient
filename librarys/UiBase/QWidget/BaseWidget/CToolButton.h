@@ -11,13 +11,13 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CToolButton(int nID, QWidget* parent = nullptr);
-        CToolButton(int nID, const QString& qsSvgFile, QWidget* parent = nullptr);
+        CToolButton(r_int32 nID, QWidget* parent = nullptr);
+        CToolButton(r_int32 nID, const QString& qsSvgFile, QWidget* parent = nullptr);
         virtual ~CToolButton();
 
     protected:
 
-        const int                                 c_nID;
+        const r_int32                                 c_nID;
     };
 }
 #endif

@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtRpcSession.h — Xt RPC session (implements IRpcSession)
  *
  *  Wraps a TcpSession with Xt-specific RPC semantics:
@@ -53,7 +53,7 @@ public:
     /// Connect to Xt server
     /// Initializes NetFactory if needed, creates TcpSession, sets up XtProtocolHandler
     /// @return true on success
-    bool connect(std::string_view host, std::uint16_t port);
+    bool connect(std::string_view host, r_uint16 port);
 
     /// Disconnect and clean up
     void disconnect();
@@ -62,12 +62,12 @@ public:
 
     void setDispatcher(std::shared_ptr<IRpcDispatcher> dispatcher) override;
 
-    RpcFuturePtr request(std::uint16_t cmd, ByteSpan payload,
+    RpcFuturePtr request(r_uint16 cmd, ByteSpan payload,
         std::chrono::milliseconds timeout = std::chrono::seconds(30)) override;
 
-    void notify(std::uint16_t cmd, ByteSpan payload) override;
-    void push(std::uint16_t cmd, ByteSpan payload) override;
-    RpcFuturePtr subscribe(std::uint16_t cmd, ByteSpan payload) override;
+    void notify(r_uint16 cmd, ByteSpan payload) override;
+    void push(r_uint16 cmd, ByteSpan payload) override;
+    RpcFuturePtr subscribe(r_uint16 cmd, ByteSpan payload) override;
 
     void setConnectedHandler(ConnectedHandler h) override;
     void setDisconnectedHandler(DisconnectedHandler h) override;
@@ -78,23 +78,23 @@ public:
     /// Request using type-safe XtCmd
     RpcFuturePtr request(XtCmd cmd, ByteSpan payload,
         std::chrono::milliseconds timeout = std::chrono::seconds(30)) {
-        return request(static_cast<std::uint16_t>(cmd), payload, timeout);
+        return request(static_cast<r_uint16>(cmd), payload, timeout);
     }
 
     /// Notify using type-safe XtCmd
     void notify(XtCmd cmd, ByteSpan payload) {
-        notify(static_cast<std::uint16_t>(cmd), payload);
+        notify(static_cast<r_uint16>(cmd), payload);
     }
 
     /// Subscribe using type-safe XtCmd
     RpcFuturePtr subscribe(XtCmd cmd, ByteSpan payload) {
-        return subscribe(static_cast<std::uint16_t>(cmd), payload);
+        return subscribe(static_cast<r_uint16>(cmd), payload);
     }
 
     // ── BSON convenience layer ───────────────────────────
 
     /// Xt BSON RPC command (matches old protocol NET_CMD_RPC = 3)
-    static constexpr std::uint16_t kBsonRpcCmd = 3;
+    static constexpr r_uint16 kBsonRpcCmd = 3;
 
     /// BSON RPC 请求（同步等待）
     /// 构建 {func, params} BSON，发送后等待响应，返回 params JSON
@@ -146,16 +146,16 @@ private:
     std::shared_ptr<IRpcDispatcher>        m_dispatcher;
 
     // Pending requests: seq → future
-    std::unordered_map<std::uint32_t, std::shared_ptr<class XtRpcFuture>> m_pending;
+    std::unordered_map<r_uint32, std::shared_ptr<class XtRpcFuture> > m_pending;
     std::mutex                             m_pendingMutex;
-    std::atomic<std::uint32_t>             m_nextSeq{1};
+    std::atomic<r_uint32>             m_nextSeq{1};
 
     // Multi-shard accumulation: seq → state (bsonRequestAll)
-    std::unordered_map<std::uint32_t, std::shared_ptr<MultiAccum>> m_multiAccum;
+    std::unordered_map<r_uint32, std::shared_ptr<MultiAccum> > m_multiAccum;
     std::mutex                             m_multiMutex;
 
     // Subscribe callbacks: cmd → callback
-    std::unordered_map<std::uint16_t, XtSubCallbackFunc> m_subCallbacks;
+    std::unordered_map<r_uint16, XtSubCallbackFunc> m_subCallbacks;
     std::mutex                             m_subMutex;
 
     // Lifecycle handlers
@@ -172,7 +172,7 @@ private:
     // Auto-reconnect
     bool                                  m_bAutoReconnect{true};
     std::string                           m_host;
-    std::uint16_t                         m_port{0};
+    r_uint16                         m_port{0};
     std::atomic<bool>                     m_reconnectRunning{false};
     std::thread                           m_reconnectThread;
     ReconnectPolicy                       m_reconnectPolicy;

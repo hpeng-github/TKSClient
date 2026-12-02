@@ -1,4 +1,4 @@
-#include "CInstantQuoteWidget.h"
+﻿#include "CInstantQuoteWidget.h"
 #include "CInstantQuoteParts.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <UiResource/CThemeManager.h>
@@ -32,6 +32,8 @@ namespace tkc
     /************************************************************************/
     CInstantQuoteWidget::CInstantQuoteWidget(QWidget* parent /*= nullptr*/)
         : Super("instant_quote_widget")
+        , m_uSubscribedKey(0)
+        , m_pRefreshTimer(nullptr)
     {
         impl = boost::make_shared<CInstantQuoteWidgetPrivate>(this);
 
@@ -48,7 +50,7 @@ namespace tkc
 
     }
 
-    void CInstantQuoteWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CInstantQuoteWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
         TK_CALLFUNC(impl->m_pContractBasicWidget, setInstrument, ptrIns);
         TK_CALLFUNC(impl->m_pPriceTierWidget, setInstrument, ptrIns);
@@ -73,9 +75,10 @@ namespace tkc
         std::vector<r_uint64> keys = { uKey };
         QPointer<CInstantQuoteWidget> pThis(this);
         m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-            keys, [pThis](const std::vector<tks::CInstrumentPricePtr>&) {
+            keys, [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
                 QMetaObject::invokeMethod(pThis.data(), [pThis]() {
-                    if (pThis) pThis->refreshPrice();
+                    if (pThis && pThis->isVisible())
+                        pThis->refreshPrice();
                 }, Qt::QueuedConnection);
             });
 
@@ -88,7 +91,7 @@ namespace tkc
         if (m_uSubscribedKey == 0)
             return;
 
-        tks::CInstrumentPricePtr ptrPrice =
+        tks::CStockInstrumentPricePtr ptrPrice =
             tkd::CQuotePriceCenter::instance()->getPrice(m_uSubscribedKey);
 
         if (impl->m_pContractBasicWidget)
@@ -119,14 +122,22 @@ namespace tkc
             m_pRefreshTimer->stop();
     }
 
-    bool CInstantQuoteWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CInstantQuoteWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CInstantQuoteWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CInstantQuoteWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
+    }
+
+    void CInstantQuoteWidget::showEvent(QShowEvent* e)
+    {
+        // 变为可见时刷新一次 (不可见期间回调被跳过)
+        if (m_uSubscribedKey != 0)
+            refreshPrice();
+        tkb::CWidget::showEvent(e);
     }
 
     void CInstantQuoteWidget::createUi()

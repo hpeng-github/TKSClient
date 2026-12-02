@@ -21,10 +21,10 @@ namespace tkc
     class DLL_TRANS_UIMAIN CPanelGroup : public QObject
     {
     public:
-        CPanelGroup(int nGroupID, QObject* parent = nullptr);
+        CPanelGroup(r_int32 nGroupID, QObject* parent = nullptr);
         virtual ~CPanelGroup();
 
-        int groupID() const;
+        r_int32 groupID() const;
         void initAllWindow();
         void raiseAllWindow();
         void addWindow(tkb::IDockWindow* pWindow);
@@ -33,8 +33,8 @@ namespace tkc
 
     protected:
 
-        int                                       m_nGroupID;
-        QMap<int, tkb::IDockWindow*>              m_windows;
+        r_int32                                       m_nGroupID;
+        QMap<r_int32, tkb::IDockWindow*>              m_windows;
     };
 }
 

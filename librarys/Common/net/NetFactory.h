@@ -46,17 +46,17 @@ public:
     // ── Vendor registration ────────────────────────────────
 
     /// Register a vendor protocol
-    /// @param vendorId e.g. "Xt", "Other"
+    /// @param vendorID e.g. "Xt", "Other"
     /// @param phCreator Creates IProtocolHandler for each new session
     /// @param rdCreator Creates IRpcDispatcher for RPC dispatch
-    void registerVendor(std::string_view vendorId,
+    void registerVendor(std::string_view vendorID,
                         ProtocolHandlerCreator phCreator,
                         RpcDispatcherCreator rdCreator);
 
     // ── Server creation ────────────────────────────────────
 
     /// Create a TCP server bound to the given port
-    /// @param vendorId Vendor protocol to use (empty = raw mode)
+    /// @param vendorID Vendor protocol to use (empty = raw mode)
     std::shared_ptr<TcpServer> createServer(const ServerConfig& config,
                                             std::string_view vendor = "");
 

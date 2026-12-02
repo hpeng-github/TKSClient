@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKDEF_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKDEF_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKDEF_H__
 
 #include <utils/Func/CFlags.h>
@@ -32,8 +32,8 @@ namespace tkb
     static const bool Restore = false;
     static const char* const ClosedProperty = "close";
     static const char* const DirtyProperty = "dirty";
-    extern const int FloatingWidgetDragStartEvent;
-    extern const int DockedWidgetDragStartEvent;
+    extern const r_int32 FloatingWidgetDragStartEvent;
+    extern const r_int32 DockedWidgetDragStartEvent;
 
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
     xcb_atom_t xcb_get_atom(const char* name);
@@ -49,7 +49,7 @@ namespace tkb
         using QPair<Qt::Orientation, bool>::QPair;
         Qt::Orientation orientation() const { return this->first; }
         bool append() const { return this->second; }
-        int insertOffset() const { return append() ? 1 : 0; }
+        r_int32 insertOffset() const { return append() ? 1 : 0; }
     };
 
 #ifdef TK_DEBUG_PRINT
@@ -271,7 +271,7 @@ namespace tkb
     ESideBarLocation toSideBarLocation(EDockAreaState eArea);
     CDockInsertParam dockAreaInsertParameters(EDockAreaState area);
 
-    void setButtonIcon(QAbstractButton* button, QStyle::StandardPixmap standarPixmap, ETitleBarIcon eCustomIconId);
+    void setButtonIcon(QAbstractButton* button, QStyle::StandardPixmap standarPixmap, ETitleBarIcon eCustomIconID);
     void repolishStyle(QWidget* pWidget, ERepolishChildOptions eOption = Repolish_Ignore);
     void hideEmptyParentSplitters(CDockSplitter* pSplitter);
     void replaceSplitterWidget(QSplitter* pSplitter, QWidget* pFrom, QWidget* pTo);

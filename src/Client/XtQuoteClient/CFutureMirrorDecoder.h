@@ -1,10 +1,10 @@
-/**
+﻿/**
  *  CFutureMirrorDecoder.h — XtServer 期货镜像全推数据解码器
  *
  *  包装 CMirrorDecoder，输出 CFutureInstrumentPricePtr。
  *  解码管线与股票相同 (zlib→BSON→p4delta)，区别在于：
  *    - 期货特有字段映射：持仓量("3")、前结算("4")、今结算("b")、估结算("q")
- *    - 输出类型为 CFutureInstrumentPrice (继承自 CInstrumentPriceBase)
+ *    - 输出类型为 CFutureInstrumentPrice (继承自 CInstrumentPrice)
  *
  *  隔离原则：股票 CMirrorDecoder 完全独立，互不影响。
  *
@@ -42,7 +42,7 @@ namespace tksc
 
         /// 将股票价格转换为期货价格 (复制基类字段)
         tks::CFutureInstrumentPricePtr convertPrice(
-            const tks::CInstrumentPricePtr& pStockPrice) const;
+            const tks::CStockInstrumentPricePtr& pStockPrice) const;
     };
 }
 

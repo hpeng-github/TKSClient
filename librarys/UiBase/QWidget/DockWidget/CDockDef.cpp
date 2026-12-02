@@ -1,10 +1,10 @@
-#include "CDockDef.h"
+﻿#include "CDockDef.h"
 #include "CDockSplitter.h"
 
 namespace tkb
 {
-    const int FloatingWidgetDragStartEvent = QEvent::registerEventType();
-    const int DockedWidgetDragStartEvent = QEvent::registerEventType();
+    const r_int32 FloatingWidgetDragStartEvent = QEvent::registerEventType();
+    const r_int32 DockedWidgetDragStartEvent = QEvent::registerEventType();
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
     static QString _window_manager;
     static QHash<QString, xcb_atom_t> _xcb_atom_cache;
@@ -38,7 +38,7 @@ namespace tkb
         {
             return XCB_ATOM_NONE;
         }
-        auto key = QString(name);
+        QString key = QString(name);
         if (_xcb_atom_cache.contains(key))
         {
             return _xcb_atom_cache[key];
@@ -67,7 +67,7 @@ namespace tkb
     //============================================================================
     void xcb_update_prop(bool set, WId window, const char* type, const char* prop, const char* prop2)
     {
-        auto connection = x11_connection();
+        xcb_connection_t* connection = x11_connection();
         xcb_atom_t type_atom = xcb_get_atom(type);
         xcb_atom_t prop_atom = xcb_get_atom(prop);
         xcb_client_message_event_t event;
@@ -90,7 +90,7 @@ namespace tkb
 
 
     //============================================================================
-    xcb_get_property_reply_t* _xcb_get_props(WId window, const char* type, unsigned int atom_type)
+    xcb_get_property_reply_t* _xcb_get_props(WId window, const char* type, r_uint32 atom_type)
     {
         if (!is_platform_x11())
         {
@@ -116,7 +116,7 @@ namespace tkb
 
     //============================================================================
     template <typename T>
-    void xcb_get_prop_list(WId window, const char* type, QVector<T>& ret, unsigned int atom_type)
+    void xcb_get_prop_list(WId window, const char* type, QVector<T>& ret, r_uint32 atom_type)
     {
         xcb_get_property_reply_t* reply = _xcb_get_props(window, type, atom_type);
         if (reply && reply->format == 32 && reply->type == atom_type && reply->value_len > 0)
@@ -166,10 +166,10 @@ namespace tkb
         xcb_get_prop_list(window, type, atoms, XCB_ATOM_ATOM);
         qDebug() << "\n\n!!!" << type << "  -  " << atoms.length();
         xcb_connection_t* connection = x11_connection();
-        for (auto atom : atoms)
+        for (xcb_atom_t atom : atoms)
         {
-            auto foo = xcb_get_atom_name(connection, atom);
-            auto bar = xcb_get_atom_name_reply(connection, foo, nullptr);
+            xcb_get_atom_name_cookie_t foo = xcb_get_atom_name(connection, atom);
+            xcb_get_atom_name_reply_t* bar = xcb_get_atom_name_reply(connection, foo, nullptr);
             qDebug() << "\t" << xcb_get_atom_name_name(bar);
             free(bar);
         }
@@ -192,7 +192,7 @@ namespace tkb
         }
         QVector<xcb_atom_t> atoms;
         xcb_get_prop_list(window, type, atoms, XCB_ATOM_ATOM);
-        int index = atoms.indexOf(prop_atom);
+        r_int32 index = atoms.indexOf(prop_atom);
         if (state && index == -1)
         {
             atoms.push_back(prop_atom);
@@ -231,7 +231,7 @@ namespace tkb
         if (sup_windows.length() == 0)
         {
             // This doesn't seem to be in use anymore, but wmctrl does the same so lets play safe.
-            // Both XCB_ATOM_CARDINAL and XCB_ATOM_WINDOW break down to a uint32_t, so reusing sup_windows should be fine.
+            // Both XCB_ATOM_CARDINAL and XCB_ATOM_WINDOW break down to a r_uint32, so reusing sup_windows should be fine.
             xcb_get_prop_list(root, "_WIN_SUPPORTING_WM_CHECK", sup_windows, XCB_ATOM_CARDINAL);
         }
         if (sup_windows.length() == 0)
@@ -351,10 +351,10 @@ namespace tkb
         return SB_None;
     }
 
-    void setButtonIcon(QAbstractButton* button, QStyle::StandardPixmap standarPixmap, ETitleBarIcon eCustomIconId)
+    void setButtonIcon(QAbstractButton* button, QStyle::StandardPixmap standarPixmap, ETitleBarIcon eCustomIconID)
     {
         // First we try to use custom icons if available
-        QIcon Icon; /*= CDockConfig::iconProvider().customIcon(eCustomIconId);
+        QIcon Icon; /*= CDockConfig::iconProvider().customIcon(eCustomIconID);
         if (!Icon.isNull())
         {
             button->setIcon(Icon);
@@ -387,7 +387,7 @@ namespace tkb
 
     void replaceSplitterWidget(QSplitter* pSplitter, QWidget* pFrom, QWidget* pTo)
     {
-        int nIndex = pSplitter->indexOf(pFrom);
+        r_int32 nIndex = pSplitter->indexOf(pFrom);
         pFrom->setParent(nullptr);
         pSplitter->insertWidget(nIndex, pTo);
     }

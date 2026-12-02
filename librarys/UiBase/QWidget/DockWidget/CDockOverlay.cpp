@@ -1,4 +1,4 @@
-#include "CDockOverlay.h"
+﻿#include "CDockOverlay.h"
 
 #include "CDockArea.h"
 #include "CDockTitleBar.h"
@@ -11,9 +11,9 @@
 
 namespace tkb
 {
-    static const int InvalidTabIndex = -2;
-    static const int AutoHideAreaWidth = 32;
-    static const int AutoHideAreaMouseZone = 8;
+    static const r_int32 InvalidTabIndex = -2;
+    static const r_int32 AutoHideAreaWidth = 32;
+    static const r_int32 AutoHideAreaMouseZone = 8;
 
     /************************************************************************/
     /* class CDockOverlayPrivate                                            */
@@ -33,7 +33,7 @@ namespace tkb
 
         }
 
-        int sideBarOverlaySize(ESideBarLocation loaction)
+        r_int32 sideBarOverlaySize(ESideBarLocation loaction)
         {
             IDockPanel* pPanel = qobject_cast<IDockPanel*>(m_pTargetWidget.data());
             CAutoHideSideBar* pSideBar = pPanel->autoHideSideBar(loaction);
@@ -47,7 +47,7 @@ namespace tkb
             }
         }
 
-        int sideBarMouseZone(ESideBarLocation loaction)
+        r_int32 sideBarMouseZone(ESideBarLocation loaction)
         {
             IDockPanel* pPanel = qobject_cast<IDockPanel*>(m_pTargetWidget.data());
             CAutoHideSideBar* pSideBar = pPanel->autoHideSideBar(loaction);
@@ -62,7 +62,7 @@ namespace tkb
         }
 
         CDockOverlay*                                impl;
-        int                                          m_nTabIndex;
+        r_int32                                          m_nTabIndex;
         bool                                         m_bDropPreviewEnabled;
         QRect                                        m_dropAreaRect;
         CDockOverlayCross*                           m_pCross;
@@ -205,7 +205,7 @@ namespace tkb
             const qreal metric = dropIndicatiorWidth(label);
             const QSizeF size(metric, metric);
 
-            int nArea = label->property("dockWidgetArea").toInt();
+            r_int32 nArea = label->property("dockWidgetArea").toInt();
             label->setPixmap(createHighDpiDropIndicatorPixmap(size, (EDockAreaState)nArea, m_eMode));
         }
 
@@ -485,7 +485,7 @@ namespace tkb
         return result;
     }
 
-    int CDockOverlay::tabIndexUnderCursor() const
+    r_int32 CDockOverlay::tabIndexUnderCursor() const
     {
         return impl->m_nTabIndex;
     }
@@ -620,15 +620,15 @@ namespace tkb
         return result;
     }
 
-    static int areaAlignment(const EDockAreaState area)
+    static r_int32 areaAlignment(const EDockAreaState area)
     {
         switch (area)
         {
-        case Area_Top: return (int)Qt::AlignHCenter | Qt::AlignBottom;
-        case Area_Right: return (int)Qt::AlignLeft | Qt::AlignVCenter;
-        case Area_Bottom: return (int)Qt::AlignHCenter | Qt::AlignTop;
-        case Area_Left: return (int)Qt::AlignRight | Qt::AlignVCenter;
-        case Area_Center:  return (int)Qt::AlignCenter;
+        case Area_Top: return (r_int32)Qt::AlignHCenter | Qt::AlignBottom;
+        case Area_Right: return (r_int32)Qt::AlignLeft | Qt::AlignVCenter;
+        case Area_Bottom: return (r_int32)Qt::AlignHCenter | Qt::AlignTop;
+        case Area_Left: return (r_int32)Qt::AlignRight | Qt::AlignVCenter;
+        case Area_Center:  return (r_int32)Qt::AlignCenter;
         default: return Qt::AlignCenter;
         }
     }
@@ -811,7 +811,7 @@ namespace tkb
         const EDockAreaStates areas = impl->m_pDockOverlay->allowedAreas();
 
         // Update visibility of area widgets based on allowedAreas.
-        for (int i = 0; i < allAreas.count(); ++i)
+        for (r_int32 i = 0; i < allAreas.count(); ++i)
         {
             QPoint pt = impl->areaGridPosition(allAreas.at(i));
             QLayoutItem* pItem = impl->m_pGridLayout->itemAtPosition(pt.x(), pt.y());
@@ -824,7 +824,7 @@ namespace tkb
 
     void CDockOverlayCross::setIconColors(const QString& qsColors)
     {
-        static const QMap<QString, int> colorCompenentStringMap{
+        static const QMap<QString, r_int32> colorCompenentStringMap{
             {"Frame", CDockOverlayCross::Color_Frame},
             {"Background", CDockOverlayCross::Color_WindowBackground},
             {"Overlay", CDockOverlayCross::Color_Overlay},
@@ -841,7 +841,7 @@ namespace tkb
         for (const QString& qsColor : colorList)
         {
             QStringList componentColor = qsColor.split('=', skipParts);
-            int nComponent = colorCompenentStringMap.value(componentColor[0], -1);
+            r_int32 nComponent = colorCompenentStringMap.value(componentColor[0], -1);
             if (nComponent < 0)
             {
                 continue;

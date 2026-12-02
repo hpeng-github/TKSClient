@@ -1,4 +1,4 @@
-#include "CHomeOverviewPage.h"
+﻿#include "CHomeOverviewPage.h"
 #include "CMarketIndexBar.h"
 #include "CMarketSegmentTable.h"
 #include "CMarketDistTable.h"
@@ -50,8 +50,8 @@ namespace tkc
             p.setPen(clrText);
 
             QFontMetrics fm(font);
-            int nTextY = (height() - 2 - fm.height()) / 2 + fm.ascent();
-            int nTextX = (width() - fm.horizontalAdvance(text())) / 2;
+            r_int32 nTextY = (height() - 2 - fm.height()) / 2 + fm.ascent();
+            r_int32 nTextX = (width() - fm.horizontalAdvance(text())) / 2;
             p.drawText(nTextX, nTextY, text());
 
             if (bChecked)
@@ -67,7 +67,7 @@ namespace tkc
         { "SH", "000688", "科创50",  0, 0 },
         { "SH", "000300", "沪深300", 0, 0 },
     };
-    static const int s_nIndexCount = sizeof(s_indexEntries) / sizeof(s_indexEntries[0]);
+    static const r_int32 s_nIndexCount = sizeof(s_indexEntries) / sizeof(s_indexEntries[0]);
 
     // 期货指数 (假数据, basePrice > 0 表示使用假数据模式)
     static IndexEntry s_futureIndexEntries[] = {
@@ -78,7 +78,7 @@ namespace tkc
         { "DF", "I主力",   "铁矿石主力",  0, 865.0 },
         { "INE","SC主力",  "原油主力",    0, 625.0 },
     };
-    static const int s_nFutureIndexCount = sizeof(s_futureIndexEntries) / sizeof(s_futureIndexEntries[0]);
+    static const r_int32 s_nFutureIndexCount = sizeof(s_futureIndexEntries) / sizeof(s_futureIndexEntries[0]);
 
     // 期货板块名称 (与 s_futureSegments 对应: 全市场/中金所/上期所/大商所/郑商所/能源中心/广期所/自选)
     static const QStringList s_futureSegNames = {
@@ -118,23 +118,23 @@ namespace tkc
 
         // 切换信号
         QObject::connect(m_pBtnStock, &QToolButton::clicked, this, [this]() {
-            tksc::CClientManager::instance()->setMarketType(tksc::CClientManager::MT_STOCK);
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_EQUITY);
         });
         QObject::connect(m_pBtnFuture, &QToolButton::clicked, this, [this]() {
-            tksc::CClientManager::instance()->setMarketType(tksc::CClientManager::MT_FUTURE);
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_FUTURE);
         });
         QObject::connect(m_pBtnOption, &QToolButton::clicked, this, [this]() {
-            tksc::CClientManager::instance()->setMarketType(tksc::CClientManager::MT_OPTION);
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_OPTION);
         });
 
         // 订阅全局市场类型变更
-        tksc::CClientManager::instance()->connectMarketTypeChanged([this]() { onMarketTypeChanged(); });
+        tksc::CClientManager::instance()->connectSecurityDomainChanged([this]() { onSecurityDomainChanged(); });
 
         // ── 顶部: 指数卡片 ──
         addSectionTitle(QStringLiteral("市场指数"), QColor("#4A90D9"), fa::fa_arrow_trend_up);
         m_pIndexBar = new CMarketIndexBar(this);
         QList<IndexEntry> entries;
-        for (int i = 0; i < s_nIndexCount; ++i)
+        for (r_int32 i = 0; i < s_nIndexCount; ++i)
             entries << s_indexEntries[i];
         m_pIndexBar->setIndices(entries);
         addWidget(m_pIndexBar, 90);
@@ -153,12 +153,10 @@ namespace tkc
         m_pDistTable = new CMarketDistTable(this);
         addWidget(m_pDistTable, 310);
 
-        // ── 3s 定时器刷新 ──
+        // ── 3s 定时器刷新 (showEvent 启动, hideEvent 暂停) ──
         m_pTimer = new QTimer(this);
         m_pTimer->setInterval(3000);
         QObject::connect(m_pTimer, &QTimer::timeout, this, &CHomeOverviewPage::refreshDisplay);
-        m_pTimer->start();
-        refreshDisplay();
     }
 
     CHomeOverviewPage::~CHomeOverviewPage()
@@ -166,19 +164,19 @@ namespace tkc
         if (m_pTimer) m_pTimer->stop();
     }
 
-    void CHomeOverviewPage::onMarketTypeChanged()
+    void CHomeOverviewPage::onSecurityDomainChanged()
     {
-        tksc::CClientManager::EMarketType eType = tksc::CClientManager::instance()->getMarketType();
+        tkq::ESecurityDomain eType = tksc::CClientManager::instance()->getSecurityDomain();
         switch (eType)
         {
-        case tksc::CClientManager::MT_STOCK:
+        case tkq::TKSD_EQUITY:
             m_pBtnStock->setChecked(true);
             // 切换到股票指数
             if (m_pIndexBar)
             {
                 m_pIndexBar->setFakeMode(false);
                 QList<IndexEntry> entries;
-                for (int i = 0; i < s_nIndexCount; ++i)
+                for (r_int32 i = 0; i < s_nIndexCount; ++i)
                     entries << s_indexEntries[i];
                 m_pIndexBar->setIndices(entries);
             }
@@ -188,14 +186,14 @@ namespace tkc
             if (m_pDistTable)
                 m_pDistTable->setCustomNames(QStringList());
             break;
-        case tksc::CClientManager::MT_FUTURE:
+        case tkq::TKSD_FUTURE:
             m_pBtnFuture->setChecked(true);
             // 切换到期货指数 (假数据模式)
             if (m_pIndexBar)
             {
                 m_pIndexBar->setFakeMode(true);
                 QList<IndexEntry> entries;
-                for (int i = 0; i < s_nFutureIndexCount; ++i)
+                for (r_int32 i = 0; i < s_nFutureIndexCount; ++i)
                     entries << s_futureIndexEntries[i];
                 m_pIndexBar->setIndices(entries);
             }
@@ -205,14 +203,14 @@ namespace tkc
             if (m_pDistTable)
                 m_pDistTable->setCustomNames(s_futureSegNames);
             break;
-        case tksc::CClientManager::MT_OPTION:
+        case tkq::TKSD_OPTION:
             m_pBtnOption->setChecked(true);
             // 期权也使用假数据模式 (复用期货指数)
             if (m_pIndexBar)
             {
                 m_pIndexBar->setFakeMode(true);
                 QList<IndexEntry> entries;
-                for (int i = 0; i < s_nFutureIndexCount; ++i)
+                for (r_int32 i = 0; i < s_nFutureIndexCount; ++i)
                     entries << s_futureIndexEntries[i];
                 m_pIndexBar->setIndices(entries);
             }
@@ -225,15 +223,35 @@ namespace tkc
         refreshDisplay();
     }
 
+    void CHomeOverviewPage::showEvent(QShowEvent* e)
+    {
+        // 变为可见时恢复定时器 + 立即刷新一次
+        if (m_pTimer && !m_pTimer->isActive())
+            m_pTimer->start();
+        refreshDisplay();
+        QWidget::showEvent(e);
+    }
+
+    void CHomeOverviewPage::hideEvent(QHideEvent* e)
+    {
+        // 不可见时暂停定时器, 避免无意义的数据拉取和重绘
+        if (m_pTimer)
+            m_pTimer->stop();
+        QWidget::hideEvent(e);
+    }
+
     void CHomeOverviewPage::refreshDisplay()
     {
+        if (!isVisible())
+            return;
+
         // 指数卡片
         if (m_pIndexBar)
             m_pIndexBar->refreshData();
 
         // 板块统计 — 按市场类型切换数据源
-        tksc::CClientManager::EMarketType eType = tksc::CClientManager::instance()->getMarketType();
-        if (eType == tksc::CClientManager::MT_FUTURE || eType == tksc::CClientManager::MT_OPTION)
+        tkq::ESecurityDomain eType = tksc::CClientManager::instance()->getSecurityDomain();
+        if (eType == tkq::TKSD_FUTURE || eType == tkq::TKSD_OPTION)
         {
             // 期货/期权: 使用假数据统计
             const std::vector<tkd::MarketStats>& segStats = tkd::CMarketStatsCollector::instance()->getFutureSegmentStats();

@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_TRADE_CTRADESIDEBAR_H__
+﻿#ifndef __TKC_UI_TRADE_CTRADESIDEBAR_H__
 #define __TKC_UI_TRADE_CTRADESIDEBAR_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
@@ -19,7 +19,7 @@ namespace tkc
         ID_TRADE_DEAL     = 4,
         ID_TRADE_RISK     = 5,
     };
-    static const int TRADE_CAT_COUNT = 5;
+    static const r_int32 TRADE_CAT_COUNT = 5;
 
     class CTradeSidebar : public tkb::CWidget
     {
@@ -27,7 +27,7 @@ namespace tkc
         CTradeSidebar(QWidget* parent = nullptr);
         virtual ~CTradeSidebar();
 
-        void selectCategory(int nIndex);
+        void selectCategory(r_int32 nIndex);
 
     protected:
         void paintEvent(QPaintEvent* e) override;

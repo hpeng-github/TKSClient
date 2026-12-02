@@ -6,7 +6,7 @@ namespace tkb
     class DLL_TRANS_BASEWIDGET CApplication : public QApplication
     {
     public:
-        CApplication(int &argc, char **argv);
+        CApplication(r_int32 &argc, char **argv);
         virtual ~CApplication();
     
     };

@@ -1,4 +1,4 @@
-#include "CDockTitleBar.h"
+﻿#include "CDockTitleBar.h"
 
 
 #include "CFloatingPanel.h"
@@ -195,13 +195,13 @@ namespace tkb
             m_pTabBar = componentsFactory()->createDockAreaTabBar(m_pDockArea);
             m_pTabBar->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
             m_pLayout->addWidget(m_pTabBar);
-            impl->connect(m_pTabBar, SIGNAL(sigTabClosed(int)), SLOT(markTabsMenuOutdated()));
-            impl->connect(m_pTabBar, SIGNAL(sigTabOpened(int)), SLOT(markTabsMenuOutdated()));
-            impl->connect(m_pTabBar, SIGNAL(sigTabInserted(int)), SLOT(markTabsMenuOutdated()));
-            impl->connect(m_pTabBar, SIGNAL(sigRemovingTab(int)), SLOT(markTabsMenuOutdated()));
-            impl->connect(m_pTabBar, SIGNAL(sigTabMoved(int, int)), SLOT(markTabsMenuOutdated()));
-            impl->connect(m_pTabBar, SIGNAL(sigCurrentChanged(int)), SLOT(slotCurrentTabChanged(int)));
-            impl->connect(m_pTabBar, SIGNAL(sigTabBarClicked(int)), SIGNAL(sigTabBarClicked(int)));
+            impl->connect(m_pTabBar, SIGNAL(sigTabClosed(r_int32)), SLOT(markTabsMenuOutdated()));
+            impl->connect(m_pTabBar, SIGNAL(sigTabOpened(r_int32)), SLOT(markTabsMenuOutdated()));
+            impl->connect(m_pTabBar, SIGNAL(sigTabInserted(r_int32)), SLOT(markTabsMenuOutdated()));
+            impl->connect(m_pTabBar, SIGNAL(sigRemovingTab(r_int32)), SLOT(markTabsMenuOutdated()));
+            impl->connect(m_pTabBar, SIGNAL(sigTabMoved(r_int32, r_int32)), SLOT(markTabsMenuOutdated()));
+            impl->connect(m_pTabBar, SIGNAL(sigCurrentChanged(r_int32)), SLOT(slotCurrentTabChanged(r_int32)));
+            impl->connect(m_pTabBar, SIGNAL(sigTabBarClicked(r_int32)), SIGNAL(sigTabBarClicked(r_int32)));
             impl->connect(m_pTabBar, SIGNAL(sigElidedChanged(bool)), SLOT(markTabsMenuOutdated()));
         }
 
@@ -314,7 +314,7 @@ namespace tkb
         if (CDockConfig::testAttribute(Attr_AreaDynamicTabsMenu))
         {
             bool bHasElidedTabTitle = false;
-            for (int i = 0; i < impl->m_pTabBar->count(); ++i)
+            for (r_int32 i = 0; i < impl->m_pTabBar->count(); ++i)
             {
                 if (!impl->m_pTabBar->isTabOpen(i))
                 {
@@ -344,7 +344,7 @@ namespace tkb
 
         QMenu* pMenu = impl->m_pTabsMenuButton->menu();
         pMenu->clear();
-        for (int i = 0; i < impl->m_pTabBar->count(); ++i)
+        for (r_int32 i = 0; i < impl->m_pTabBar->count(); ++i)
         {
             if (!impl->m_pTabBar->isTabOpen(i))
             {
@@ -386,7 +386,7 @@ namespace tkb
 
     void CDockTitleBar::slotTabsMenuActionTriggered(QAction* pAction)
     {
-        int nIndex = pAction->data().toInt();
+        r_int32 nIndex = pAction->data().toInt();
         impl->m_pTabBar->slotSetCurrentIndex(nIndex);
         Q_EMIT sigTabBarClicked(nIndex);
     }
@@ -416,7 +416,7 @@ namespace tkb
             return;
         }
 
-        int nInsertIndex = indexOf(impl->m_pTabsMenuButton);
+        r_int32 nInsertIndex = indexOf(impl->m_pTabsMenuButton);
         for (QAction* pAction : actions)
         {
             CTitleBarButton* pButton = new CTitleBarButton(true, this);
@@ -429,7 +429,7 @@ namespace tkb
         }
     }
 
-    void CDockTitleBar::slotCurrentTabChanged(int nIndex)
+    void CDockTitleBar::slotCurrentTabChanged(r_int32 nIndex)
     {
         if (nIndex < 0)
         {
@@ -465,7 +465,7 @@ namespace tkb
 
     void CDockTitleBar::slotAutoHideToActionClicked()
     {
-        int location = sender()->property(LocationProperty).toInt();
+        r_int32 location = sender()->property(LocationProperty).toInt();
         impl->m_pDockArea->slotToggleAutoHide((ESideBarLocation)location);
     }
 
@@ -515,7 +515,7 @@ namespace tkb
         if (e->button() == Qt::LeftButton)
         {
             e->accept();
-            auto CurrentDragState = impl->m_eDragState;
+            EDragState CurrentDragState = impl->m_eDragState;
             impl->m_ptDragStartMouse = QPoint();
             impl->m_eDragState = Drag_Inactive;
             if (Drag_WidgetDragging == CurrentDragState)
@@ -563,7 +563,7 @@ namespace tkb
             return;
         }
 
-        int nDragDistance = (impl->m_ptDragStartMouse - e->pos()).manhattanLength();
+        r_int32 nDragDistance = (impl->m_ptDragStartMouse - e->pos()).manhattanLength();
         if (nDragDistance >= IDockManager::startDragDistance())
         {
             impl->startFloating(impl->m_ptDragStartMouse);
@@ -656,12 +656,12 @@ namespace tkb
         pMenu.exec(e->globalPos());
     }
 
-    void CDockTitleBar::insertWidget(int nIndex, QWidget* pWidget)
+    void CDockTitleBar::insertWidget(r_int32 nIndex, QWidget* pWidget)
     {
         impl->m_pLayout->insertWidget(nIndex, pWidget);
     }
 
-    int CDockTitleBar::indexOf(QWidget* pWidget) const
+    r_int32 CDockTitleBar::indexOf(QWidget* pWidget) const
     {
         return impl->m_pLayout->indexOf(pWidget);
     }

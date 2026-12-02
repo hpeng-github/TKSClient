@@ -1,6 +1,7 @@
 ﻿#include "CUserSettings.h"
 #include <Env/CPathProvider.h>
 #include <utils/Template/CAutoSingletonT.hpp>
+#include <quoter/QuoteMeta.h>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QFile>
 #include <QtCore/QDir>
@@ -26,7 +27,7 @@ namespace tksc
         QString         m_sFilePath;
     };
 
-    static const int kConfigVersion = 1;
+    static const r_int32 kConfigVersion = 1;
 
     // 按 / 分割路径遍历到最深层级（只读），返回副本
     static QJsonObject resolvePath(const QJsonObject& root, const QString& qsSection)
@@ -53,7 +54,7 @@ namespace tksc
     }
 
     // 递归写回多级路径到 root
-    static QJsonObject setInPath(QJsonObject obj, const QStringList& parts, int idx, const QJsonObject& value)
+    static QJsonObject setInPath(QJsonObject obj, const QStringList& parts, r_int32 idx, const QJsonObject& value)
     {
         if (idx >= parts.size()) return obj;
         if (idx == parts.size() - 1)
@@ -70,17 +71,17 @@ namespace tksc
     static std::vector<tksc::MarketSelectionItem> defaultMarketSelection()
     {
         std::vector<tksc::MarketSelectionItem> items;
-        items.push_back(tksc::MarketSelectionItem("SH",  "上海A股",       true,  true,  false));
-        items.push_back(tksc::MarketSelectionItem("SZ",  "深圳A股",       true,  true,  false));
-        items.push_back(tksc::MarketSelectionItem("IF",  "中金所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem("SF",  "上期所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem("DF",  "大商所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem("ZF",  "郑商所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem("INE", "能源中心",      false, false, true));
-        items.push_back(tksc::MarketSelectionItem("GF",  "广期所",        false, false, true));
-        items.push_back(tksc::MarketSelectionItem("IFO", "股指期权",      false, false, true));
-        items.push_back(tksc::MarketSelectionItem("SHO", "上海股票期权",  false, false, true));
-        items.push_back(tksc::MarketSelectionItem("SZO", "深圳股票期权",  false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SHANGHAI.str,  "上海A股",       true,  true,  false));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SHENZHEN.str,  "深圳A股",       true,  true,  false));
+        items.push_back(tksc::MarketSelectionItem(MARKET_CFFEX.str,     "中金所期货",    false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SHFE.str,      "上期所期货",    false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_DCE.str,       "大商所期货",    false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_CZCE.str,      "郑商所期货",    false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_INE.str,       "能源中心",      false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_GFEX.str,      "广期所",        false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_IFO.str,      "股指期权",      false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SHO.str,      "上海股票期权",  false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SZO.str,      "深圳股票期权",  false, false, true));
         return items;
     }
 
@@ -173,14 +174,14 @@ namespace tksc
         settingChanged(qsSection, QString());
     }
 
-    int CUserSettings::getInt(const QString& qsSection, const QString& qsKey, int nDefault) const
+    r_int32 CUserSettings::getInt(const QString& qsSection, const QString& qsKey, r_int32 nDefault) const
     {
         QMutexLocker locker(&impl->m_mutex);
         QJsonObject sec = resolvePath(impl->m_root, qsSection);
         return sec.value(qsKey).toInt(nDefault);
     }
 
-    void CUserSettings::setInt(const QString& qsSection, const QString& qsKey, int nValue)
+    void CUserSettings::setInt(const QString& qsSection, const QString& qsKey, r_int32 nValue)
     {
         {
             QMutexLocker locker(&impl->m_mutex);

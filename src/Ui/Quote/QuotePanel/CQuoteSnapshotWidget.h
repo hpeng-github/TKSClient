@@ -25,12 +25,12 @@ namespace tkc
 
         void setCategoryFilter(tkq::TKSecuClass id);
         void setWatchlistMode(bool bWatchlist);
-        void setFutureMarket(const QString& exchange, int nVarietyIndex = -1);  // 期货模式 (假数据)
+        void setFutureMarket(const QString& exchange, r_int32 nVarietyIndex = -1);  // 期货模式 (假数据)
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
 

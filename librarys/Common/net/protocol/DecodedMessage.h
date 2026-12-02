@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  DecodedMessage.h — generic message structures for protocol layer
  *
  *  @since  2026-11-16
@@ -16,8 +16,8 @@ namespace tkn {
 
 /// A decoded inbound message (after framing + decompress + decrypt)
 struct DecodedMessage {
-    std::uint16_t       cmd{0};       ///< command id
-    std::uint32_t       seq{0};       ///< sequence number
+    r_uint16            cmd{0};       ///< command id
+    r_uint32            seq{0};       ///< sequence number
     ByteVec             payload;      ///< decoded payload bytes
     std::any            extension;    ///< vendor-specific metadata
 
@@ -33,8 +33,8 @@ struct DecodedMessage {
 
 /// An outbound message to be encoded
 struct OutboundMessage {
-    std::uint16_t       cmd{0};
-    std::uint32_t       seq{0};
+    r_uint16            cmd{0};
+    r_uint32            seq{0};
     ByteSpan            payload;      ///< payload data (caller owns lifetime)
 };
 

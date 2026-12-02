@@ -1,4 +1,4 @@
-#include "CHpfTableBody.h"
+﻿#include "CHpfTableBody.h"
 #include "CHpfTable.h"
 #include "CHpfTableBodyColumn.h"
 #include "IBaseTableDelegate.h"
@@ -9,10 +9,12 @@ namespace tkb
     /************************************************************************/
     /* class CHpfTableBody                                                  */
     /************************************************************************/
-    CHpfTableBody::CHpfTableBody(int nTableID, CHpfTable* pTable, QWidget* parent/* = nullptr*/)
+    CHpfTableBody::CHpfTableBody(r_int32 nTableID, CHpfTable* pTable, QWidget* parent/* = nullptr*/)
         : IBaseTableBody(nTableID)
         , m_pTable(pTable)
         , m_qTModel(nullptr)
+        , m_nShiftStartRowIndex(-1)
+        , m_nHoverRowIndex(-1)
     {
         setFocusPolicy(Qt::StrongFocus);
         setMouseTracking(true);
@@ -118,7 +120,7 @@ namespace tkb
     void CHpfTableBody::selectRowByCtrl(r_int32 nRowIndex)
     {
         m_nShiftStartRowIndex = nRowIndex;
-        auto it = m_selectedRowIndexs.find(nRowIndex);
+        set<r_int32>::iterator it = m_selectedRowIndexs.find(nRowIndex);
         if (m_selectedRowIndexs.end() != it)
             m_selectedRowIndexs.erase(it);
         else
@@ -129,9 +131,9 @@ namespace tkb
     {
         if (m_nShiftStartRowIndex >= 0)
         {
-            r_int32 nAddStart = qMin<int>(m_nShiftStartRowIndex, nRowIndex);
-            r_int32 nAddEnd = qMax<int>(m_nShiftStartRowIndex, nRowIndex);
-            for (int nIndex = nAddStart; nIndex <= nAddEnd; ++nIndex)
+            r_int32 nAddStart = qMin<r_int32>(m_nShiftStartRowIndex, nRowIndex);
+            r_int32 nAddEnd = qMax<r_int32>(m_nShiftStartRowIndex, nRowIndex);
+            for (r_int32 nIndex = nAddStart; nIndex <= nAddEnd; ++nIndex)
             {
                 m_selectedRowIndexs.insert(nIndex);
             }
@@ -212,7 +214,7 @@ namespace tkb
 
         if (Qt::LeftButton == e->button())
         {
-            int nRowIndex = yToRowIndex(e->y());
+            r_int32 nRowIndex = yToRowIndex(e->y());
             if (nRowIndex >= 0 && nRowIndex < rowCount())
             {
                 selectRowByIndex(nRowIndex, e->modifiers(), e->type());
@@ -228,7 +230,7 @@ namespace tkb
 
         if (Qt::LeftButton == e->button())
         {
-            int nRowIndex = yToRowIndex(e->y());
+            r_int32 nRowIndex = yToRowIndex(e->y());
             if (nRowIndex >= 0 && nRowIndex < rowCount())
             {
                 selectRowByIndex(nRowIndex, e->modifiers(), e->type());
@@ -333,14 +335,14 @@ namespace tkb
             return;
         }
 
-        for (int nID = 0; nID < m_qTModel->columnCount(); ++nID)
+        for (r_int32 nID = 0; nID < m_qTModel->columnCount(); ++nID)
         {
             CHpfTableBodyColumn* pColumn = createColumn(nID);
             addColumn(pColumn);
         }
     }
 
-    CHpfTableBodyColumn* CHpfTableBody::createColumn(int nColID)
+    CHpfTableBodyColumn* CHpfTableBody::createColumn(r_int32 nColID)
     {
         CHpfTableBodyColumn* pColumn = new CHpfTableBodyColumn(nColID, this, this);
         return pColumn;
@@ -348,7 +350,7 @@ namespace tkb
 
     r_int32 CHpfTableBody::rowCountPerView() const
     {
-        return (qMin<int>(height(), rowTotalHeight()) - borderWidth()) / rowHeightWithLine();
+        return (qMin<r_int32>(height(), rowTotalHeight()) - borderWidth()) / rowHeightWithLine();
     }
 
     void CHpfTableBody::updateColumns()
@@ -386,15 +388,15 @@ namespace tkb
 
         TK_NULL(m_qTModel);
 
-        int nRowIndex = yToRowIndex(e->y());
+        r_int32 nRowIndex = yToRowIndex(e->y());
         if (nRowIndex >= 0 && nRowIndex < rowCount())
         {
-            int nOldRow = hoverRow();
+            r_int32 nOldRow = hoverRow();
             if (nOldRow != nRowIndex)
             {
                 setHoverRow(nRowIndex);
                 // 仅刷新旧行 + 新行, 避免全列 update() 导致大量重绘
-                int nRH = rowHeightWithLine();
+                r_int32 nRH = rowHeightWithLine();
                 updateRowRect(nOldRow, nRH);
                 updateRowRect(nRowIndex, nRH);
             }
@@ -410,7 +412,7 @@ namespace tkb
     {
         CWidget::leaveEvent(e);
 
-        int nOldRow = hoverRow();
+        r_int32 nOldRow = hoverRow();
         if (nOldRow >= 0)
         {
             setHoverRow(-1);

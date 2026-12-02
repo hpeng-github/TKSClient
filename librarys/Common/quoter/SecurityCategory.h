@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  SecurityCategory.h — 证券分类 ID 定义 (64 位 bitfield)
  *
  *  参考: 201601_84th_sp1_release2_base/libs/base/src/common/SecurityCategory.h
@@ -422,7 +422,7 @@ namespace tkq
     inline bool isHKFund(TKSecuClass id)  { return SecurityType(id).majorKind() == SecurityType::MAJOR_KIND_HK_FUND; }
 
     /// 合约乘数: 1手 = N 股/张, 按证券大分类返回
-    inline int lotMultiplier(TKSecuClass id)
+    inline r_int32 lotMultiplier(TKSecuClass id)
     {
         switch (SecurityType(id).majorKind())
         {
@@ -440,7 +440,7 @@ namespace tkq
         SecurityType t(id);
         if (t.majorKind() != SecurityType::MAJOR_KIND_FUND)
             return false;
-        auto mk = t.minorKind();
+        r_uint64 mk = t.minorKind();
         return mk == SecurityType::SH_MINOR_KIND_FUND_EBS ||
                mk == SecurityType::SH_MINOR_KIND_FUND_KES ||
                mk == SecurityType::SZ_MINOR_KIND_FUND_ETF;

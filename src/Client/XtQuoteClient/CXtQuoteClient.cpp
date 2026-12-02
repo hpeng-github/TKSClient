@@ -1,4 +1,4 @@
-#include "CXtQuoteClient.h"
+﻿#include "CXtQuoteClient.h"
 #include "XtDataDecoder.h"
 #include "XtMetaDef.h"
 #include "CMirrorDecoder.h"
@@ -76,14 +76,14 @@ namespace
     /// Convert YYYYMMDD date integer to millisecond timestamp
     r_int64 dateToMs(r_int64 date)
     {
-        int year  = static_cast<int>(date / 10000);
-        int month = static_cast<int>((date / 100) % 100);
-        int day   = static_cast<int>(date % 100);
+        r_int32 nYear  = static_cast<r_int32>(date / 10000);
+        r_int32 nMonth = static_cast<r_int32>((date / 100) % 100);
+        r_int32 nDay   = static_cast<r_int32>(date % 100);
 
         std::tm tm{};
-        tm.tm_year = year - 1900;
-        tm.tm_mon  = month - 1;
-        tm.tm_mday = day;
+        tm.tm_year = nYear - 1900;
+        tm.tm_mon  = nMonth - 1;
+        tm.tm_mday = nDay;
         tm.tm_hour = 0;
         tm.tm_min  = 0;
         tm.tm_sec  = 0;
@@ -148,11 +148,12 @@ namespace tksc
                                      const vector<tks::CTimeShareKLinePtr>&)> m_sigTimeShareKLine;
 
         // Price cache for incremental updates
-        unordered_map<r_uint64, tks::CInstrumentPricePtr> m_priceCache;
+        unordered_map<r_uint64, tks::CStockInstrumentPricePtr> m_priceCache;
         tku::RWMutex m_priceMutex;
 
         // Mirror decoder per market (handles B/T push format)
         unordered_map<string, CMirrorDecoder> m_mirrorDecoders;
+        tku::RWMutex m_decoderMutex;
 
         // ── 集中行情登录 (参考 CPyProxyQuoteClient::loginToProxy) ────────
         // SHA1+hex 加密密码, 发送 login RPC, 设置 m_bLogined
@@ -179,7 +180,7 @@ namespace tksc
             params["pass"] = strEncPass;
             params["clientip"] = "127.0.0.1";
             params["clientmac"] = "";
-            params["clientprocessid"] = static_cast<int>(QCoreApplication::applicationPid());
+            params["clientprocessid"] = static_cast<r_int32>(QCoreApplication::applicationPid());
 
             // 发送 login RPC (10s 超时)
             json resp = m_session->bsonRequest("login", params, std::chrono::seconds(10));
@@ -189,11 +190,11 @@ namespace tksc
                 return false;
             }
 
-            int nResult = -1;
+            r_int32 nResult = -1;
             if (resp.contains("result"))
-                nResult = resp["result"].as<int>();
+                nResult = resp["result"].as<r_int32>();
 
-            if (nResult == 0) // RESULT_SUCCESS
+            if (nResult == XT_RESULT_SUCCESS) // RESULT_SUCCESS
             {
                 m_bLogined = true;
                 return true;
@@ -312,11 +313,11 @@ namespace tksc
         }
 
         // ── 快速路径: 多分片请求 + 列式解码 (跳过 JSON 行式中转) ───────
-        // 仅解压 stock_list 所需的 9 个字段, 直接填 CInstrumentDetail,
+        // 仅解压 stock_list 所需的 9 个字段, 直接填 CStockInstrumentDetail,
         // 避免 decodeFields pass2 构造 26765 行 JSON 的开销
         bool requestStockListFast(const char* strLabel, const char* strFunc,
             const json& params, const string& strMarket,
-            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+            unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments)
         {
             using clock = std::chrono::steady_clock;
 
@@ -351,7 +352,7 @@ namespace tksc
                 if (columns.empty())
                     continue;
 
-                auto itCode = columns.find(XT_FIELD_STOCK_CODE);
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::iterator itCode = columns.find(XT_FIELD_STOCK_CODE);
                 if (itCode != columns.end())
                     nTotalRows += itCode->second.rowCount();
 
@@ -403,7 +404,7 @@ namespace tksc
 
         // ── Parse stock list from response params ─────────────────────
         bool parseStockList(const string& strMarket, const json& params,
-                            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+                            unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments)
         {
             const json* pContent = nullptr;
             if (params.contains(XT_RSP_CONTENT) && params[XT_RSP_CONTENT].is_array())
@@ -438,7 +439,7 @@ namespace tksc
         }
 
         void parseStockElement(const string& strMarket, const json& elem,
-                               unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+                               unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments)
         {
             if (!elem.is_object())
                 return;
@@ -450,19 +451,19 @@ namespace tksc
             double dLimitDown   = 0;
             double dTotalVolume = 0;
             double dFloatVolume = 0;
-            int32_t nIpoDate    = 0;
-            int32_t nSuspend    = 0;
+            r_int32 nIpoDate    = 0;
+            r_int32 nSuspend    = 0;
 
             for (const json::key_value_type& member : elem.object_range())
             {
-                int nField = atoi(member.key().c_str());
+                r_int32 nField = atoi(member.key().c_str());
                 switch (nField)
                 {
                 case XT_STOCK_FIELD_CODE:
                     {
-                        if (member.value().is<int64_t>())
+                        if (member.value().is<r_int64>())
                         {
-                            int code = member.value().as<int>();
+                            r_int32 code = member.value().as<r_int32>();
                             char buf[8];
                             snprintf(buf, sizeof(buf), "%06d", code);
                             strCode = buf;
@@ -500,11 +501,11 @@ namespace tksc
                     }
                     else if (member.value().is_int64())
                     {
-                        nIpoDate = member.value().as<int>();
+                        nIpoDate = member.value().as<r_int32>();
                     }
                     break;
                 case XT_STOCK_FIELD_SUSPEND:
-                    nSuspend = member.value().as<int>();
+                    nSuspend = member.value().as<r_int32>();
                     break;
                 default:
                     break;
@@ -515,7 +516,7 @@ namespace tksc
                 return;
 
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
-            tks::CInstrumentDetailPtr ptrIns = boost::make_shared<tks::CInstrumentDetail>();
+            tks::CStockInstrumentDetailPtr ptrIns = boost::make_shared<tks::CStockInstrumentDetail>();
             ptrIns->m_stock.m_strExchangeID     = strMarket;
             ptrIns->m_stock.m_strInstrumentID   = strCode;
             ptrIns->m_stock.m_strInstrumentName = strName;
@@ -531,13 +532,13 @@ namespace tksc
             instruments[uKey] = ptrIns;
         }
 
-        // ── 快速路径: 从列数据直接填 CInstrumentDetail ─────────────────
+        // ── 快速路径: 从列数据直接填 CStockInstrumentDetail ─────────────────
         void fillInstrumentsFromColumns(const string& strMarket,
             const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
-            unordered_map<r_uint64, tks::CInstrumentDetailPtr>& instruments)
+            unordered_map<r_uint64, tks::CStockInstrumentDetailPtr>& instruments)
         {
-            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
-                auto it = columns.find(fieldName);
+            std::function<const XtDataDecoder::DecodedColumn*(const char*)> findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::const_iterator it = columns.find(fieldName);
                 return (it != columns.end()) ? &it->second : nullptr;
             };
 
@@ -576,7 +577,7 @@ namespace tksc
                         strCode = buf;
                     }
                     double dRaw = pLastClose ? pLastClose->getDouble(i) : 0;
-                    double dPrec = (dRaw > 100000.0) ? 1000.0 : 100.0;
+                    double dPrec = (tku::isGreater(dRaw, 100000.0)) ? 1000.0 : 100.0;
                     double dUpChg = pUpStop ? pUpStop->getDouble(i) : 0;
                     double dDnChg = pDnStop ? pDnStop->getDouble(i) : 0;
                 }
@@ -619,7 +620,7 @@ namespace tksc
                 double dTotalVolume  = pTotalVol  ? pTotalVol->getDouble(i)  : 0;
                 double dFloatVolume  = pFloatVol  ? pFloatVol->getDouble(i)  : 0;
 
-                int32_t nIpoDate = 0;
+                r_int32 nIpoDate = 0;
                 if (pOpenDate)
                 {
                     if (pOpenDate->isStringType())
@@ -628,10 +629,10 @@ namespace tksc
                         nIpoDate = pOpenDate->getInt(i);
                 }
 
-                int32_t nSuspend = pSuspend ? pSuspend->getInt(i) : 0;
+                r_int32 nSuspend = pSuspend ? pSuspend->getInt(i) : 0;
 
                 r_uint64 uKey = tkq::stockHash(strMarket, strCode);
-                tks::CInstrumentDetailPtr ptrIns = boost::make_shared<tks::CInstrumentDetail>();
+                tks::CStockInstrumentDetailPtr ptrIns = boost::make_shared<tks::CStockInstrumentDetail>();
                 ptrIns->m_stock.m_strExchangeID     = strMarket;
                 ptrIns->m_stock.m_strInstrumentID   = strCode;
                 ptrIns->m_stock.m_strInstrumentName = strName;
@@ -654,8 +655,8 @@ namespace tksc
             const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
             unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
         {
-            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
-                auto it = columns.find(fieldName);
+            std::function<const XtDataDecoder::DecodedColumn*(const char*)> findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::const_iterator it = columns.find(fieldName);
                 return (it != columns.end()) ? &it->second : nullptr;
             };
 
@@ -781,7 +782,7 @@ namespace tksc
                 if (columns.empty())
                     continue;
 
-                auto itCode = columns.find(XT_FIELD_STOCK_CODE);
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::iterator itCode = columns.find(XT_FIELD_STOCK_CODE);
                 if (itCode != columns.end())
                     nTotalRows += itCode->second.rowCount();
 
@@ -803,8 +804,8 @@ namespace tksc
             const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
             unordered_map<r_uint64, tks::CETFDetailPtr>& etfList)
         {
-            auto findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
-                auto it = columns.find(fieldName);
+            std::function<const XtDataDecoder::DecodedColumn*(const char*)> findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
+                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::const_iterator it = columns.find(fieldName);
                 return (it != columns.end()) ? &it->second : nullptr;
             };
 
@@ -870,11 +871,11 @@ namespace tksc
         {
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
 
-            tks::CInstrumentPricePtr ptrPrice = tku::getMapValue(
-                m_priceCache, uKey, tks::CInstrumentPricePtr());
+            tks::CStockInstrumentPricePtr ptrPrice = tku::getMapValue(
+                m_priceCache, uKey, tks::CStockInstrumentPricePtr());
             if (!ptrPrice)
             {
-                ptrPrice = boost::make_shared<tks::CInstrumentPrice>();
+                ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>();
                 ptrPrice->m_stock.m_strExchangeID   = strMarket;
                 ptrPrice->m_stock.m_strInstrumentID = strCode;
                 m_priceCache[uKey] = ptrPrice;
@@ -902,22 +903,23 @@ namespace tksc
             // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
             if (params.contains("B") && params["B"].is_byte_string())
             {
-                // 获取或创建该市场的 decoder
-                CMirrorDecoder& decoder = m_mirrorDecoders[strMarket];
-
-                // 解码
-                std::unordered_map<r_uint64, tks::CInstrumentPricePtr> decoded =
-                    decoder.decode(strMarket, params);
+                // 获取或创建该市场的 decoder, 并解码 (加锁防止并发崩溃)
+                std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> decoded;
+                {
+                    tku::WriteLock lk(m_decoderMutex);
+                    CMirrorDecoder& decoder = m_mirrorDecoders[strMarket];
+                    decoded = decoder.decode(strMarket, params);
+                }
                 if (decoded.empty())
                 {
                     return;
                 }
 
                 // 更新 priceCache 并收集变更
-                unordered_map<r_uint64, tks::CInstrumentPricePtr> changedPrices;
+                unordered_map<r_uint64, tks::CStockInstrumentPricePtr> changedPrices;
                 {
                     tku::WriteLock lk(m_priceMutex);
-                    for (const auto& pair : decoded)
+                    for (const std::pair<const r_uint64, tks::CStockInstrumentPricePtr>& pair : decoded)
                     {
                         m_priceCache[pair.first] = pair.second;
                         changedPrices[pair.first] = pair.second;
@@ -947,8 +949,8 @@ namespace tksc
             {
                 if (params.contains(XT_RSP_HISTORY))
                 {
-                    int hisFlag = params[XT_RSP_HISTORY].as<int>();
-                    if (hisFlag != 0)
+                    r_int32 hisFlag = params[XT_RSP_HISTORY].as<r_int32>();
+                    if (hisFlag != XT_HIS_FLAG_PUSH)
                         return;
                 }
                 if (params.contains(XT_RSP_CONTENT) && params[XT_RSP_CONTENT].is_array())
@@ -958,7 +960,7 @@ namespace tksc
             if (pContent && pContent->is_array())
             {
                 const json& content = *pContent;
-                unordered_map<r_uint64, tks::CInstrumentPricePtr> changedPrices;
+                unordered_map<r_uint64, tks::CStockInstrumentPricePtr> changedPrices;
                 {
                     tku::WriteLock lk(m_priceMutex);
                     for (std::size_t i = 0; i < content.size(); ++i)
@@ -970,13 +972,13 @@ namespace tksc
                         double dPrice = 0, dHigh = 0, dLow = 0, dOpen = 0, dPreClose = 0;
                         for (const json::key_value_type& m : elem.object_range())
                         {
-                            int fid = atoi(m.key().c_str());
+                            r_int32 fid = atoi(m.key().c_str());
                             switch (fid)
                             {
                             case XT_L1_FIELD_CODE:
                                 if (m.value().is_int64())
                                 {
-                                    int code = m.value().as<int>();
+                                    r_int32 code = m.value().as<r_int32>();
                                     char buf[8];
                                     snprintf(buf, sizeof(buf), "%06d", code);
                                     strCode = buf;
@@ -1019,12 +1021,13 @@ namespace tksc
             // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
             if (params.contains("B") && params["B"].is_byte_string())
             {
-                // 获取或创建该市场的期货 decoder
-                CFutureMirrorDecoder& decoder = impl->m_futureMirrorDecoders[strMarket];
-
-                // 解码
-                std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> decoded =
-                    decoder.decode(strMarket, params);
+                // 获取或创建该市场的期货 decoder, 并解码 (加锁防止并发崩溃)
+                std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> decoded;
+                {
+                    tku::WriteLock lk(impl->m_futureDecoderMutex);
+                    CFutureMirrorDecoder& decoder = impl->m_futureMirrorDecoders[strMarket];
+                    decoded = decoder.decode(strMarket, params);
+                }
                 if (decoded.empty())
                 {
                     return;
@@ -1032,7 +1035,7 @@ namespace tksc
 
                 // 更新 futurePriceCache + 收集变更
                 vector<tks::CFutureInstrumentPricePtr> changedPrices;
-                for (const auto& pair : decoded)
+                for (const std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : decoded)
                 {
                     impl->m_futurePriceCache[pair.first] = pair.second;
                     changedPrices.push_back(pair.second);
@@ -1067,9 +1070,9 @@ namespace tksc
             const json& params = *pParams;
 
             // HIS 标记: 0=推送, 1=分段, 2=完成
-            int hisFlag = -1;
+            r_int32 hisFlag = -1;
             if (params.contains(XT_RSP_HISTORY))
-                hisFlag = params[XT_RSP_HISTORY].as<int>();
+                hisFlag = params[XT_RSP_HISTORY].as<r_int32>();
 
             // 从 params 提取实际的 market/stock
             string strActualMarket = strMarket;
@@ -1084,13 +1087,13 @@ namespace tksc
                 else if (sv.is_int64())
                 {
                     char buf[8];
-                    snprintf(buf, sizeof(buf), "%06d", sv.as<int>());
+                    snprintf(buf, sizeof(buf), "%06d", sv.as<r_int32>());
                     strActualCode = buf;
                 }
             }
 
             // 处理推送(0)和分段历史(1); 完成标记(2)通常无数据, 跳过
-            if (hisFlag == 2)
+            if (hisFlag == XT_HIS_FLAG_COMPLETE)
                 return;
 
             // 解码 K线 (decodeKLine 支持 "Z" zlib 和 "B" 非zlib)
@@ -1138,7 +1141,7 @@ namespace tksc
 
             if (!klineMap.empty())
             {
-                unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr>> updateMap;
+                unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr> > updateMap;
                 updateMap[uKey] = std::move(klineMap);
                 tkd::CInstrumentCenter::instance()->updateDailyKLines(updateMap);
             }
@@ -1225,7 +1228,7 @@ namespace tksc
                         if (pImpl->doLogin())
                         {
                             LOGI("[CONN] login success, mode={}",
-                                 static_cast<int>(pImpl->m_eMode));
+                                 static_cast<r_int32>(pImpl->m_eMode));
                             pImpl->m_sigLogined();
                             // 登录成功后重新订阅 (断线重连场景)
                             pImpl->impl->resubscribeAll();
@@ -1296,7 +1299,7 @@ namespace tksc
         impl->m_session->setDispatcher(impl->m_tradeDateDispatcher);
 
         std::string_view strHost(impl->m_config.strHost);
-        std::uint16_t nPort = static_cast<std::uint16_t>(impl->m_config.nPort);
+        r_uint16 nPort = static_cast<r_uint16>(impl->m_config.nPort);
 
         LOGI("[CONN] connect: mode={} host={} port={} user={}",
              impl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
@@ -1351,7 +1354,7 @@ namespace tksc
 
     boost::signals2::connection CXtQuoteClient::connectOnConnected(std::function<void()> slot)
     {
-        auto conn = impl->m_sigConnected.connect(slot);
+        boost::signals2::connection conn = impl->m_sigConnected.connect(slot);
         // 若已连接, 立即触发 (信号可能在 connect() 时已发射, 此时无监听者)
         if (impl->m_bConnected)
             slot();
@@ -1360,7 +1363,7 @@ namespace tksc
 
     boost::signals2::connection CXtQuoteClient::connectOnLogined(std::function<void()> slot)
     {
-        auto conn = impl->m_sigLogined.connect(slot);
+        boost::signals2::connection conn = impl->m_sigLogined.connect(slot);
         // 若已登录, 立即触发
         if (impl->m_bLogined)
             slot();
@@ -1467,8 +1470,8 @@ namespace tksc
         params[XT_REQ_COMPRESS]   = true;
 
         // Merge with existing instruments (avoid SH/SZ overwrite)
-        unordered_map<r_uint64, tks::CInstrumentDetailPtr> instruments;
-        boost::shared_ptr<const unordered_map<r_uint64, tks::CInstrumentDetailPtr> > ptrExisting =
+        unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> instruments;
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > ptrExisting =
             tkd::CInstrumentCenter::instance()->getInstruments();
         if (ptrExisting)
             instruments = *ptrExisting;
@@ -1647,21 +1650,21 @@ namespace tksc
         }
 
         // ── BSON 行解析辅助 (内联, 避免 JSON 树开销) ──────────────────
-        auto readU32 = [](const r_uint8* p) -> r_uint32 {
+        std::function<r_uint32(const r_uint8*)> readU32 = [](const r_uint8* p) -> r_uint32 {
             return static_cast<r_uint32>(p[0]) | (static_cast<r_uint32>(p[1]) << 8)
                  | (static_cast<r_uint32>(p[2]) << 16) | (static_cast<r_uint32>(p[3]) << 24);
         };
-        auto readI32 = [](const r_uint8* p) -> int32_t {
-            return static_cast<int32_t>(static_cast<r_uint32>(p[0])
+        std::function<r_int32(const r_uint8*)> readI32 = [](const r_uint8* p) -> r_int32 {
+            return static_cast<r_int32>(static_cast<r_uint32>(p[0])
                  | (static_cast<r_uint32>(p[1]) << 8)
                  | (static_cast<r_uint32>(p[2]) << 16)
                  | (static_cast<r_uint32>(p[3]) << 24));
         };
-        auto readDouble = [](const r_uint8* p) -> double {
+        std::function<double(const r_uint8*)> readDouble = [](const r_uint8* p) -> double {
             double v; std::memcpy(&v, p, 8); return v;
         };
-        auto readI64 = [](const r_uint8* p) -> int64_t {
-            return static_cast<int64_t>(static_cast<r_uint64>(p[0])
+        std::function<r_int64(const r_uint8*)> readI64 = [](const r_uint8* p) -> r_int64 {
+            return static_cast<r_int64>(static_cast<r_uint64>(p[0])
                  | (static_cast<r_uint64>(p[1]) << 8)
                  | (static_cast<r_uint64>(p[2]) << 16)
                  | (static_cast<r_uint64>(p[3]) << 24)
@@ -1670,13 +1673,13 @@ namespace tksc
                  | (static_cast<r_uint64>(p[6]) << 48)
                  | (static_cast<r_uint64>(p[7]) << 56));
         };
-        auto cstrLen = [](const r_uint8* p, const r_uint8* pEnd) -> r_uint32 {
+        std::function<r_uint32(const r_uint8*, const r_uint8*)> cstrLen = [](const r_uint8* p, const r_uint8* pEnd) -> r_uint32 {
             const r_uint8* s = p;
             while (p < pEnd && *p != 0) ++p;
             return static_cast<r_uint32>(p - s);
         };
         // 跳过 BSON value (已读过 type + key)
-        auto skipValue = [](const r_uint8*& p, const r_uint8* pEnd, r_uint8 type) {
+        std::function<void(const r_uint8*&, const r_uint8*, r_uint8)> skipValue = [](const r_uint8*& p, const r_uint8* pEnd, r_uint8 type) {
             switch (type) {
             case 0x01: case 0x12: p += 8; break;  // double, int64
             case 0x02: { r_uint32 l = p[0] | (p[1]<<8) | (p[2]<<16) | (p[3]<<24); p += 4; p += l; break; } // string
@@ -1690,7 +1693,7 @@ namespace tksc
 
         // ── 逐分片流式解析 ────────────────────────────────────────────
         unordered_map<r_uint64, tks::CETFDetailPtr> etfList;
-        unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock>> allComponents;
+        unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock> > allComponents;
         r_uint32 nTotalRows = 0;
         clock::time_point tDecode = clock::now();
 
@@ -1745,7 +1748,7 @@ namespace tksc
                     r_uint32 fKeyLen = cstrLen(p, rowEnd);
                     p += fKeyLen + 1;
 
-                    int nField = atoi(fKey);
+                    r_int32 nField = atoi(fKey);
 
                     switch (fType)
                     {
@@ -1754,45 +1757,45 @@ namespace tksc
                         r_uint32 sLen = readU32(p); p += 4;
                         const char* strPtr = reinterpret_cast<const char*>(p);
                         p += sLen; // string + 0x00
-                        if (nField == 0 && sLen > 1)
+                        if (nField == XT_ETF_CR_FIELD_CODE && sLen > 1)
                             ptrETF->m_etfCode.assign(strPtr, sLen - 1);
-                        else if (nField == 1 && sLen > 1)
+                        else if (nField == XT_ETF_CR_FIELD_NAME && sLen > 1)
                             ptrETF->m_etfName.assign(strPtr, sLen - 1);
                     } break;
                     case 0x01: // BSON_DOUBLE
                     {
                         double val = readDouble(p); p += 8;
                         switch (nField) {
-                        case 2:  ptrETF->m_cashBalance = val; break;
-                        case 3:  ptrETF->m_navPerCU = val; break;
-                        case 4:  ptrETF->m_nav = val; break;
-                        case 5:  ptrETF->m_ecc = val; break;
-                        case 6:  ptrETF->m_maxCashRatio = val; break;
-                        case 11: ptrETF->m_creationLimit = static_cast<r_int64>(val); break;
-                        case 12: ptrETF->m_redemptionLimit = static_cast<r_int64>(val); break;
+                        case XT_ETF_CR_FIELD_CASH_BALANCE:   ptrETF->m_cashBalance = val; break;
+                        case XT_ETF_CR_FIELD_NAV_PER_CU:     ptrETF->m_navPerCU = val; break;
+                        case XT_ETF_CR_FIELD_NAV:            ptrETF->m_nav = val; break;
+                        case XT_ETF_CR_FIELD_ECC:            ptrETF->m_ecc = val; break;
+                        case XT_ETF_CR_FIELD_MAX_CASH_RATIO: ptrETF->m_maxCashRatio = val; break;
+                        case XT_ETF_CR_FIELD_CREATION_LIMIT: ptrETF->m_creationLimit = static_cast<r_int64>(val); break;
+                        case XT_ETF_CR_FIELD_REDEMPTION_LIMIT: ptrETF->m_redemptionLimit = static_cast<r_int64>(val); break;
                         }
                     } break;
                     case 0x10: // BSON_INT32
                     {
-                        int32_t val = readI32(p); p += 4;
+                        r_int32 val = readI32(p); p += 4;
                         switch (nField) {
-                        case 7:  ptrETF->m_needPublish = val; break;
-                        case 8:  ptrETF->m_reportUnit = val; break;
-                        case 9:  ptrETF->m_enableCreation = val; break;
-                        case 10: ptrETF->m_enableRedemption = val; break;
+                        case XT_ETF_CR_FIELD_PUBLISH:        ptrETF->m_needPublish = val; break;
+                        case XT_ETF_CR_FIELD_CU:             ptrETF->m_reportUnit = val; break;
+                        case XT_ETF_CR_FIELD_CAN_CREATION:   ptrETF->m_enableCreation = val; break;
+                        case XT_ETF_CR_FIELD_CAN_REDEMPTION: ptrETF->m_enableRedemption = val; break;
                         }
                     } break;
                     case 0x12: // BSON_INT64
                     {
-                        int64_t val = readI64(p); p += 8;
+                        r_int64 val = readI64(p); p += 8;
                         switch (nField) {
-                        case 11: ptrETF->m_creationLimit = val; break;
-                        case 12: ptrETF->m_redemptionLimit = val; break;
+                        case XT_ETF_CR_FIELD_CREATION_LIMIT:   ptrETF->m_creationLimit = val; break;
+                        case XT_ETF_CR_FIELD_REDEMPTION_LIMIT: ptrETF->m_redemptionLimit = val; break;
                         }
                     } break;
-                    case 0x04: // BSON_ARRAY — field 13 = MEM_INFO (成分股列表)
+                    case 0x04: // BSON_ARRAY — 成分股列表
                     {
-                        if (nField == 13)
+                        if (nField == XT_ETF_CR_FIELD_COMPONENTS)
                         {
                             const r_uint8* pArr = p;
                             r_uint32 arrSize = readU32(p); p += 4;
@@ -1834,7 +1837,7 @@ namespace tksc
                                         const char* cKey = reinterpret_cast<const char*>(p);
                                         r_uint32 cKeyLen = cstrLen(p, pCompEnd);
                                         p += cKeyLen + 1;
-                                        int cField = atoi(cKey);
+                                        r_int32 cField = atoi(cKey);
 
                                         switch (cType)
                                         {
@@ -1843,19 +1846,19 @@ namespace tksc
                                             r_uint32 sLen = readU32(p); p += 4;
                                             const char* strPtr = reinterpret_cast<const char*>(p);
                                             p += sLen;
-                                            if (cField == 14 && sLen > 1) cs.strCode.assign(strPtr, sLen - 1);
-                                            else if (cField == 15 && sLen > 1) cs.strName.assign(strPtr, sLen - 1);
+                                            if (cField == XT_ETF_COMP_FIELD_CODE && sLen > 1) cs.strCode.assign(strPtr, sLen - 1);
+                                            else if (cField == XT_ETF_COMP_FIELD_NAME && sLen > 1) cs.strName.assign(strPtr, sLen - 1);
                                         } break;
                                         case 0x10: // INT32
                                         {
-                                            int32_t val = readI32(p); p += 4;
-                                            if (cField == 16) cs.nVolume = val;
-                                            else if (cField == 17) cs.nCashSubFlag = val;  // 现金替代标志
-                                            else if (cField == 22)
+                                            r_int32 val = readI32(p); p += 4;
+                                            if (cField == XT_ETF_COMP_FIELD_VOLUME) cs.nVolume = val;
+                                            else if (cField == XT_ETF_COMP_FIELD_CASH_SUB) cs.nCashSubFlag = val;  // 现金替代标志
+                                            else if (cField == XT_ETF_COMP_FIELD_MARKET)
                                             {
-                                                // 1=SH, 2=SZ, 3=HK, 4=BJ
-                                                if (val == 1)      cs.strMarket = "SH";
-                                                else if (val == 2) cs.strMarket = "SZ";
+                                                // XT_ETF_COMP_MARKET_SH=SH, SZ=SZ, HK=HK, BJ=BJ
+                                                if (val == XT_ETF_COMP_MARKET_SH)      cs.strMarket = MARKET_SHANGHAI.str;
+                                                else if (val == XT_ETF_COMP_MARKET_SZ) cs.strMarket = MARKET_SHENZHEN.str;
                                                 else               cs.strMarket = strMarket;
                                             }
                                         } break;
@@ -1943,7 +1946,7 @@ namespace tksc
         if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
         {
             LOGW("[DATA] requestDailyKLine: proxy mode required (mode={} logined={})",
-                 static_cast<int>(impl->m_eMode), impl->m_bLogined);
+                 static_cast<r_int32>(impl->m_eMode), impl->m_bLogined);
             return false;
         }
 
@@ -1951,7 +1954,7 @@ namespace tksc
         json params;
         params["requestId"]       = 1;
         params[XT_REQ_META_ID]    = META_ID_L1_KLINE;
-        params[XT_REQ_COUNT]      = std::numeric_limits<int>::max();
+        params[XT_REQ_COUNT]      = std::numeric_limits<r_int32>::max();
         params[XT_REQ_PERIOD]     = XT_PERIOD_ONE_DAY;
         params[XT_REQ_MARKET]     = strMarket;
         params[XT_REQ_STOCK]      = strCode;
@@ -1986,7 +1989,7 @@ namespace tksc
             if (nTotalRows == 0)
             {
                 string fields;
-                for (const auto& m : shard.object_range())
+                for (const jsoncons::json::key_value_type& m : shard.object_range())
                     fields += m.key() + ",";
             }
             // bsonRequestAll 返回的每个分片含 "Z"(zlib) 或 "B"(非zlib) 压缩字段
@@ -2021,7 +2024,7 @@ namespace tksc
             return false;
 
         // 增量合并到 DataCenter
-        unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr>> updateMap;
+        unordered_map<r_uint64, map<r_int32, tks::CDailyKLinePtr> > updateMap;
         updateMap[uKey] = std::move(klineMap);
         tkd::CInstrumentCenter::instance()->updateDailyKLines(updateMap);
         return true;
@@ -2112,7 +2115,7 @@ namespace tksc
         params[XT_REQ_MARKET]   = strMarket;
         params[XT_REQ_STOCK]    = XT_STOCK_ALL;
         params[XT_REQ_META_ID]  = META_ID_L1_KLINE;
-        params[XT_REQ_COUNT]    = std::numeric_limits<int>::max();
+        params[XT_REQ_COUNT]    = std::numeric_limits<r_int32>::max();
         params[XT_REQ_PERIOD]   = XT_PERIOD_ONE_DAY;
         params[XT_REQ_START_TIME] = nStartTimeMs;
         params[XT_REQ_TIMETAG]  = nStartTimeMs;
@@ -2122,10 +2125,10 @@ namespace tksc
         string strMktCopy = strMarket;
 
         // 用 requestByCount 同步获取历史日线 (bsonRequestAll 返回多分片)
-        auto t0 = std::chrono::steady_clock::now();
+        std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
         std::vector<json> resp = impl->m_session->bsonRequestAll("requestByCount", params);
-        auto t1 = std::chrono::steady_clock::now();
-        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+        std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+        r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
         LOGI("[SUB] subscribeAllDailyKLine({}): requestByCount={}ms shards={} startTime={} maxDate={}",
              strMarket, ms, resp.size(), nStartTimeMs, nMaxDate);
 

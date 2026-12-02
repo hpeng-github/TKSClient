@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  ConnectionPool.h — client-side connection pool with reuse
  *
  *  Reduces connection setup overhead for high-throughput scenarios.
@@ -37,15 +37,15 @@ public:
     ~ConnectionPool();
 
     /// Acquire a connection (reuse idle or create new)
-    boost::asio::awaitable<std::shared_ptr<TcpSession>> acquire(
+    boost::asio::awaitable<std::shared_ptr<TcpSession> > acquire(
         std::string_view host,
-        std::uint16_t port,
+        r_uint16 port,
         SessionConfig config = {});
 
     /// Release a connection back to the pool
     void release(std::shared_ptr<TcpSession> session,
                  std::string_view host,
-                 std::uint16_t port);
+                 r_uint16 port);
 
     /// Set protocol handler creator for new connections
     void setProtocolHandlerCreator(ProtocolHandlerCreator creator);
@@ -60,11 +60,11 @@ private:
     void doHealthCheck();
 
     struct PoolEntry {
-        std::vector<std::shared_ptr<TcpSession>> idle;
+        std::vector<std::shared_ptr<TcpSession> > idle;
         std::size_t activeCount{0};
     };
 
-    static std::string makeKey(std::string_view host, std::uint16_t port) {
+    static std::string makeKey(std::string_view host, r_uint16 port) {
         return std::string(host) + ":" + std::to_string(port);
     }
 

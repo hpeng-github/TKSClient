@@ -6,9 +6,14 @@ namespace tkb
     /************************************************************************/
     /* class CHpfTable                                                      */
     /************************************************************************/
-    CHpfTable::CHpfTable(int nID, QWidget* parent /*= nullptr*/, ETableFlags flags/* = TF_HPF_DEFAULT*/)
+    CHpfTable::CHpfTable(r_int32 nID, QWidget* parent /*= nullptr*/, ETableFlags flags/* = TF_HPF_DEFAULT*/)
         : IBaseTable(nID, parent, flags)
         , m_pModel(nullptr)
+        , m_nRefreshInterval(0)
+        , m_nVOffset(0)
+        , m_pRefreshTimer(nullptr)
+        , m_bDataDirty(false)
+        , m_bColumnWidthInited(false)
     {
         m_header = new CHpfTableHeader(0, this, m_pWidgetList);
         m_body = new CHpfTableBody(1, this, m_pWidgetList);
@@ -27,7 +32,7 @@ namespace tkb
         }
     }
 
-    void CHpfTable::setRefreshInterval(int nMsec)
+    void CHpfTable::setRefreshInterval(r_int32 nMsec)
     {
         m_nRefreshInterval = nMsec;
         if (nMsec <= 0)
@@ -115,11 +120,11 @@ namespace tkb
     {
         if (m_pVScrollBar && m_pVScrollBar->isVisible())
         {
-            int nDeltaY = e->angleDelta().y();
+            r_int32 nDeltaY = e->angleDelta().y();
 
-            int nDegrees = nDeltaY / 8; // 降低灵敏度
-            int nSteps = (-1) * nDegrees / 15;
-            int nNewValue = m_pVScrollBar->value()
+            r_int32 nDegrees = nDeltaY / 8; // 降低灵敏度
+            r_int32 nSteps = (-1) * nDegrees / 15;
+            r_int32 nNewValue = m_pVScrollBar->value()
                 + m_pVScrollBar->singleStep()
                 * nSteps
                 * m_pVScrollBar->wheelMultiple();
@@ -139,7 +144,7 @@ namespace tkb
         recalcAndUpdate(sz);
     }
 
-    bool CHpfTable::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CHpfTable::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -225,10 +230,10 @@ namespace tkb
             }
 
             // 保证最上面的行显示
-            int nVerticalPosition = m_pVScrollBar->value();
+            r_int32 nVerticalPosition = m_pVScrollBar->value();
             if (m_pVScrollBar->maximum() != nVerticalPosition)
             {
-                int nDeta = nVerticalPosition % (m_pModel->rowHeightWithLine());
+                r_int32 nDeta = nVerticalPosition % (m_pModel->rowHeightWithLine());
                 nVerticalPosition -= nDeta;
             }
 

@@ -6,9 +6,9 @@
 namespace tkb
 {
     // 默认尺寸与动画参数
-    static const int c_nBarWidth = 220;
-    static const int c_nBarHeight = 3;
-    static const int c_nTimerInterval = 30;
+    static const r_int32 c_nBarWidth = 220;
+    static const r_int32 c_nBarHeight = 3;
+    static const r_int32 c_nTimerInterval = 30;
     static const double c_dPhaseStep = 0.10;
     static const double c_dPhaseCircle = 6.283185307179586;
 
@@ -32,7 +32,7 @@ namespace tkb
             m_pTimer->stop();
     }
 
-    void CBreathingBar::setBarSize(int nWidth, int nHeight)
+    void CBreathingBar::setBarSize(r_int32 nWidth, r_int32 nHeight)
     {
         setFixedSize(nWidth, nHeight);
     }

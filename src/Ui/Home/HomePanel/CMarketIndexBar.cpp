@@ -16,6 +16,7 @@ namespace tkc
 {
     CMarketIndexBar::CMarketIndexBar(QWidget* parent)
         : tkb::CWidget("market_index_bar", parent)
+        , m_bFakeMode(false)
     {
         setFixedHeight(90);
         cacheFonts();
@@ -68,7 +69,7 @@ namespace tkc
         {
             // 假数据模式: 基于基础价格生成随机波动
             QRandomGenerator rng(QTime::currentTime().msec());
-            for (int i = 0; i < m_entries.size(); ++i)
+            for (r_int32 i = 0; i < m_entries.size(); ++i)
             {
                 double dBase = m_entries[i].basePrice;
                 if (dBase <= 0)
@@ -85,9 +86,9 @@ namespace tkc
             return;
         }
 
-        for (int i = 0; i < m_entries.size(); ++i)
+        for (r_int32 i = 0; i < m_entries.size(); ++i)
         {
-            auto pPrice = tkd::CQuotePriceCenter::instance()->getPrice(
+            tks::CStockInstrumentPricePtr pPrice = tkd::CQuotePriceCenter::instance()->getPrice(
                 std::string(m_entries[i].exchange),
                 std::string(m_entries[i].code));
             if (pPrice && pPrice->m_dLastPrice > 0)
@@ -111,9 +112,9 @@ namespace tkc
         p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::TextAntialiasing);
 
-        int nW = width();
-        int nH = height();
-        int nCount = m_entries.size();
+        r_int32 nW = width();
+        r_int32 nH = height();
+        r_int32 nCount = m_entries.size();
         if (nCount == 0) return;
 
         // ── 颜色 ──
@@ -127,13 +128,13 @@ namespace tkc
         QColor clrDim  = TK_CLR(tkb::CLR_TXT_DetailsNormal);
 
         // ── 卡片布局 ──
-        int nGap = 8;
-        int nCardW = (nW - nGap * (nCount - 1)) / nCount;
-        int nRadius = 8;
+        r_int32 nGap = 8;
+        r_int32 nCardW = (nW - nGap * (nCount - 1)) / nCount;
+        r_int32 nRadius = 8;
 
-        for (int i = 0; i < nCount; ++i)
+        for (r_int32 i = 0; i < nCount; ++i)
         {
-            int cardX = i * (nCardW + nGap);
+            r_int32 cardX = i * (nCardW + nGap);
             QRect cardRect(cardX, 0, nCardW, nH);
 
             // 卡片背景
@@ -152,7 +153,7 @@ namespace tkc
             QColor clrPrice = tku::isGreater(data.dUpDownRate, 0.0) ? clrUp
                           : (tku::isLess(data.dUpDownRate, 0.0) ? clrDown : clrFlat);
 
-            int nPad = 12;
+            r_int32 nPad = 12;
 
             // 右上角图标 (Font Awesome 趋势上升)
             const QIcon& icon = tku::isGreater(data.dUpDownRate, 0.0) ? m_iconUp

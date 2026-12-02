@@ -25,11 +25,11 @@ class ETksType(Enum):
 
 class EDataType(Enum):
     TK_DATA_TYPE_BOOL      = (1,   'bool',             ['b', 'B'])
-    TK_DATA_TYPE_INT       = (2,   'int',              ['i', 'I'])
+    TK_DATA_TYPE_INT       = (2,   'r_int32',          ['i', 'I'])
     TK_DATA_TYPE_INT8      = (3,   'r_int8',           ['i8'])
     TK_DATA_TYPE_UINT8     = (4,   'r_uint8',          ['ui8'])
-    TK_DATA_TYPE_INT16     = (5,   'int16',            ['i16'])
-    TK_DATA_TYPE_UINT16    = (6,   'uint16',           ['ui16'])
+    TK_DATA_TYPE_INT16     = (5,   'r_int16',          ['i16'])
+    TK_DATA_TYPE_UINT16    = (6,   'r_uint16',         ['ui16'])
     TK_DATA_TYPE_INT32     = (7,   'r_int32',           ['i32'])
     TK_DATA_TYPE_UINT32    = (8,   'r_uint32',           ['ui32'])
     TK_DATA_TYPE_INT64     = (9,   'r_int64',            ['i64'])
@@ -44,11 +44,11 @@ class EDataType(Enum):
 
     TK_DATA_TYPE_VECTOR    = (100, 'vector',           ['vec'])
     TK_DATA_TYPE_VBOOL     = (101, 'vector<bool>',     ['vb'])
-    TK_DATA_TYPE_VINT      = (102, 'vector<int>',      ['vi'])
-    TK_DATA_TYPE_VINT8     = (103, 'vector<int8>',     ['vi8'])
-    TK_DATA_TYPE_VUINT8    = (104, 'vector<uint8>',    ['vui8'])
-    TK_DATA_TYPE_VINT16    = (105, 'vector<int16>',    ['vi16'])
-    TK_DATA_TYPE_VUINT16   = (106, 'vector<uint16>',   ['vui16'])
+    TK_DATA_TYPE_VINT      = (102, 'vector<r_int32>',  ['vi'])
+    TK_DATA_TYPE_VINT8     = (103, 'vector<r_int8>',   ['vi8'])
+    TK_DATA_TYPE_VUINT8    = (104, 'vector<r_uint8>',  ['vui8'])
+    TK_DATA_TYPE_VINT16    = (105, 'vector<r_int16>',  ['vi16'])
+    TK_DATA_TYPE_VUINT16   = (106, 'vector<r_uint16>', ['vui16'])
     TK_DATA_TYPE_VINT32    = (107, 'vector<r_int32>',    ['vi32'])
     TK_DATA_TYPE_VUINT32   = (108, 'vector<r_uint32>',   ['vui32'])
     TK_DATA_TYPE_VINT64    = (109, 'vector<r_int64>',    ['vi64'])
@@ -60,11 +60,11 @@ class EDataType(Enum):
 
     TK_DATA_TYPE_SET       = (200, 'set',              ['set'])
     TK_DATA_TYPE_SBOOL     = (201, 'set<bool>',        ['sb'])
-    TK_DATA_TYPE_SINT      = (202, 'set<int>',         ['si'])
-    TK_DATA_TYPE_SINT8     = (203, 'set<int8>',        ['si8'])
-    TK_DATA_TYPE_SUINT8    = (204, 'set<uint8>',       ['sui8'])
-    TK_DATA_TYPE_SINT16    = (205, 'set<int16>',       ['si16'])
-    TK_DATA_TYPE_SUINT16   = (206, 'set<uint16>',      ['sui16'])
+    TK_DATA_TYPE_SINT      = (202, 'set<r_int32>',     ['si'])
+    TK_DATA_TYPE_SINT8     = (203, 'set<r_int8>',      ['si8'])
+    TK_DATA_TYPE_SUINT8    = (204, 'set<r_uint8>',     ['sui8'])
+    TK_DATA_TYPE_SINT16    = (205, 'set<r_int16>',     ['si16'])
+    TK_DATA_TYPE_SUINT16   = (206, 'set<r_uint16>',    ['sui16'])
     TK_DATA_TYPE_SINT32    = (207, 'set<r_int32>',       ['si32'])
     TK_DATA_TYPE_SUINT32   = (208, 'set<r_uint32>',      ['sui32'])
     TK_DATA_TYPE_SINT64    = (209, 'set<r_int64>',       ['si64'])
@@ -73,6 +73,39 @@ class EDataType(Enum):
     TK_DATA_TYPE_SSTRING   = (212, 'set<string>',      ['ss'])
     TK_DATA_TYPE_SDOUBLE   = (213, 'set<double>',      ['sd'])
     TK_DATA_TYPE_SIDATA    = (214, 'set<idata>',       ['sidata'])
+
+    TK_DATA_TYPE_MAP       = (300, 'map',                  ['map'])
+
+    # map<string, T>
+    TK_DATA_TYPE_MSBOOL    = (301, 'map<string,bool>',     ['msb'])
+    TK_DATA_TYPE_MSINT     = (302, 'map<string,r_int32>',  ['msi'])
+    TK_DATA_TYPE_MSINT32   = (303, 'map<string,r_int32>',  ['msi32'])
+    TK_DATA_TYPE_MSUINT32  = (304, 'map<string,r_uint32>', ['msui32'])
+    TK_DATA_TYPE_MSINT64   = (305, 'map<string,r_int64>',  ['msi64'])
+    TK_DATA_TYPE_MSUINT64  = (306, 'map<string,r_uint64>', ['msui64'])
+    TK_DATA_TYPE_MSDOUBLE  = (307, 'map<string,double>',   ['msd'])
+    TK_DATA_TYPE_MSSTRING  = (308, 'map<string,string>',   ['mss'])
+    TK_DATA_TYPE_MSIDATA   = (309, 'map<string,idata>',    ['msidata'])
+
+    # map<r_int32, T>
+    TK_DATA_TYPE_MIDOUBLE  = (320, 'map<r_int32,double>',  ['mid'])
+    TK_DATA_TYPE_MIINT     = (321, 'map<r_int32,r_int32>', ['mii'])
+    TK_DATA_TYPE_MISTRING  = (322, 'map<r_int32,string>',  ['mis'])
+    TK_DATA_TYPE_MIINT64   = (323, 'map<r_int32,r_int64>', ['mii64'])
+    TK_DATA_TYPE_MIUINT64  = (324, 'map<r_int32,r_uint64>',['miu64'])
+    TK_DATA_TYPE_MIIDATA   = (325, 'map<r_int32,idata>',   ['miidata'])
+
+    # map<r_int64, T>
+    TK_DATA_TYPE_MI64DOUBLE= (330, 'map<r_int64,double>',  ['mi64d'])
+    TK_DATA_TYPE_MI64INT   = (331, 'map<r_int64,r_int32>', ['mi64i'])
+    TK_DATA_TYPE_MI64STRING= (332, 'map<r_int64,string>',  ['mi64s'])
+    TK_DATA_TYPE_MI64IDATA = (333, 'map<r_int64,idata>',   ['mi64idata'])
+
+    # map<r_uint64, T>
+    TK_DATA_TYPE_MU64DOUBLE= (340, 'map<r_uint64,double>',  ['mu64d'])
+    TK_DATA_TYPE_MU64INT   = (341, 'map<r_uint64,r_int32>',['mu64i'])
+    TK_DATA_TYPE_MU64STRING= (342, 'map<r_uint64,string>',  ['mu64s'])
+    TK_DATA_TYPE_MU64IDATA = (343, 'map<r_uint64,idata>',   ['mu64idata'])
 
     TK_DATA_TYPE_BASIC     = (900, 'base',             ['base'])
     TK_DATA_TYPE_OBJ       = (901, 'obj',              ['obj'])
@@ -111,6 +144,55 @@ class EStateMachine(Enum):
 
 g_types = {abbr: dtype for dtype in EDataType for abbr in dtype.abbrs}
 
+# 序列化 TypeID 映射：.tks 类型缩写 → TypeID 常量名
+TYPE_ID_MAP = {
+    'b': 'TYPE_ID_BOOL', 'B': 'TYPE_ID_BOOL',
+    'i': 'TYPE_ID_INT', 'I': 'TYPE_ID_INT',
+    'i8': 'TYPE_ID_INT8',
+    'ui8': 'TYPE_ID_UINT8',
+    'i16': 'TYPE_ID_INT16',
+    'ui16': 'TYPE_ID_UINT16',
+    'i32': 'TYPE_ID_INT32',
+    'ui32': 'TYPE_ID_UINT32',
+    'i64': 'TYPE_ID_INT64',
+    'ui64': 'TYPE_ID_UINT64', 'ull': 'TYPE_ID_UINT64',
+    'd': 'TYPE_ID_DOUBLE', 'D': 'TYPE_ID_DOUBLE',
+    'f': 'TYPE_ID_DOUBLE', 'F': 'TYPE_ID_DOUBLE',
+    's': 'TYPE_ID_STRING', 'S': 'TYPE_ID_STRING',
+    'c': 'TYPE_ID_CHAR', 'C': 'TYPE_ID_CHAR',
+    'e': 'TYPE_ID_INT', 'E': 'TYPE_ID_INT',
+    # MAP（key/val 类型由 keyTypeIDOf/valTypeIDOf 解析 desc）
+    'msb': 'TYPE_ID_MAP', 'msi': 'TYPE_ID_MAP', 'msi32': 'TYPE_ID_MAP',
+    'msui32': 'TYPE_ID_MAP', 'msi64': 'TYPE_ID_MAP', 'msui64': 'TYPE_ID_MAP',
+    'msd': 'TYPE_ID_MAP', 'mss': 'TYPE_ID_MAP', 'msidata': 'TYPE_ID_MAP',
+    'mid': 'TYPE_ID_MAP', 'mii': 'TYPE_ID_MAP', 'mis': 'TYPE_ID_MAP',
+    'mii64': 'TYPE_ID_MAP', 'miu64': 'TYPE_ID_MAP', 'miidata': 'TYPE_ID_MAP',
+    'mi64d': 'TYPE_ID_MAP', 'mi64i': 'TYPE_ID_MAP', 'mi64s': 'TYPE_ID_MAP',
+    'mi64idata': 'TYPE_ID_MAP',
+    'mu64d': 'TYPE_ID_MAP', 'mu64i': 'TYPE_ID_MAP', 'mu64s': 'TYPE_ID_MAP',
+    'mu64idata': 'TYPE_ID_MAP',
+}
+
+# C++ 类型 → ByteBuffer 写入方法
+CPP_WRITE_MAP = {
+    'bool': 'writeBool', 'int': 'writeInt32',
+    'r_int32': 'writeInt32', 'r_uint32': 'writeUInt32',
+    'r_int64': 'writeInt64', 'r_uint64': 'writeUInt64',
+    'double': 'writeDouble', 'string': 'writeString',
+    'r_uint8': 'writeUInt8', 'r_uint16': 'writeUInt16',
+    'char': 'writeChar',
+}
+
+# C++ 类型 → ByteBuffer 读取方法
+CPP_READ_MAP = {
+    'bool': 'readBool', 'int': 'readInt32',
+    'r_int32': 'readInt32', 'r_uint32': 'readUInt32',
+    'r_int64': 'readInt64', 'r_uint64': 'readUInt64',
+    'double': 'readDouble', 'string': 'readString',
+    'r_uint8': 'readUInt8', 'r_uint16': 'readUInt16',
+    'char': 'readChar',
+}
+
 class TKSField:
     def __init__(self):
         self.vname = ""     # 字段名
@@ -118,6 +200,7 @@ class TKSField:
         self.type = ""      # 字段类型
         self.isKey = False  # 是否作为唯一标识
         self.remark = ""    # 备注
+        self.fid = -1       # 字段序号（-1=按位置自增）
 
     def ftype(self):
         if self.type in g_types:
@@ -245,7 +328,7 @@ class TKSParser:
         result = "// class id\n"
         result += "enum\n"
         result += "{\n"
-        result += "\n".join([f"    TK_{v.name} = {v.id}," for _, v in self.prop.structs.items()])
+        result += "\n".join([f"    TKS_{v.name} = {v.id}," for _, v in self.prop.structs.items()])
         result += "\n};\n\n"
         return result
 
@@ -280,6 +363,231 @@ class TKSParser:
             results.append(f.vname)
         return ", ".join(results)
 
+    # ---- 序列化代码生成辅助 ----
+
+    def typeIDOf(self, field):
+        """Map field type abbreviation to TypeID constant name."""
+        t = field.type
+        if t in TYPE_ID_MAP:
+            return TYPE_ID_MAP[t]
+        if t in g_types:
+            dt = g_types[t]
+            if 100 <= dt._value_ <= 114:
+                return 'TYPE_ID_VECTOR'
+            if 200 <= dt._value_ <= 214:
+                return 'TYPE_ID_SET'
+        rt = field.rtype()
+        if rt == EDataType.TK_DATA_TYPE_PTR:
+            return 'TYPE_ID_PTR'
+        if rt == EDataType.TK_DATA_TYPE_OBJ:
+            return 'TYPE_ID_OBJECT'
+        return 'TYPE_ID_INVALID'
+
+    def elemTypeIDOf(self, field):
+        """容器字段元素 TypeID 常量名。"""
+        t = field.type
+        if t in g_types:
+            dt = g_types[t]
+            elem_map = {
+                'vector<bool>': 'TYPE_ID_BOOL',
+                'vector<int>': 'TYPE_ID_INT',
+                'vector<r_int32>': 'TYPE_ID_INT32',
+                'vector<r_uint32>': 'TYPE_ID_UINT32',
+                'vector<r_int64>': 'TYPE_ID_INT64',
+                'vector<r_uint64>': 'TYPE_ID_UINT64',
+                'vector<double>': 'TYPE_ID_DOUBLE',
+                'vector<string>': 'TYPE_ID_STRING',
+                'vector<idata>': 'TYPE_ID_OBJECT',
+                'set<bool>': 'TYPE_ID_BOOL',
+                'set<int>': 'TYPE_ID_INT',
+                'set<r_int32>': 'TYPE_ID_INT32',
+                'set<r_uint32>': 'TYPE_ID_UINT32',
+                'set<r_int64>': 'TYPE_ID_INT64',
+                'set<r_uint64>': 'TYPE_ID_UINT64',
+                'set<double>': 'TYPE_ID_DOUBLE',
+                'set<string>': 'TYPE_ID_STRING',
+                'set<idata>': 'TYPE_ID_OBJECT',
+            }
+            return elem_map.get(dt.desc, 'TYPE_ID_INVALID')
+        return 'TYPE_ID_INVALID'
+
+    def keyTypeIDOf(self, field):
+        """MAP 字段 key 的 TypeID 常量名，从 desc 解析。"""
+        t = field.type
+        if t in g_types:
+            dt = g_types[t]
+            desc = dt.desc
+            if desc.startswith('map<'):
+                key_str = desc[4:desc.index(',')]
+                key_map = {
+                    'string': 'TYPE_ID_STRING', 'int': 'TYPE_ID_INT',
+                    'r_int32': 'TYPE_ID_INT32', 'r_uint32': 'TYPE_ID_UINT32',
+                    'r_int64': 'TYPE_ID_INT64', 'r_uint64': 'TYPE_ID_UINT64',
+                }
+                return key_map.get(key_str.strip(), 'TYPE_ID_INVALID')
+        return 'TYPE_ID_INVALID'
+
+    def valTypeIDOf(self, field):
+        """MAP 字段 value 的 TypeID 常量名，从 desc 解析。"""
+        t = field.type
+        if t in g_types:
+            dt = g_types[t]
+            desc = dt.desc
+            if desc.startswith('map<'):
+                val_str = desc[desc.index(',')+1:desc.rindex('>')]
+                val_map = {
+                    'double': 'TYPE_ID_DOUBLE', 'int': 'TYPE_ID_INT',
+                    'string': 'TYPE_ID_STRING', 'bool': 'TYPE_ID_BOOL',
+                    'r_int32': 'TYPE_ID_INT32', 'r_uint32': 'TYPE_ID_UINT32',
+                    'r_int64': 'TYPE_ID_INT64', 'r_uint64': 'TYPE_ID_UINT64',
+                    'idata': 'TYPE_ID_OBJECT',
+                }
+                return val_map.get(val_str.strip(), 'TYPE_ID_INVALID')
+        return 'TYPE_ID_INVALID'
+
+    def serializeCondition(self, field):
+        """Return C++ condition for whether a field should be in bitmap."""
+        rt = field.rtype()
+        if rt == EDataType.TK_DATA_TYPE_OBJ:
+            return 'true'
+        if rt == EDataType.TK_DATA_TYPE_PTR:
+            return f'{field.vname} != nullptr'
+        ft = field.ftype()
+        if ft == 'string':
+            return f'!{field.vname}.empty()'
+        return f'!tku::isInvalidValue({field.vname})'
+
+    def hasProtoBase(self, cls):
+        """Check if class has a proto base class."""
+        if not cls.base or cls.base not in self.prop.structs:
+            return False
+        return 'proto' in self.prop.structs[cls.base].attribute
+
+    def assignFids(self):
+        """Assign fids to all proto class fields (auto-increment if not specified)."""
+        for _, cls in self.prop.structs.items():
+            if 'proto' not in cls.attribute:
+                continue
+            nextFid = 0
+            for f in cls.fields:
+                if f.fid < 0:
+                    f.fid = nextFid
+                nextFid = f.fid + 1
+
+    def genProtoHppSchema(self, c):
+        """Schema 相关声明（放在构造函数之后、Key 之前）"""
+        s = '\n'
+        s += '    // ---- Schema ----\n'
+        s += '    static const std::vector<tku::ProtoFieldInfo> s_protoFields;\n'
+        s += '    static r_uint8 schemaLevelCount();\n'
+        s += '    static void writeSchemaLevels(tku::ByteBuffer& buf);\n'
+        s += '    static void writeSchemaLevel(tku::ByteBuffer& buf);\n'
+        s += '    static void writeSchemaHeader(tku::ByteBuffer& buf);\n'
+        s += '    static tku::SchemaContext readSchemaHeader(tku::ByteBuffer& buf);\n'
+        s += '    virtual std::vector<tku::ProtoLevel> getProtoLevels() const override;\n'
+        s += '    virtual IDataPtr createInstance() const override;\n'
+        return s
+
+    def genProtoHppSerialize(self, c):
+        """序列化方法已移至 IData 基类泛型实现，子类不再声明"""
+        return ''
+
+    def genProtoHppFieldIds(self, c):
+        """字段 ID 常量（放在字段之后）"""
+        s = '\n'
+        s += '    // ---- 字段 ID ----\n'
+        for f in c.fields:
+            s += f'    static constexpr int TKSF_{f.vname} = TKS_{c.name} * 1000 + {f.fid};'
+            s += f'  // {f.ftype()}\n'
+        return s
+
+    def genProtoCpp(self, c):
+        """Generate .cpp additions for a proto class."""
+        s = ''
+        nfields = len(c.fields)
+
+        # ---- 静态字段表（带 offset + typeID/elemTypeID/keyTypeID/valTypeID） ----
+        s += f'// ---- {c.name} 序列化 ----\n\n'
+        s += f'const std::vector<tku::ProtoFieldInfo> {c.name}::s_protoFields = {{\n'
+        for i, f in enumerate(c.fields):
+            fieldId = c.id * 1000 + f.fid
+            typeID = self.typeIDOf(f)
+            elemTypeID = self.elemTypeIDOf(f)
+            keyTypeID = self.keyTypeIDOf(f)
+            valTypeID = self.valTypeIDOf(f)
+            s += f'    {{{fieldId}, offsetof({c.name}, {f.vname}), tku::{typeID}, tku::{elemTypeID}, tku::{keyTypeID}, tku::{valTypeID}}},'
+            s += f'  // {f.vname}\n'
+        s += '};\n\n'
+
+        # ---- schemaLevelCount ----
+        s += f'r_uint8 {c.name}::schemaLevelCount()\n{{\n'
+        if self.hasProtoBase(c):
+            s += f'    return 1 + {c.base}::schemaLevelCount();\n'
+        else:
+            s += '    return 1;\n'
+        s += '}\n\n'
+
+        # ---- writeSchemaLevels ----
+        s += f'void {c.name}::writeSchemaLevels(tku::ByteBuffer& buf)\n{{\n'
+        if self.hasProtoBase(c):
+            s += f'    {c.base}::writeSchemaLevels(buf);\n'
+        s += '    writeSchemaLevel(buf);\n'
+        s += '}\n\n'
+
+        # ---- writeSchemaLevel ----
+        s += f'void {c.name}::writeSchemaLevel(tku::ByteBuffer& buf)\n{{\n'
+        s += f'    buf.writeUInt32({c.id});\n'
+        s += f'    buf.writeUInt8({nfields});\n'
+        for i, f in enumerate(c.fields):
+            fieldId = c.id * 1000 + f.fid
+            typeID = self.typeIDOf(f)
+            s += f'    buf.writeUInt32({fieldId});\n'
+            s += f'    buf.writeUInt8(tku::{typeID});\n'
+            if typeID == 'TYPE_ID_OBJECT':
+                obj_cls = self.prop.structs.get(f.type)
+                if obj_cls and 'proto' in obj_cls.attribute:
+                    s += f'    buf.writeUInt8({f.type}::schemaLevelCount());\n'
+                    s += f'    {f.type}::writeSchemaLevels(buf);\n'
+            elif typeID in ('TYPE_ID_VECTOR', 'TYPE_ID_SET'):
+                elemTypeID = self.elemTypeIDOf(f)
+                s += f'    buf.writeUInt8(tku::{elemTypeID});\n'
+            elif typeID == 'TYPE_ID_MAP':
+                keyTypeID = self.keyTypeIDOf(f)
+                valTypeID = self.valTypeIDOf(f)
+                s += f'    buf.writeUInt8(tku::{keyTypeID});\n'
+                s += f'    buf.writeUInt8(tku::{valTypeID});\n'
+        s += '}\n\n'
+
+        # ---- writeSchemaHeader ----
+        s += f'void {c.name}::writeSchemaHeader(tku::ByteBuffer& buf)\n{{\n'
+        s += '    buf.writeUInt8(schemaLevelCount());\n'
+        s += '    writeSchemaLevels(buf);\n'
+        s += '}\n\n'
+
+        # ---- readSchemaHeader ----
+        s += f'tku::SchemaContext {c.name}::readSchemaHeader(tku::ByteBuffer& buf)\n{{\n'
+        s += '    tku::SchemaContext ctx;\n'
+        s += '    tku::readRawSchema(buf, ctx);\n'
+        s += '    return ctx;\n'
+        s += '}\n\n'
+
+        # ---- getProtoLevels ----
+        s += f'std::vector<tku::ProtoLevel> {c.name}::getProtoLevels() const\n{{\n'
+        if self.hasProtoBase(c):
+            s += f'    std::vector<tku::ProtoLevel> levels = {c.base}::getProtoLevels();\n'
+        else:
+            s += '    std::vector<tku::ProtoLevel> levels;\n'
+        s += f'    levels.push_back({{s_protoFields.data(), static_cast<r_uint16>(s_protoFields.size()), {c.id}}});\n'
+        s += '    return levels;\n'
+        s += '}\n\n'
+
+        # ---- createInstance ----
+        s += f'IDataPtr {c.name}::createInstance() const\n{{\n'
+        s += f'    return boost::make_shared<{c.name}>();\n'
+        s += '}\n\n'
+
+        return s
+
     def genClassHpp(self):
         result = "// class defines\n"
         structs = []
@@ -294,15 +602,21 @@ class TKSParser:
             struct += f"    {c.name}(const {c.name}& right);\n"
             struct += f"    {c.name}& operator=(const {c.name}& right);\n"
             struct += f"    ~{c.name}();\n\n"
-            struct += "    // 用于数据排重\n"
+            if 'proto' in c.attribute:
+                struct += self.genProtoHppSchema(c)
+            struct += "\n    // ---- 数据排重 ----\n"
             struct += f"    static string genKey({keyParams});\n"
             struct += f"    static r_uint64 genHashKey({keyParams + ', ' if keyParams else ''}r_uint64 h = 0);\n"
             struct += f"    virtual r_uint64 getHashKey() const;\n"
             struct += f"    virtual fmt::memory_buffer& keyBuffer(fmt::memory_buffer& buf) const;\n"
+            if 'proto' in c.attribute:
+                struct += self.genProtoHppSerialize(c)
             struct += "\n"
 
             for f in c.fields:
                 struct += f"    {f.ftype()} {f.vname};{' // ' + f.remark if f.remark else ''}\n"
+            if 'proto' in c.attribute:
+                struct += self.genProtoHppFieldIds(c)
             struct += "};\n"
             structs.append(struct)
         result += "\n".join(structs)
@@ -403,6 +717,9 @@ class TKSParser:
             struct += '{\n'
             struct += '\n'
             struct += '}\n\n'
+            # 序列化实现
+            if 'proto' in c.attribute:
+                struct += self.genProtoCpp(c)
             structs.append(struct)
 
         result = "\n".join(structs)
@@ -639,6 +956,7 @@ class TKSParser:
 
             field.cname = attrs.get("name", '')
             field.isKey = attrs.get("isKey", '') == '1'
+            field.fid = int(attrs.get("fid", -1))
 
             self.prop.structs[self.__currentClass].fields.append(field)
 
@@ -679,6 +997,7 @@ class TKSParser:
                     self.parserStructAlias(line)
                 elif status == EStateMachine.STRUCTSFIELD:
                     self.parserStructField(line)
+            self.assignFids()
             return True
         except Exception as e:
             print(f'解析异常: {e}')

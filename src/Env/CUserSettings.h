@@ -50,8 +50,8 @@ namespace tksc
         QJsonObject getSection(const QString& qsSection) const;
         void setSection(const QString& qsSection, const QJsonObject& obj);
 
-        int getInt(const QString& qsSection, const QString& qsKey, int nDefault = 0) const;
-        void setInt(const QString& qsSection, const QString& qsKey, int nValue);
+        r_int32 getInt(const QString& qsSection, const QString& qsKey, r_int32 nDefault = 0) const;
+        void setInt(const QString& qsSection, const QString& qsKey, r_int32 nValue);
 
         QString getString(const QString& qsSection, const QString& qsKey,
                           const QString& qsDefault = QString()) const;

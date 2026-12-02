@@ -25,16 +25,16 @@ namespace tkb
         void setEchoEnable(bool bEnable);
 
     protected:
-        bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         void createUi();
 
-        int                 m_nKeyHeight;
-        int                 m_nKeyDefaultWidth;
-        int                 m_nKeyShiftWidth;
-        int                 m_nKeyCapsWidth;
-        int                 m_nKeyBackWidth;
-        int                 m_nHSpace;
-        int                 m_nVSpace;
+        r_int32                 m_nKeyHeight;
+        r_int32                 m_nKeyDefaultWidth;
+        r_int32                 m_nKeyShiftWidth;
+        r_int32                 m_nKeyCapsWidth;
+        r_int32                 m_nKeyBackWidth;
+        r_int32                 m_nHSpace;
+        r_int32                 m_nVSpace;
         bool                m_bShifted;
         bool                m_bCapsLocked;
 

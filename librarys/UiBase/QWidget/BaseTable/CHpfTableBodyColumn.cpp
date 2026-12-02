@@ -83,7 +83,7 @@ namespace tkb
             const QString& qsText = TK_GETFUNC(m_pBody, getDisplayQString, "", m_nID, nIndex);
             if (bEstimate)
             {
-                int nLength = qsText.size();
+                r_int32 nLength = qsText.size();
                 if (nLength <= nMaxTextLength)
                 {
                     continue;
@@ -123,25 +123,25 @@ namespace tkb
         return TK_GETFUNC(m_pBody, vOffset, 0);
     }
 
-    QRect CHpfTableBodyColumn::cellRectOuter(int nRowIndex) const
+    QRect CHpfTableBodyColumn::cellRectOuter(r_int32 nRowIndex) const
     {
-        int nX = 0;
-        int nY = m_pBody->borderWidth() + rowHeight() * nRowIndex - vOffset();
-        int nWidth = width();
-        int nHeight = m_pBody->rowHeight();
+        r_int32 nX = 0;
+        r_int32 nY = m_pBody->borderWidth() + rowHeight() * nRowIndex - vOffset();
+        r_int32 nWidth = width();
+        r_int32 nHeight = m_pBody->rowHeight();
         return QRect(nX, nY, nWidth, nHeight);
     }
 
-    QRect CHpfTableBodyColumn::cellRectInner(int nRowIndex) const
+    QRect CHpfTableBodyColumn::cellRectInner(r_int32 nRowIndex) const
     {
-        int nX = m_pBody->borderWidth();
-        int nY = m_pBody->borderWidth() + rowHeight() * nRowIndex - vOffset();
-        int nWidth = width() - m_pBody->borderWidth() * 2;
-        int nHeight = m_pBody->rowHeight();
+        r_int32 nX = m_pBody->borderWidth();
+        r_int32 nY = m_pBody->borderWidth() + rowHeight() * nRowIndex - vOffset();
+        r_int32 nWidth = width() - m_pBody->borderWidth() * 2;
+        r_int32 nHeight = m_pBody->rowHeight();
         return QRect(nX, nY, nWidth, nHeight);
     }
 
-    QRect CHpfTableBodyColumn::cellRect(int nRowIndex) const
+    QRect CHpfTableBodyColumn::cellRect(r_int32 nRowIndex) const
     {
         return m_bLocked ? cellRectOuter(nRowIndex) : cellRectInner(nRowIndex);
     }
@@ -164,11 +164,11 @@ namespace tkb
         r_int32 nRowLastetSelectIndex = -1;
 
         // 用 update rect 限制遍历范围, 避免遍历全部可见行
-        int nRH = rowHeight();
-        int nBorderW = m_pBody->borderWidth();
-        int nVOff = vOffset();
-        int nRowStartIndex = qMax(rowStartIndex(), (rtUpdate.y() + nVOff - nBorderW) / nRH);
-        int nRowEndIndex = qMin(rowEndIndex(false), (rtUpdate.bottom() + nVOff - nBorderW) / nRH);
+        r_int32 nRH = rowHeight();
+        r_int32 nBorderW = m_pBody->borderWidth();
+        r_int32 nVOff = vOffset();
+        r_int32 nRowStartIndex = qMax(rowStartIndex(), (rtUpdate.y() + nVOff - nBorderW) / nRH);
+        r_int32 nRowEndIndex = qMin(rowEndIndex(false), (rtUpdate.bottom() + nVOff - nBorderW) / nRH);
         const QFont* fnt = TK_FONT(m_pBody->columnFont(m_nID));
         r_uint64 fntHash = TK_FONTHASH(*fnt);
         r_int32 nHoverRow = m_pBody->hoverRow();
@@ -183,7 +183,7 @@ namespace tkb
         // 仅填充 update 区域背景 (原来填满整个列)
         painter.fillRect(rtUpdate, TK_CLR(CLR_WIDGET_Quote));
 
-        for (int nIndex = nRowStartIndex; nIndex < qMin(nRowEndIndex + 1, m_pBody->rowCount()); ++nIndex)
+        for (r_int32 nIndex = nRowStartIndex; nIndex < qMin(nRowEndIndex + 1, m_pBody->rowCount()); ++nIndex)
         {
             QRect rt = cellRect(nIndex);
             QRect rtFull(0, rt.y(), width(), rt.height());  // 背景填满列宽，消除列间间隙
@@ -251,9 +251,9 @@ namespace tkb
         // 填充数据行下方所有剩余空白区域，用画布底色统一填充（不交替着色）
         r_int32 nDataRowEnd = qMin(nRowEndIndex + 1, m_pBody->rowCount());
         r_int32 nRowEndIndexWithEmptyRow = rowEndIndex(true);
-        int nEmptyStart = qMax(nDataRowEnd, (rtUpdate.y() + nVOff - nBorderW) / nRH);
-        int nEmptyEnd = qMin(nRowEndIndexWithEmptyRow, (rtUpdate.bottom() + nVOff - nBorderW) / nRH);
-        for (int nEmptyIndex = nEmptyStart; nEmptyIndex <= nEmptyEnd; ++nEmptyIndex)
+        r_int32 nEmptyStart = qMax(nDataRowEnd, (rtUpdate.y() + nVOff - nBorderW) / nRH);
+        r_int32 nEmptyEnd = qMin(nRowEndIndexWithEmptyRow, (rtUpdate.bottom() + nVOff - nBorderW) / nRH);
+        for (r_int32 nEmptyIndex = nEmptyStart; nEmptyIndex <= nEmptyEnd; ++nEmptyIndex)
         {
             QRect rtEmpty = cellRect(nEmptyIndex);
             QRect rtFull(0, rtEmpty.y(), width(), rtEmpty.height());
@@ -269,7 +269,7 @@ namespace tkb
         if (!selectRts.empty())
         {
             painter.save();
-            for (int nIndex = 0; nIndex < selectRts.size(); ++nIndex)
+            for (r_int32 nIndex = 0; nIndex < selectRts.size(); ++nIndex)
             {
                 QRect& rt = selectRts[nIndex];
                 if (bDrawUnderLine)
@@ -300,7 +300,7 @@ namespace tkb
             painter.setPen(gridPen);
             r_int32 nBorderW = m_pBody->borderWidth();
             r_int32 nRowH = rowHeight();
-            for (int nIndex = nRowStartIndex; nIndex <= nRowEndIndex; ++nIndex)
+            for (r_int32 nIndex = nRowStartIndex; nIndex <= nRowEndIndex; ++nIndex)
             {
                 double dY = nBorderW + nRowH * nIndex - vOffset() + 0.5 / dpr;
                 if (dY >= 0 && dY < height())

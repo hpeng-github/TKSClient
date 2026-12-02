@@ -12,11 +12,11 @@ namespace tkb
     {
         Q_OBJECT
     public:
-        CIconButton(int nID, EThemeImage eImage, const QString& qsName, QWidget* parent = nullptr);
+        CIconButton(r_int32 nID, EThemeImage eImage, const QString& qsName, QWidget* parent = nullptr);
         virtual ~CIconButton();
 
         void setImage(EThemeImage eImage);
-        void setIconMargin(int nMargin);
+        void setIconMargin(r_int32 nMargin);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -26,7 +26,7 @@ namespace tkb
 
         void init();
 
-        int                                           m_nMargin;
+        r_int32                                           m_nMargin;
         EThemeImage                                   m_eImage;
     };
 }

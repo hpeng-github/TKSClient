@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QStringList>
 #include <QPointer>
+#include <functional>
 
 using namespace tkb;
 
@@ -39,7 +40,7 @@ namespace tkc
     };
 
     // 绘制 12px 宽的区域图标
-    static void drawZoneIcon(QPainter& p, int x, int cy, EZoneIcon eIcon, const QColor& color)
+    static void drawZoneIcon(QPainter& p, r_int32 x, r_int32 cy, EZoneIcon eIcon, const QColor& color)
     {
         p.save();
         p.setRenderHint(QPainter::Antialiasing, true);
@@ -102,11 +103,11 @@ namespace tkc
                 QPolygon star;
                 qreal cx = x + 5, cyc = cy;
                 qreal r1 = 5, r2 = 2;
-                for (int i = 0; i < 10; ++i)
+                for (r_int32 i = 0; i < 10; ++i)
                 {
                     qreal r = (i % 2 == 0) ? r1 : r2;
                     qreal a = 3.14159265 / 5.0 * i - 3.14159265 / 2.0;
-                    star << QPoint(int(cx + r * std::cos(a)), int(cyc + r * std::sin(a)));
+                    star << QPoint(r_int32(cx + r * std::cos(a)), r_int32(cyc + r * std::sin(a)));
                 }
                 p.setPen(Qt::NoPen);
                 p.setBrush(color);
@@ -126,22 +127,25 @@ namespace tkc
         p.restore();
     }
 
-    static const int ICON_W = 16;  // 图标占位宽度（12px 图标 + 4px 间距）
+    static const r_int32 ICON_W = 16;  // 图标占位宽度（12px 图标 + 4px 间距）
 
     CStatusBarManager::CStatusBarManager(QWidget* parent)
         : tkb::CWidget("status_bar", parent)
         , m_nCurIndex(0)
-        , m_nIndexTimerId(-1)
+        , m_nIndexTimerID(-1)
         , m_indexOffset(0.0)
         , m_nScrollOffset(0)
-        , m_nScrollTimerId(-1)
+        , m_nScrollTimerID(-1)
+        , m_nClockTimerID(-1)
+        , m_nRefreshTimerID(-1)
         , m_bTradeConnected(true)   // Mock：交易客户端未实现，恒显示已连接
         , m_eQuoteConnState(QUOTE_OFFLINE)
         , m_nUnread(0)
         , m_nCurMsg(0)
-        , m_nMsgTimerId(-1)
+        , m_nMsgTimerID(-1)
         , m_fmLabel(TK_FNT(tkb::FNT_StatusBar))
         , m_fmValue(TK_FNT(tkb::FNT_StatusBarValue))
+        , m_bPriceDirty(false)
     {
         setFixedHeight(34);
         setBackgroundColor(tkb::CLR_TitleBar_Base);
@@ -151,11 +155,11 @@ namespace tkc
 
         // 指数 stock keys（上证/深证成指/创业板指/沪深300/科创50）
         m_indexKeys = {
-            tku::hash(string("SH") + "000001"),  // 上证指数
-            tku::hash(string("SZ") + "399001"),  // 深证成指
-            tku::hash(string("SZ") + "399006"),  // 创业板指
-            tku::hash(string("SH") + "000300"),  // 沪深300
-            tku::hash(string("SH") + "000688"),  // 科创50
+            tku::hash(MARKET_SHANGHAI.str + "000001"),  // 上证指数
+            tku::hash(MARKET_SHENZHEN.str + "399001"),  // 深证成指
+            tku::hash(MARKET_SHENZHEN.str + "399006"),  // 创业板指
+            tku::hash(MARKET_SHANGHAI.str + "000300"),  // 沪深300
+            tku::hash(MARKET_SHANGHAI.str + "000688"),  // 科创50
         };
 
         // 初始填充指数名称（价格待实时更新）
@@ -167,7 +171,7 @@ namespace tkc
             { QStringLiteral("科创50"),   QStringLiteral("--"), QStringLiteral("--"), QStringLiteral("--"), CLR_TXT_Normal },
         };
 
-        m_nIndexTimerId = startTimer(3000);
+        m_nIndexTimerID = startTimer(3000);
         m_indexAnim.setDuration(400);
         m_indexAnim.setEasingCurve(QEasingCurve::OutCubic);
         QObject::connect(&m_indexAnim, &QVariantAnimation::valueChanged, [this](const QVariant& v) {
@@ -181,18 +185,18 @@ namespace tkc
             update();
         });
 
-        m_nScrollTimerId = -1;  // 按需启动: 仅当自选内容宽度 > 可见宽度时才滚动
+        m_nScrollTimerID = -1;  // 按需启动: 仅当自选内容宽度 > 可见宽度时才滚动
 
         // 时钟定时器 (1s, 仅刷新时钟显示)
-        m_nClockTimerId = startTimer(1000);
+        m_nClockTimerID = startTimer(1000);
 
         // 消息内容轮播（每 4s 切换一条）
-        m_nMsgTimerId = startTimer(4000);
+        m_nMsgTimerID = startTimer(4000);
 
         // ── 订阅指数实时价格 ──
         refreshIndices();
         m_indexPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-            m_indexKeys, [this](const std::vector<tks::CInstrumentPricePtr>&) {
+            m_indexKeys, [this](const std::vector<tks::CStockInstrumentPricePtr>&) {
                 QPointer<CStatusBarManager> pThis(this);
                 QMetaObject::invokeMethod(this, [pThis]() {
                     if (pThis) pThis->refreshIndices();
@@ -210,7 +214,7 @@ namespace tkc
                     // 重新订阅自选股价格
                     pThis->m_watchlistPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
                         tkd::CWatchlistManager::instance()->getWatchlist(),
-                        [pThis](const std::vector<tks::CInstrumentPricePtr>&) {
+                        [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
                             QPointer<CStatusBarManager> pInner(pThis);
                             QMetaObject::invokeMethod(pThis, [pInner]() {
                                 if (pInner) pInner->refreshWatchlist();
@@ -223,7 +227,7 @@ namespace tkc
         // 初始订阅自选股价格
         m_watchlistPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
             tkd::CWatchlistManager::instance()->getWatchlist(),
-            [this](const std::vector<tks::CInstrumentPricePtr>&) {
+            [this](const std::vector<tks::CStockInstrumentPricePtr>&) {
                 QPointer<CStatusBarManager> pThis(this);
                 QMetaObject::invokeMethod(this, [pThis]() {
                     if (pThis) pThis->refreshWatchlist();
@@ -243,11 +247,11 @@ namespace tkc
 
     CStatusBarManager::~CStatusBarManager()
     {
-        if (m_nIndexTimerId >= 0) killTimer(m_nIndexTimerId);
-        if (m_nScrollTimerId >= 0) killTimer(m_nScrollTimerId);
-        if (m_nMsgTimerId >= 0) killTimer(m_nMsgTimerId);
-        if (m_nClockTimerId >= 0) killTimer(m_nClockTimerId);
-        if (m_nRefreshTimerId >= 0) killTimer(m_nRefreshTimerId);
+        if (m_nIndexTimerID >= 0) killTimer(m_nIndexTimerID);
+        if (m_nScrollTimerID >= 0) killTimer(m_nScrollTimerID);
+        if (m_nMsgTimerID >= 0) killTimer(m_nMsgTimerID);
+        if (m_nClockTimerID >= 0) killTimer(m_nClockTimerID);
+        if (m_nRefreshTimerID >= 0) killTimer(m_nRefreshTimerID);
     }
 
     void CStatusBarManager::setQuoteConnState(EQuoteConnState eState)
@@ -282,18 +286,18 @@ namespace tkc
 
         for (size_t i = 0; i < m_indexKeys.size() && i < (size_t)m_indices.size(); ++i)
         {
-            tks::CInstrumentPricePtr ptrPrice = pPrice->getPrice(m_indexKeys[i]);
+            tks::CStockInstrumentPricePtr ptrPrice = pPrice->getPrice(m_indexKeys[i]);
             if (!ptrPrice || tku::isLessEqual(ptrPrice->m_dLastPrice, 0.0))
                 continue;
 
-            int nDecimals = priceDecimals(ptrPrice->m_stock.m_uSecurityID);
-            m_indices[(int)i].value = QString::number(ptrPrice->m_dLastPrice, 'f', nDecimals);
+            r_int32 nDecimals = priceDecimals(ptrPrice->m_stock.m_uSecurityID);
+            m_indices[(r_int32)i].value = QString::number(ptrPrice->m_dLastPrice, 'f', nDecimals);
             double dUpDown = ptrPrice->m_dUpDown;
-            m_indices[(int)i].colorId = tku::isGreater(dUpDown, 0.0) ? CLR_Price_Up
+            m_indices[(r_int32)i].colorID = tku::isGreater(dUpDown, 0.0) ? CLR_Price_Up
                                    : tku::isLess(dUpDown, 0.0)  ? CLR_Price_Down
                                   : CLR_TXT_Normal;
-            m_indices[(int)i].change = (tku::isGreater(dUpDown, 0.0) ? "+" : "") + QString::number(dUpDown, 'f', nDecimals);
-            m_indices[(int)i].changePct = QString::number(ptrPrice->m_dUpDownRate, 'f', 2) + "%";
+            m_indices[(r_int32)i].change = (tku::isGreater(dUpDown, 0.0) ? "+" : "") + QString::number(dUpDown, 'f', nDecimals);
+            m_indices[(r_int32)i].changePct = QString::number(ptrPrice->m_dUpDownRate, 'f', 2) + "%";
         }
         update();
     }
@@ -307,19 +311,19 @@ namespace tkc
         m_watchlist.clear();
         for (size_t i = 0; i < watchKeys.size(); ++i)
         {
-            tks::CInstrumentDetailPtr ptrIns = pIns ? pIns->getInstrument(watchKeys[i]) : nullptr;
+            tks::CStockInstrumentDetailPtr ptrIns = pIns ? pIns->getInstrument(watchKeys[i]) : nullptr;
             if (!ptrIns) continue;
 
             WatchItem item;
             item.name = tkb::sToTr(ptrIns->m_stock.m_strInstrumentName);
 
-            tks::CInstrumentPricePtr ptrPrice = pPrice ? pPrice->getPrice(watchKeys[i]) : nullptr;
+            tks::CStockInstrumentPricePtr ptrPrice = pPrice ? pPrice->getPrice(watchKeys[i]) : nullptr;
             if (ptrPrice && tku::isGreaterThanZero(ptrPrice->m_dLastPrice))
             {
-                int nDecimals = priceDecimals(ptrPrice->m_stock.m_uSecurityID);
+                r_int32 nDecimals = priceDecimals(ptrPrice->m_stock.m_uSecurityID);
                 item.price = QString::number(ptrPrice->m_dLastPrice, 'f', nDecimals);
                 double dUpDown = ptrPrice->m_dUpDown;
-                item.colorId = tku::isGreater(dUpDown, 0.0) ? CLR_Price_Up
+                item.colorID = tku::isGreater(dUpDown, 0.0) ? CLR_Price_Up
                              : tku::isLess(dUpDown, 0.0)  ? CLR_Price_Down
                              : CLR_TXT_Normal;
                 item.change = (tku::isGreater(dUpDown, 0.0) ? "+" : "") + QString::number(dUpDown, 'f', nDecimals);
@@ -330,7 +334,7 @@ namespace tkc
                 item.price = QStringLiteral("--");
                 item.change = QStringLiteral("--");
                 item.changePct = QStringLiteral("--");
-                item.colorId = CLR_TXT_Normal;
+                item.colorID = CLR_TXT_Normal;
             }
             // 缓存各字段宽度, 供 paintEvent 复用 (避免每次绘制重复计算)
             item.nameW      = m_fmLabel.horizontalAdvance(item.name);
@@ -342,7 +346,7 @@ namespace tkc
         update();
     }
 
-    void CStatusBarManager::addMessage(const QString& text, int severity)
+    void CStatusBarManager::addMessage(const QString& text, r_int32 severity)
     {
         NotificationItem item;
         item.text = text;
@@ -375,18 +379,18 @@ namespace tkc
 
     void CStatusBarManager::ensureRefreshTimer()
     {
-        if (m_nRefreshTimerId < 0)
-            m_nRefreshTimerId = startTimer(1000);
+        if (m_nRefreshTimerID < 0)
+            m_nRefreshTimerID = startTimer(1000);
     }
 
     void CStatusBarManager::ensureScrollTimer(bool bNeedScroll)
     {
-        if (bNeedScroll && m_nScrollTimerId < 0)
-            m_nScrollTimerId = startTimer(30);
-        else if (!bNeedScroll && m_nScrollTimerId >= 0)
+        if (bNeedScroll && m_nScrollTimerID < 0)
+            m_nScrollTimerID = startTimer(30);
+        else if (!bNeedScroll && m_nScrollTimerID >= 0)
         {
-            killTimer(m_nScrollTimerId);
-            m_nScrollTimerId = -1;
+            killTimer(m_nScrollTimerID);
+            m_nScrollTimerID = -1;
         }
     }
 
@@ -401,18 +405,18 @@ namespace tkc
         else
         {
             // 无脏数据, 停止刷新定时器 (下次价格回调会重新启动)
-            if (m_nRefreshTimerId >= 0)
+            if (m_nRefreshTimerID >= 0)
             {
-                killTimer(m_nRefreshTimerId);
-                m_nRefreshTimerId = -1;
+                killTimer(m_nRefreshTimerID);
+                m_nRefreshTimerID = -1;
             }
         }
     }
 
     void CStatusBarManager::timerEvent(QTimerEvent* e)
     {
-        int nId = e->timerId();
-        if (nId == m_nIndexTimerId)
+        r_int32 nID = e->timerId();
+        if (nID == m_nIndexTimerID)
         {
             m_indexAnim.stop();
             m_indexOffset = 0.0;
@@ -420,12 +424,12 @@ namespace tkc
             m_indexAnim.setEndValue(1.0);
             m_indexAnim.start();
         }
-        else if (nId == m_nScrollTimerId)
+        else if (nID == m_nScrollTimerID)
         {
             m_nScrollOffset -= 1;
             update();
         }
-        else if (nId == m_nMsgTimerId)
+        else if (nID == m_nMsgTimerID)
         {
             // 轮播下一条消息, 仅刷新消息区域
             if (!m_notifications.isEmpty())
@@ -434,31 +438,31 @@ namespace tkc
                 update(QRect(0, 0, width() * 2 / 3, height()));
             }
         }
-        else if (nId == m_nClockTimerId)
+        else if (nID == m_nClockTimerID)
         {
             // 仅刷新时钟区域, 避免全量重绘
             QString qsTime = QDateTime::currentDateTime().toString("HH:mm:ss");
-            int nClockW = m_fmLabel.horizontalAdvance(qsTime);
-            int nClockX = width() - nClockW - 12;
+            r_int32 nClockW = m_fmLabel.horizontalAdvance(qsTime);
+            r_int32 nClockX = width() - nClockW - 12;
             update(QRect(nClockX - 20, 0, nClockW + 40, height()));
         }
-        else if (nId == m_nRefreshTimerId)
+        else if (nID == m_nRefreshTimerID)
         {
             onPriceRefreshTick();
         }
     }
 
-    int CStatusBarManager::drawStatusText(QPainter& p, int x, const QString& label,
+    r_int32 CStatusBarManager::drawStatusText(QPainter& p, r_int32 x, const QString& label,
                                           const QString& statusText, const QColor& statClr, QRect* pRect)
     {
         // 简洁样式：标签(亮灰) + 中点 + 状态文字着色，常规字重
         QFont fontLabel = TK_FNT(tkb::FNT_StatusBar);
         const QFontMetrics& fmL = m_fmLabel;
 
-        int baseline = (height() + fmL.ascent() - fmL.descent()) / 2;
-        int gap = 12;
-        int labelW = fmL.horizontalAdvance(label);
-        int statW  = fmL.horizontalAdvance(statusText);
+        r_int32 baseline = (height() + fmL.ascent() - fmL.descent()) / 2;
+        r_int32 gap = 12;
+        r_int32 labelW = fmL.horizontalAdvance(label);
+        r_int32 statW  = fmL.horizontalAdvance(statusText);
 
         QColor txtClr  = TK_CLR(CLR_TXT_Normal);
 
@@ -468,8 +472,8 @@ namespace tkc
         p.drawText(x, baseline, label);
 
         // 中间分隔点（Ø4）
-        int dotX = x + labelW + gap / 2 - 2;
-        int dotY = height() / 2 - 2;
+        r_int32 dotX = x + labelW + gap / 2 - 2;
+        r_int32 dotY = height() / 2 - 2;
         p.setBrush(txtClr);
         p.setPen(Qt::NoPen);
         p.drawEllipse(dotX, dotY, 4, 4);
@@ -479,7 +483,7 @@ namespace tkc
         p.setPen(statClr);
         p.drawText(x + labelW + gap, baseline, statusText);
 
-        int totalW = labelW + gap + statW;
+        r_int32 totalW = labelW + gap + statW;
         if (pRect) *pRect = QRect(x, 0, totalW, height());
         return totalW;
     }
@@ -498,7 +502,7 @@ namespace tkc
         p.drawLine(0, 0, width(), 0);
 
         // 竖向分隔线
-        auto drawVLine = [&](int vx) {
+        std::function<void(r_int32)> drawVLine = [&](r_int32 vx) {
             p.setPen(QPen(SB_VLINE, 1));
             p.drawLine(vx, 5, vx, height() - 5);
         };
@@ -510,23 +514,23 @@ namespace tkc
         const QFontMetrics& fmV = m_fmValue;
         p.setFont(fontLabel);
 
-        int nCenterY = (height() + fmL.ascent() - fmL.descent()) / 2;
+        r_int32 nCenterY = (height() + fmL.ascent() - fmL.descent()) / 2;
 
         QColor clrText   = TK_CLR(CLR_TXT_Normal);
 
         // ===== 先算时钟位置（界定自选区右边界） =====
         QString qsTime = QDateTime::currentDateTime().toString("HH:mm:ss");
-        int nClockW = fmL.horizontalAdvance(qsTime);
-        int nClockX = width() - nClockW - 12;
-        int nClockSepX = nClockX - ICON_W - 4;
+        r_int32 nClockW = fmL.horizontalAdvance(qsTime);
+        r_int32 nClockX = width() - nClockW - 12;
+        r_int32 nClockSepX = nClockX - ICON_W - 4;
 
-        int x = 8;
+        r_int32 x = 8;
 
         // ===== Zone A: 交易状态 =====
         drawZoneIcon(p, x, height() / 2, ICO_TRADE, clrText);
         x += ICON_W;
         QColor tradeClr = m_bTradeConnected ? TK_CLR(CLR_PrimaryNormal) : TK_CLR(CLR_StatusDanger);
-        int pillW = drawStatusText(p, x, QStringLiteral("交易"),
+        r_int32 pillW = drawStatusText(p, x, QStringLiteral("交易"),
                                    QStringLiteral("已连接"), tradeClr, &m_tradeRect);
         x += pillW + 8;
         drawVLine(x);
@@ -554,38 +558,38 @@ namespace tkc
 
         // ===== Zone C: 消息（轮播内容 + 级别 + 未读数） =====
         {
-            const int MSG_W = 550;
-            int zoneX = x;
+            const r_int32 MSG_W = 550;
+            r_int32 zoneX = x;
             p.setClipRect(zoneX, 0, MSG_W, height());
 
             // 图标
             drawZoneIcon(p, zoneX + 4, height() / 2, ICO_MSG, clrText);
 
-            int zx = zoneX + 4 + ICON_W;
+            r_int32 zx = zoneX + 4 + ICON_W;
             if (!m_notifications.isEmpty())
             {
                 const NotificationItem& msg = m_notifications[m_nCurMsg % m_notifications.size()];
-                QString lvlText = (msg.severity == 2) ? QStringLiteral("错误")
-                                 : (msg.severity == 1) ? QStringLiteral("警告")
+                QString qsLvlText = (msg.severity == NOTIF_SEVERITY_ERROR) ? QStringLiteral("错误")
+                                 : (msg.severity == NOTIF_SEVERITY_WARN) ? QStringLiteral("警告")
                                  : QStringLiteral("提示");
-                QColor lvlClr = (msg.severity == 2) ? TK_CLR(CLR_StatusDanger)
-                               : (msg.severity == 1) ? TK_CLR(CLR_PrimaryNormal)
+                QColor lvlClr = (msg.severity == NOTIF_SEVERITY_ERROR) ? TK_CLR(CLR_StatusDanger)
+                               : (msg.severity == NOTIF_SEVERITY_WARN) ? TK_CLR(CLR_PrimaryNormal)
                                : clrText;
 
                 // 级别标签（着色）
                 p.setFont(fontLabel);
                 p.setPen(lvlClr);
-                p.drawText(zx, nCenterY, lvlText);
-                zx += fmL.horizontalAdvance(lvlText) + 8;
+                p.drawText(zx, nCenterY, qsLvlText);
+                zx += fmL.horizontalAdvance(qsLvlText) + 8;
 
                 // 消息正文（超出宽度省略）
-                int badgeSpace = (m_nUnread > 0 ? 24 : 0) + 8;
-                int textMaxW = (zoneX + MSG_W - badgeSpace) - zx;
+                r_int32 badgeSpace = (m_nUnread > 0 ? 24 : 0) + 8;
+                r_int32 textMaxW = (zoneX + MSG_W - badgeSpace) - zx;
                 if (textMaxW > 20)
                 {
-                    QString msgText = fmL.elidedText(msg.text, Qt::ElideRight, textMaxW);
+                    QString qsMsgText = fmL.elidedText(msg.text, Qt::ElideRight, textMaxW);
                     p.setPen(clrText);
-                    p.drawText(zx, nCenterY, msgText);
+                    p.drawText(zx, nCenterY, qsMsgText);
                 }
             }
             else
@@ -598,21 +602,21 @@ namespace tkc
             // 未读角标（区内右对齐）
             if (m_nUnread > 0)
             {
-                QString cntStr = m_nUnread > 99 ? QStringLiteral("99+")
+                QString qsCntStr = m_nUnread > 99 ? QStringLiteral("99+")
                                                 : QString::number(m_nUnread);
                 p.setFont(fontVal);
                 QFontMetrics fmB(fontVal);
-                int cntW = fmB.horizontalAdvance(cntStr);
-                int bdW = qMax(14, cntW + 8);
-                int bdH = 14;
-                int bdX = zoneX + MSG_W - bdW - 8;
-                int bdY = (height() - bdH) / 2;
+                r_int32 cntW = fmB.horizontalAdvance(qsCntStr);
+                r_int32 bdW = qMax(14, cntW + 8);
+                r_int32 bdH = 14;
+                r_int32 bdX = zoneX + MSG_W - bdW - 8;
+                r_int32 bdY = (height() - bdH) / 2;
 
                 p.setBrush(TK_CLR(CLR_StatusDanger));
                 p.setPen(Qt::NoPen);
                 p.drawRoundedRect(QRectF(bdX, bdY, bdW, bdH), bdH / 2.0, bdH / 2.0);
                 p.setPen(QColor(255, 255, 255));
-                p.drawText(QRect(bdX, bdY, bdW, bdH), Qt::AlignCenter, cntStr);
+                p.drawText(QRect(bdX, bdY, bdW, bdH), Qt::AlignCenter, qsCntStr);
             }
             p.setClipping(false);
 
@@ -624,18 +628,18 @@ namespace tkc
         x += 8;
 
         // ===== Zone D: 指数竖向轮播（固定 LEFT_W px） =====
-        int nLeftX = x;
-        int nLeftW = LEFT_W;
+        r_int32 nLeftX = x;
+        r_int32 nLeftW = LEFT_W;
         m_indexZoneRect = QRect(nLeftX, 0, nLeftW, height());
 
         p.setClipRect(nLeftX, 0, nLeftW, height());
 
         // 先画图标，再裁剪内容区排除图标区域
         drawZoneIcon(p, nLeftX + 4, height() / 2, ICO_INDEX, clrText);
-        int nIndexContentX = nLeftX + 4 + ICON_W;
+        r_int32 nIndexContentX = nLeftX + 4 + ICON_W;
         p.setClipRect(nIndexContentX, 0, nLeftW - 4 - ICON_W, height());
 
-        int nCurIdx = m_nCurIndex;
+        r_int32 nCurIdx = m_nCurIndex;
         if (m_indices.isEmpty())
         {
             p.setClipping(false);
@@ -644,21 +648,21 @@ namespace tkc
         }
         else
         {
-        int nNextIdx = (m_nCurIndex + 1) % m_indices.size();
+        r_int32 nNextIdx = (m_nCurIndex + 1) % m_indices.size();
         const IndexItem& curItem = m_indices[nCurIdx];
         const IndexItem& nextItem = m_indices[nNextIdx];
 
-        int nSlideH = height();
-        int curOffsetY = static_cast<int>(-m_indexOffset * nSlideH);
-        int nextOffsetY = static_cast<int>((1.0 - m_indexOffset) * nSlideH);
+        r_int32 nSlideH = height();
+        r_int32 curOffsetY = static_cast<r_int32>(-m_indexOffset * nSlideH);
+        r_int32 nextOffsetY = static_cast<r_int32>((1.0 - m_indexOffset) * nSlideH);
 
-        auto drawIndexItem = [&](const IndexItem& item, int yOffset)
+        std::function<void(const IndexItem&, r_int32)> drawIndexItem = [&](const IndexItem& item, r_int32 yOffset)
         {
-            int y = nCenterY + yOffset;
+            r_int32 y = nCenterY + yOffset;
             if (y < -fmL.ascent() || y > height() + fmL.descent())
                 return;
 
-            int ix = nIndexContentX;
+            r_int32 ix = nIndexContentX;
             // 指数名
             p.setFont(fontLabel);
             p.setPen(clrText);
@@ -668,7 +672,7 @@ namespace tkc
             // 数值（带涨跌色）
             p.setFont(fontVal);
             QFontMetrics fmVB(fontVal);
-            QColor clrVal = TK_CLR(item.colorId);
+            QColor clrVal = TK_CLR(item.colorID);
             p.setPen(clrVal);
             p.drawText(ix, y, item.value);
             ix += fmVB.horizontalAdvance(item.value) + 12;
@@ -696,19 +700,19 @@ namespace tkc
         drawVLine(nLeftX + nLeftW);
 
         // ===== Zone E: 自选股横向滚动 =====
-        int nMidX = nLeftX + nLeftW + 1;
-        int nMidW = nClockSepX - nMidX - 1;
+        r_int32 nMidX = nLeftX + nLeftW + 1;
+        r_int32 nMidW = nClockSepX - nMidX - 1;
         m_watchZoneRect = QRect(nMidX, 0, nMidW, height());
         if (nMidW > 0)
         {
             p.setClipRect(nMidX, 0, nMidW, height());
 
-            int nPad = 12;
-            int nSep = 28;
+            r_int32 nPad = 12;
+            r_int32 nSep = 28;
 
             // 单轮总宽度（名称用 fmL，价格/涨跌/涨跌幅用 fmV）
-            int nTotalW = 0;
-            for (int i = 0; i < m_watchlist.size(); ++i)
+            r_int32 nTotalW = 0;
+            for (r_int32 i = 0; i < m_watchlist.size(); ++i)
             {
                 const WatchItem& w = m_watchlist[i];
                 nTotalW += w.nameW + 12;
@@ -724,9 +728,9 @@ namespace tkc
                 if (nTotalW + nPad * 2 <= nMidW)
                 {
                     ensureScrollTimer(false);
-                    int wx = nMidX + (nMidW - nTotalW) / 2;
-                    int wy = nCenterY;
-                    for (int i = 0; i < m_watchlist.size(); ++i)
+                    r_int32 wx = nMidX + (nMidW - nTotalW) / 2;
+                    r_int32 wy = nCenterY;
+                    for (r_int32 i = 0; i < m_watchlist.size(); ++i)
                     {
                         const WatchItem& w = m_watchlist[i];
                         p.setFont(fontLabel);
@@ -734,7 +738,7 @@ namespace tkc
                         p.drawText(wx, wy, w.name);
                         wx += w.nameW + 12;
                         p.setFont(fontVal);
-                        QColor clrVal = TK_CLR(w.colorId);
+                        QColor clrVal = TK_CLR(w.colorID);
                         p.setPen(clrVal);
                         p.drawText(wx, wy, w.price);
                         wx += w.priceW + 12;
@@ -750,16 +754,16 @@ namespace tkc
                 {
                     // 内容放不下, 两轮滚动 (第二轮在第一轮走完后才进入可见区)
                     ensureScrollTimer(true);
-                    int nMod = m_nScrollOffset % nTotalW;
+                    r_int32 nMod = m_nScrollOffset % nTotalW;
                     if (nMod >= 0) nMod -= nTotalW;
                     m_nScrollOffset = nMod;
 
-                    for (int nRound = 0; nRound < 2; ++nRound)
+                    for (r_int32 nRound = 0; nRound < 2; ++nRound)
                     {
-                        int wx = nMidX + nPad + m_nScrollOffset + nRound * nTotalW;
-                        int wy = nCenterY;
+                        r_int32 wx = nMidX + nPad + m_nScrollOffset + nRound * nTotalW;
+                        r_int32 wy = nCenterY;
 
-                        for (int i = 0; i < m_watchlist.size(); ++i)
+                        for (r_int32 i = 0; i < m_watchlist.size(); ++i)
                         {
                             const WatchItem& w = m_watchlist[i];
                             p.setFont(fontLabel);
@@ -767,7 +771,7 @@ namespace tkc
                             p.drawText(wx, wy, w.name);
                             wx += w.nameW + 12;
                             p.setFont(fontVal);
-                            QColor clrVal = TK_CLR(w.colorId);
+                            QColor clrVal = TK_CLR(w.colorID);
                             p.setPen(clrVal);
                             p.drawText(wx, wy, w.price);
                             wx += w.priceW + 12;
@@ -842,14 +846,14 @@ namespace tkc
             menu.addSeparator();
 
             // 最近 10 条（倒序）
-            int nStart = m_notifications.size() - 1;
-            int nEnd = qMax(0, m_notifications.size() - 10);
-            for (int i = nStart; i >= nEnd; --i)
+            r_int32 nStart = m_notifications.size() - 1;
+            r_int32 nEnd = qMax(0, m_notifications.size() - 10);
+            for (r_int32 i = nStart; i >= nEnd; --i)
             {
                 const NotificationItem& n = m_notifications[i];
                 QColor clr;
-                if (n.severity == 2)      clr = TK_CLR(CLR_StatusDanger);
-                else if (n.severity == 1) clr = TK_CLR(CLR_PrimaryNormal);
+                if (n.severity == NOTIF_SEVERITY_ERROR)      clr = TK_CLR(CLR_StatusDanger);
+                else if (n.severity == NOTIF_SEVERITY_WARN) clr = TK_CLR(CLR_PrimaryNormal);
                 else                      clr = TK_CLR(CLR_TXT_Normal);
 
                 QPixmap pix(10, 10);
@@ -898,29 +902,29 @@ namespace tkc
         {
             // 显示普通+集中两路地址（同时连接）
             tksc::CClientManager* pMgr = tksc::CClientManager::instance();
-            const auto& sources = pMgr->quoteSources();
-            int nNormal = pMgr->activeNormalIndex();
-            int nCentral = pMgr->activeCentralizedIndex();
+            const std::vector<tksc::QuoteSourceItem>& sources = pMgr->quoteSources();
+            r_int32 nNormal = pMgr->activeNormalIndex();
+            r_int32 nCentral = pMgr->activeCentralizedIndex();
 
             QString qsMsg;
-            if (nNormal >= 0 && nNormal < (int)sources.size()
+            if (nNormal >= 0 && nNormal < (r_int32)sources.size()
                 && sources[nNormal].nSubMode == tksc::XTQM_NORMAL)
             {
-                const auto& cfg = sources[nNormal].config;
+                const tksc::QuoteSourceConfig& cfg = sources[nNormal].config;
                 qsMsg += QStringLiteral("普通：%1:%2").arg(
                     QString::fromStdString(cfg.strHost)).arg(cfg.nPort);
             }
-            if (nCentral >= 0 && nCentral < (int)sources.size()
+            if (nCentral >= 0 && nCentral < (r_int32)sources.size()
                 && sources[nCentral].nSubMode == tksc::XTQM_CENTRALIZED)
             {
-                const auto& cfg = sources[nCentral].config;
+                const tksc::QuoteSourceConfig& cfg = sources[nCentral].config;
                 if (!qsMsg.isEmpty()) qsMsg += "  |  ";
                 qsMsg += QStringLiteral("集中：%1:%2").arg(
                     QString::fromStdString(cfg.strHost)).arg(cfg.nPort);
             }
             if (qsMsg.isEmpty())
                 qsMsg = QStringLiteral("行情源未连接");
-            addMessage(QStringLiteral("行情源：%1").arg(qsMsg), 0);
+            addMessage(QStringLiteral("行情源：%1").arg(qsMsg), NOTIF_SEVERITY_INFO);
         }
     }
 

@@ -16,24 +16,24 @@ namespace tkb
 
     protected:
         void deliverEvent(
-            int nEventID,
-            int nSenderID = -1,
+            r_int32 nEventID,
+            r_int32 nSenderID = -1,
             r_uint64 uIntParam = -1,
             QString qsParam = "",
             void* pParam = nullptr
         );
 
         void nrDeliverEvent(
-            int nEventID,
-            int nSenderID = -1,
+            r_int32 nEventID,
+            r_int32 nSenderID = -1,
             r_uint64 uIntParam = -1,
             QString qsParam = "",
             void* pParam = nullptr
         );
 
         virtual bool handleEvent(
-            int nEventID,
-            int nSenderID = -1,
+            r_int32 nEventID,
+            r_int32 nSenderID = -1,
             r_uint64 uIntParam = -1,
             QString qsParam = "",
             void* pParam = nullptr

@@ -1,4 +1,4 @@
-#include "CHomePanelManager.h"
+﻿#include "CHomePanelManager.h"
 #include "CHomeSidebar.h"
 #include "CHomeOverviewPage.h"
 #include "CHomeWatchlistPage.h"
@@ -42,13 +42,13 @@ namespace tkc
     {
     }
 
-    bool CHomePanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CHomePanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
             if (nSenderID >= ID_HOME_OVERVIEW && nSenderID <= ID_HOME_QUICK)
             {
-                int nIndex = nSenderID - ID_HOME_OVERVIEW;
+                r_int32 nIndex = nSenderID - ID_HOME_OVERVIEW;
                 impl->m_pSidebar->selectCategory(nIndex);
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
                 return true;

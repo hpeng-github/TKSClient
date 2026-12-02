@@ -1,4 +1,4 @@
-#include "CIconButton.h"
+﻿#include "CIconButton.h"
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -6,7 +6,7 @@ namespace tkb
     /************************************************************************/
     /* class CIconButton                                                 */
     /************************************************************************/
-    CIconButton::CIconButton(int nID, EThemeImage eImage, const QString& qsName, QWidget* parent /*= nullptr*/)
+    CIconButton::CIconButton(r_int32 nID, EThemeImage eImage, const QString& qsName, QWidget* parent /*= nullptr*/)
         : CPushButton(nID, parent)
     {
         m_nMargin = qsName.isEmpty() ? 9 : 16;
@@ -25,7 +25,7 @@ namespace tkb
         m_eImage = eImage;
     }
 
-    void CIconButton::setIconMargin(int nMargin)
+    void CIconButton::setIconMargin(r_int32 nMargin)
     {
         m_nMargin = nMargin;
     }
@@ -44,10 +44,10 @@ namespace tkb
         QSvgRenderer renderer(TK_IMAGENAME(m_eImage));
 
         // 设置绘制参数
-        int nWidth = rect().width();
-        int nHight = rect().height();
-        int nTop = m_nMargin - (nWidth - nHight) / 2;
-        int nIconSize = nWidth - 2 * m_nMargin;
+        r_int32 nWidth = rect().width();
+        r_int32 nHight = rect().height();
+        r_int32 nTop = m_nMargin - (nWidth - nHight) / 2;
+        r_int32 nIconSize = nWidth - 2 * m_nMargin;
         nIconSize = qMin(nIconSize, rect().width());
 
         QRect rtIcon(0, 0, nIconSize, nIconSize);

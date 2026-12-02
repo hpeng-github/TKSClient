@@ -1,4 +1,4 @@
-#include "CToolsPanelManager.h"
+﻿#include "CToolsPanelManager.h"
 #include "CToolsSidebar.h"
 #include "CToolsBacktestPage.h"
 #include "CToolsSelectorPage.h"
@@ -41,13 +41,13 @@ namespace tkc
     {
     }
 
-    bool CToolsPanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CToolsPanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
         {
             if (nSenderID >= ID_TOOLS_BACKTEST && nSenderID <= ID_TOOLS_NOTE)
             {
-                int nIndex = nSenderID - ID_TOOLS_BACKTEST;
+                r_int32 nIndex = nSenderID - ID_TOOLS_BACKTEST;
                 impl->m_pSidebar->selectCategory(nIndex);
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
                 return true;

@@ -22,12 +22,12 @@ namespace tkb
     class DLL_TRANS_BASETABLE CHpfTableHeader : public IBaseTableHeader
     {
     public:
-        CHpfTableHeader(int nTableID, CHpfTable* pTable, QWidget* parent = nullptr);
+        CHpfTableHeader(r_int32 nTableID, CHpfTable* pTable, QWidget* parent = nullptr);
         virtual ~CHpfTableHeader();
 
         void uflagChanged(ETableFlags flags);
         void setTableModel(CHpfTableModelQtr qModel);
-        void addColumn(int nID, const QString& qsName);
+        void addColumn(r_int32 nID, const QString& qsName);
 
         void moveColumn(r_int32 idx, r_int32 nX, r_int32 nWidth);
 
@@ -41,7 +41,7 @@ namespace tkb
 
     protected:
         void initHeaders();
-        CHpfTableHeaderColumn* createHeader(int nColID, const QString& qsName);
+        CHpfTableHeaderColumn* createHeader(r_int32 nColID, const QString& qsName);
 
     private:
         CHpfTableModelQtr                               m_qTModel;

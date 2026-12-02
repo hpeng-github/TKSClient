@@ -2,6 +2,7 @@
 #include "CHpfStockListTableModel.h"
 
 #include <algorithm>
+#include <functional>
 
 #include <QFontMetrics>
 #include <QPointer>
@@ -36,8 +37,13 @@ namespace tkc
     /************************************************************************/
     /* class CHpfStockListTable                                             */
     /************************************************************************/
-    CHpfStockListTable::CHpfStockListTable(int nID, QWidget* parent/* = nullptr*/, tkb::ETableFlags flags/* = tkb::TF_TOP_ROW_COMPLETE | tkb::TF_SHOW_PLACEHOLDER | tkb::TF_SHOW_HEADER_SEPARATOR*/)
+    CHpfStockListTable::CHpfStockListTable(r_int32 nID, QWidget* parent/* = nullptr*/, tkb::ETableFlags flags/* = tkb::TF_TOP_ROW_COMPLETE | tkb::TF_SHOW_PLACEHOLDER | tkb::TF_SHOW_HEADER_SEPARATOR*/)
         : tkb::CHpfTable(nID, parent, flags)
+        , m_filterCategory(0)
+        , m_bWatchlistMode(false)
+        , m_pFlashTimer(nullptr)
+        , m_bFakeFutureMode(false)
+        , m_pFakeTimer(nullptr)
     {
         setBackgroundColor(tkb::CLR_WIDGET_Quote);
         setPartBackgroundColor(TP_COUNT, tkb::CLR_WIDGET_Quote);
@@ -54,7 +60,7 @@ namespace tkc
         }
 
         // ── 3s 统一刷新定时器 (基类管理, 屏蔽外部重绘) ──
-        int nInterval = loadRefreshInterval();
+        r_int32 nInterval = loadRefreshInterval();
         setRefreshInterval(nInterval);
 
         // ── 监听设置变更, 实时更新刷新间隔 ──
@@ -86,22 +92,22 @@ namespace tkc
         }
     }
 
-    int CHpfStockListTable::loadRefreshInterval() const
+    r_int32 CHpfStockListTable::loadRefreshInterval() const
     {
-        int nMs = tksc::CUserSettings::instance()->getInt(kSecQuote, kKeyRefreshMs, 3000);
+        r_int32 nMs = tksc::CUserSettings::instance()->getInt(kSecQuote, kKeyRefreshMs, 3000);
         return qMax(1000, nMs);  // 最小 1 秒
     }
 
     CHpfStockListDataQtr CHpfStockListTable::getDataByKey(const QString& qsKey) const
     {
-        auto pModel = model();
+        QSharedPointer<CHpfStockListTableModel> pModel = model();
         TK_NULL(pModel, CHpfStockListDataQtr());
         return qSharedPointerCast<CHpfStockListData>(pModel->getDataByKey(qsKey));
     }
 
     CHpfStockListDataQtr CHpfStockListTable::getDataByIndex(r_int32 nRowIndex) const
     {
-        auto pModel = model();
+        QSharedPointer<CHpfStockListTableModel> pModel = model();
         TK_NULL(pModel, CHpfStockListDataQtr());
         return qSharedPointerCast<CHpfStockListData>(pModel->getDataByIndex(nRowIndex));
     }
@@ -117,7 +123,7 @@ namespace tkc
                              this, &CHpfStockListTable::onContextMenu);
         }
 
-        auto fnLoad = [this]() {
+        std::function<void()> fnLoad = [this]() {
             QPointer<CHpfStockListTable> pThis(this);
             if (!pThis) return;
             QMetaObject::invokeMethod(pThis, [pThis]() {
@@ -138,12 +144,13 @@ namespace tkc
 
         // 订阅价格变更: 更新数据 + 标记闪烁 (不触发重绘, 由3s定时器统一刷新)
         m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-            [this](const std::vector<tks::CInstrumentPricePtr>& prices) {
+            [this](const std::vector<tks::CStockInstrumentPricePtr>& prices) {
                 QPointer<CHpfStockListTable> pThis(this);
                 if (!pThis) return;
-                std::vector<tks::CInstrumentPricePtr> pricesCopy = prices;
+                std::vector<tks::CStockInstrumentPricePtr> pricesCopy = prices;
                 QMetaObject::invokeMethod(pThis, [pThis, pricesCopy]() {
-                    if (pThis) pThis->onPriceChanged(pricesCopy);
+                    if (pThis && pThis->isVisible())
+                        pThis->onPriceChanged(pricesCopy);
                 }, Qt::QueuedConnection);
             });
     }
@@ -156,17 +163,17 @@ namespace tkc
         QSharedPointer<CHpfStockListTableModel> pModel = model();
         if (!pModel) return;
 
-        boost::shared_ptr<const std::vector<tks::CInstrumentDetailPtr>> instruments =
+        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
             tkd::CInstrumentCenter::instance()->getInstrumentsByCategory(m_filterCategory);
         if (!instruments || instruments->empty())
             return;
 
         QList<tkb::IBaseTableDataQtr> dataList;
-        dataList.reserve(static_cast<int>(instruments->size()));
+        dataList.reserve(static_cast<r_int32>(instruments->size()));
 
         for (size_t i = 0; i < instruments->size(); ++i)
         {
-            const tks::CInstrumentDetailPtr& ptrIns = (*instruments)[i];
+            const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
             if (!ptrIns) continue;
 
             // 可转债标签: 债券大类中仅显示可转债
@@ -232,11 +239,11 @@ namespace tkc
 
         std::vector<r_uint64> watchKeys = tkd::CWatchlistManager::instance()->getWatchlist();
         QList<tkb::IBaseTableDataQtr> dataList;
-        dataList.reserve(static_cast<int>(watchKeys.size()));
+        dataList.reserve(static_cast<r_int32>(watchKeys.size()));
 
         for (size_t i = 0; i < watchKeys.size(); ++i)
         {
-            tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(watchKeys[i]);
+            tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(watchKeys[i]);
             if (!ptrIns) continue;
             CHpfStockListDataQtr qData = QSharedPointer<CHpfStockListData>::create();
             qData->m_qsCode = tkb::sToTr(ptrIns->m_stock.m_strInstrumentID);
@@ -308,23 +315,23 @@ namespace tkc
         {"SI", "工业硅"}, {"LC", "碳酸锂"},
     };
 
-    struct FakeVarSet { const FakeVariety* items; int count; const char* exchange; r_uint64 market; };
+    struct FakeVarSet { const FakeVariety* items; r_int32 count; const char* exchange; r_uint64 market; };
     static const FakeVarSet s_fakeVarSets[] = {
-        { s_cffexVar, (int)(sizeof(s_cffexVar)/sizeof(s_cffexVar[0])),    "IF",  tkq::SecurityType::MARKET_CFFEX },
-        { s_shfeVar,  (int)(sizeof(s_shfeVar)/sizeof(s_shfeVar[0])),      "SF",  tkq::SecurityType::MARKET_SHFE  },
-        { s_dceVar,   (int)(sizeof(s_dceVar)/sizeof(s_dceVar[0])),        "DF",  tkq::SecurityType::MARKET_DCE   },
-        { s_czceVar,  (int)(sizeof(s_czceVar)/sizeof(s_czceVar[0])),      "ZF",  tkq::SecurityType::MARKET_CZCE  },
-        { s_ineVar,   (int)(sizeof(s_ineVar)/sizeof(s_ineVar[0])),        "INE", tkq::SecurityType::MARKET_INE   },
-        { s_gfexVar,  (int)(sizeof(s_gfexVar)/sizeof(s_gfexVar[0])),      "GF",  tkq::SecurityType::MARKET_GFEX  },
+        { s_cffexVar, (r_int32)(sizeof(s_cffexVar)/sizeof(s_cffexVar[0])),    "IF",  tkq::SecurityType::MARKET_CFFEX },
+        { s_shfeVar,  (r_int32)(sizeof(s_shfeVar)/sizeof(s_shfeVar[0])),      "SF",  tkq::SecurityType::MARKET_SHFE  },
+        { s_dceVar,   (r_int32)(sizeof(s_dceVar)/sizeof(s_dceVar[0])),        "DF",  tkq::SecurityType::MARKET_DCE   },
+        { s_czceVar,  (r_int32)(sizeof(s_czceVar)/sizeof(s_czceVar[0])),      "ZF",  tkq::SecurityType::MARKET_CZCE  },
+        { s_ineVar,   (r_int32)(sizeof(s_ineVar)/sizeof(s_ineVar[0])),        "INE", tkq::SecurityType::MARKET_INE   },
+        { s_gfexVar,  (r_int32)(sizeof(s_gfexVar)/sizeof(s_gfexVar[0])),      "GF",  tkq::SecurityType::MARKET_GFEX  },
     };
 
     // 品种基础价格表 (用于假价格生成)
     static double s_varBasePrice(const QString& exchange, const QString& variety)
     {
-        for (const auto& vs : s_fakeVarSets)
+        for (const FakeVarSet& vs : s_fakeVarSets)
         {
             if (exchange != QString::fromLatin1(vs.exchange)) continue;
-            for (int i = 0; i < vs.count; ++i)
+            for (r_int32 i = 0; i < vs.count; ++i)
             {
                 if (variety == QString::fromLatin1(vs.items[i].code))
                     return vs.items[i].basePrice;
@@ -333,7 +340,7 @@ namespace tkc
         return 1000.0;
     }
 
-    void CHpfStockListTable::loadFakeFutures(const QString& exchange, int nVarietyIndex)
+    void CHpfStockListTable::loadFakeFutures(const QString& exchange, r_int32 nVarietyIndex)
     {
         QSharedPointer<CHpfStockListTableModel> pModel = model();
         if (!pModel) return;
@@ -343,7 +350,7 @@ namespace tkc
 
         // 查找对应交易所的品种集
         const FakeVarSet* pVarSet = nullptr;
-        for (const auto& vs : s_fakeVarSets)
+        for (const FakeVarSet& vs : s_fakeVarSets)
         {
             if (exchange == QString::fromLatin1(vs.exchange))
             {
@@ -354,21 +361,21 @@ namespace tkc
         if (!pVarSet) return;
 
         // 品种过滤: nVarietyIndex >= 0 时只显示该品种
-        int nVarStart = (nVarietyIndex >= 0 && nVarietyIndex < pVarSet->count) ? nVarietyIndex : 0;
-        int nVarEnd   = (nVarietyIndex >= 0 && nVarietyIndex < pVarSet->count) ? nVarietyIndex + 1 : pVarSet->count;
+        r_int32 nVarStart = (nVarietyIndex >= 0 && nVarietyIndex < pVarSet->count) ? nVarietyIndex : 0;
+        r_int32 nVarEnd   = (nVarietyIndex >= 0 && nVarietyIndex < pVarSet->count) ? nVarietyIndex + 1 : pVarSet->count;
 
         // 合约月份 (当前年+下年, 1-12月)
         static const char* s_months[] = {"2501", "2502", "2503", "2504", "2505", "2506"};
-        const int nMonthCount = 6;
+        const r_int32 nMonthCount = 6;
 
         QRandomGenerator rng(QTime::currentTime().msec());
 
         QList<tkb::IBaseTableDataQtr> dataList;
-        int nSeq = 0;
-        for (int v = nVarStart; v < nVarEnd; ++v)
+        r_int32 nSeq = 0;
+        for (r_int32 v = nVarStart; v < nVarEnd; ++v)
         {
             const FakeVariety& var = pVarSet->items[v];
-            for (int m = 0; m < nMonthCount; ++m)
+            for (r_int32 m = 0; m < nMonthCount; ++m)
             {
                 // 跳过部分非主力远月合约 (减少数据量)
                 if (m >= 3 && (v % 3 != 0)) break;
@@ -509,7 +516,7 @@ namespace tkc
 
             r_uint64 uKey = tkq::stockHash(pData->m_pInstrument->m_stock.m_strExchangeID,
                                            pData->m_pInstrument->m_stock.m_strInstrumentID);
-            tks::CInstrumentPricePtr ptrPrice = pPriceCenter->getPrice(uKey);
+            tks::CStockInstrumentPricePtr ptrPrice = pPriceCenter->getPrice(uKey);
             if (!ptrPrice) continue;
 
             pData->m_dLastPrice   = ptrPrice->m_dLastPrice;
@@ -607,7 +614,7 @@ namespace tkc
     /************************************************************************/
     /* 价格回调: 存入待刷新缓冲 (不写数据对象, 不触发重绘)                   */
     /************************************************************************/
-    void CHpfStockListTable::onPriceChanged(const std::vector<tks::CInstrumentPricePtr>& prices)
+    void CHpfStockListTable::onPriceChanged(const std::vector<tks::CStockInstrumentPricePtr>& prices)
     {
         QSharedPointer<CHpfStockListTableModel> pModel = model();
         if (!pModel) return;
@@ -616,12 +623,12 @@ namespace tkc
         // display 字段由基类 onRefreshTick → snapshotDisplay 同步
         for (size_t i = 0; i < prices.size(); ++i)
         {
-            const tks::CInstrumentPricePtr& ptrPrice = prices[i];
+            const tks::CStockInstrumentPricePtr& ptrPrice = prices[i];
             if (!ptrPrice) continue;
 
             r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID,
                                            ptrPrice->m_stock.m_strInstrumentID);
-            auto it = m_rowIndexByStockHash.find(uKey);
+            QHash<r_uint64, r_int32>::iterator it = m_rowIndexByStockHash.find(uKey);
             if (it == m_rowIndexByStockHash.end())
                 continue;
 
@@ -641,6 +648,7 @@ namespace tkc
             pData->m_dVolume      = ptrPrice->m_dVolume;
             pData->m_dAmount      = ptrPrice->m_dAmount;
         }
+        markDataDirty();
     }
 
     /************************************************************************/
@@ -648,6 +656,9 @@ namespace tkc
     /************************************************************************/
     void CHpfStockListTable::onRefreshTick()
     {
+        // 无新价格时跳过 (避免每3s遍历全部行做flash检测)
+        if (!isDataDirty())
+            return;
         QSharedPointer<CHpfStockListTableModel> pModel = model();
         if (!pModel || !m_pFlashDelegate || !m_body)
         {
@@ -698,6 +709,22 @@ namespace tkc
         }
         if (bAnyFlash && m_pFlashTimer && !m_pFlashTimer->isActive())
             m_pFlashTimer->start();
+    }
+
+    void CHpfStockListTable::showEvent(QShowEvent* e)
+    {
+        // 变为可见时恢复定时器 (不可见时已暂停)
+        if (m_pRefreshTimer && m_nRefreshInterval > 0 && !m_pRefreshTimer->isActive())
+            m_pRefreshTimer->start();
+        QWidget::showEvent(e);
+    }
+
+    void CHpfStockListTable::hideEvent(QHideEvent* e)
+    {
+        // 不可见时暂停定时器, 避免无意义的数据遍历和重绘
+        if (m_pRefreshTimer)
+            m_pRefreshTimer->stop();
+        QWidget::hideEvent(e);
     }
 
     /************************************************************************/

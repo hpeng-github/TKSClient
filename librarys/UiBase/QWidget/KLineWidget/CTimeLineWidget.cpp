@@ -49,6 +49,8 @@ namespace tkb
     /************************************************************************/
     CTimeLineWidget::CTimeLineWidget(QWidget* parent /*= nullptr*/)
         : Super("kline_widget", parent)
+        , m_pRefreshTimer(nullptr)
+        , m_bDataDirty(false)
     {
         impl = boost::make_shared<CTimeLineWidgetPrivate>(this);
         impl->m_axisMetrics = QSharedPointer<QFontMetrics>::create(TK_FNT(FNT_KLineAxis));
@@ -68,7 +70,7 @@ namespace tkb
                 QPointer<CTimeLineWidget> pThis(this);
                 QMetaObject::invokeMethod(this, [pThis]() {
                     if (!pThis) return;
-                    int nActual = tkd::CInstrumentCenter::instance()->getKLineCount(pThis->impl->m_uStockKey);
+                    r_int32 nActual = tkd::CInstrumentCenter::instance()->getKLineCount(pThis->impl->m_uStockKey);
                     if (nActual > 0)
                     {
                         pThis->impl->m_nMaxDspIndex = nActual;
@@ -160,12 +162,12 @@ namespace tkb
         impl->m_axisPixmap.makeRedraw();
     }
 
-    bool CTimeLineWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CTimeLineWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CTimeLineWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CTimeLineWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }
@@ -183,7 +185,7 @@ namespace tkb
         // 日线自动模式: 从 CInstrumentCenter 查询实际数据条数
         if (KLINE_MODE_TIMESHARE != impl->m_nKLineMode && nMaxIdx <= 0 && impl->m_uStockKey != 0)
         {
-            int nActual = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
+            r_int32 nActual = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
             if (nActual > 0)
                 nMaxIdx = nActual;
         }
@@ -217,9 +219,9 @@ namespace tkb
     {
         r_int64 nDelta = impl->m_nMaxDspIndex - impl->m_nMinDspIndex;
         r_int32 nTextWidth = impl->m_axisMetrics->horizontalAdvance("00:00") + impl->m_axisMetrics->height() * 2;
-        for (int nUnit : X_AXIS_UNITS)
+        for (r_int32 nUnit : X_AXIS_UNITS)
         {
-            int nCount = nDelta / nUnit;
+            r_int32 nCount = nDelta / nUnit;
             if (nTextWidth * nCount < width())
             {
                 break;
@@ -232,7 +234,7 @@ namespace tkb
         // 分时模式: 固定30分钟间隔时间标签
         if (KLINE_MODE_TIMESHARE == impl->m_nKLineMode)
         {
-            struct FixedTick { int idx; const char* text; };
+            struct FixedTick { r_int32 idx; const char* text; };
             static const FixedTick fixedTicks[] = {
                 { 0,   "09:30" },
                 { 30,  "10:00" },
@@ -244,7 +246,7 @@ namespace tkb
                 { 210, "14:30" },
                 { 239, "15:00" },
             };
-            for (const auto& ft : fixedTicks)
+            for (const FixedTick& ft : fixedTicks)
             {
                 if (ft.idx < start || ft.idx > end)
                     continue;
@@ -321,7 +323,7 @@ namespace tkb
 
         QFontMetrics fm = p->fontMetrics();
 
-        for (int i = 0; i < ticks.size(); ++i)
+        for (r_int32 i = 0; i < ticks.size(); ++i)
         {
             const TimeTick& t = ticks[i];
 
@@ -330,8 +332,8 @@ namespace tkb
             p->drawLine(t.x, 0, t.x, 8);
 
             p->setPen(TK_CLR(tkb::CLR_Quote_TsPre));
-            int textWidth = fm.horizontalAdvance(t.text);
-            int textX = t.x - textWidth / 2;
+            r_int32 textWidth = fm.horizontalAdvance(t.text);
+            r_int32 textX = t.x - textWidth / 2;
             textX = qMax(0, textX);
             textX = qMin(width() - textWidth, textX);
             p->drawText(textX, height() - 2, t.text);
@@ -373,27 +375,27 @@ namespace tkb
             return -1;
         }
 
-        int nSub = nEnd - nStart;
+        r_int32 nSub = nEnd - nStart;
         if (nSub <= 0)
         {
             return 0;
         }
 
         double dRatioX = width() * 1.0 / (nSub + 1);
-        int nWidth = qMax<int>((int)(dRatioX * 0.35), 0);
-        return (int)(dRatioX * (idx - nStart)) + nWidth;
+        r_int32 nWidth = qMax<r_int32>((r_int32)(dRatioX * 0.35), 0);
+        return (r_int32)(dRatioX * (idx - nStart)) + nWidth;
     }
 
-    QDateTime CTimeLineWidget::getDateTimeByIndex(int idx) const
+    QDateTime CTimeLineWidget::getDateTimeByIndex(r_int32 idx) const
     {
         // 使用当前合约 key 查询 K 线数据 (修复原硬编码 "SZ","000056" 的 bug)
         const map<r_int32, tks::CDailyKLinePtr>& klines = tkd::CInstrumentCenter::instance()->getKLine(impl->m_uStockKey);
         vector<r_int32> dates = tku::keys(klines);
         if (dates.size() > idx)
         {
-            int year = dates[idx] / 10000;
-            int month = (dates[idx] / 100) % 100;
-            int day = dates[idx] % 100;
+            r_int32 year = dates[idx] / 10000;
+            r_int32 month = (dates[idx] / 100) % 100;
+            r_int32 day = dates[idx] % 100;
 
             return QDateTime(QDate(year, month, day), QTime());
         }
@@ -412,7 +414,7 @@ namespace tkb
         {
             // 日线: 从今天往前推
             QDateTime now = QDateTime::currentDateTime();
-            int nMaxIdx = impl->m_nMaxDspIndex > 0 ? (int)impl->m_nMaxDspIndex : 80;
+            r_int32 nMaxIdx = impl->m_nMaxDspIndex > 0 ? (r_int32)impl->m_nMaxDspIndex : 80;
             return now.addDays(-(nMaxIdx - idx));
         }
     }

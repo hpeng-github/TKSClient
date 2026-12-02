@@ -1,4 +1,4 @@
-#include "CFloatingPanel.h"
+﻿#include "CFloatingPanel.h"
 
 #include <iostream>
 
@@ -26,9 +26,9 @@ namespace tkb
     /**
      * Just for debugging to convert windows message identifiers to strings
      */
-    static const char* windowsMessageString(int MessageId)
+    static const char* windowsMessageString(r_int32 nMessageID)
     {
-        switch (MessageId)
+        switch (nMessageID)
         {
         case 0: return "WM_NULL";
         case 1: return "WM_CREATE";
@@ -318,7 +318,7 @@ namespace tkb
 #endif
 #endif
 
-    static unsigned int zOrderCounter = 0;
+    static r_uint32 zOrderCounter = 0;
     /************************************************************************/
     /* class CFloatingPanelPrivate                                  */
     /************************************************************************/
@@ -370,8 +370,8 @@ namespace tkb
                     // Resize the floating widget to the size of the highlighted drop area
                     // rectangle
                     QRect rt = pOverlay->dropOverlayRect();
-                    int nFrameWidth = (impl->frameSize().width() - impl->rect().width()) / 2;
-                    int nTitleBarHeight = impl->frameSize().height() - impl->rect().height() - nFrameWidth;
+                    r_int32 nFrameWidth = (impl->frameSize().width() - impl->rect().width()) / 2;
+                    r_int32 nTitleBarHeight = impl->frameSize().height() - impl->rect().height() - nFrameWidth;
                     if (rt.isValid())
                     {
                         QPoint ptTopLeft = pOverlay->mapToGlobal(rt.topLeft());
@@ -440,7 +440,7 @@ namespace tkb
                 return;
             }
 
-            int bVisibleDockAreas = pTopPanel->visibleDockAreaCount();
+            r_int32 bVisibleDockAreas = pTopPanel->visibleDockAreaCount();
             EDockAreaStates allowedContainerAreas = (bVisibleDockAreas > 1) ? Area_Outer : Area_All;
             CDockArea* pDockArea = pTopPanel->dockAreaAt(ptGlobal);
             // If the dock container contains only one single pDockArea, then we need
@@ -487,19 +487,19 @@ namespace tkb
             }
         }
 
-        bool isState(EDragState eStateId) const
+        bool isState(EDragState eStateID) const
         {
-            return eStateId == m_draggingState;
+            return eStateID == m_draggingState;
         }
 
-        void setState(EDragState eStateId)
+        void setState(EDragState eStateID)
         {
-            if (m_draggingState == eStateId)
+            if (m_draggingState == eStateID)
             {
                 return;
             }
 
-            m_draggingState = eStateId;
+            m_draggingState = eStateID;
             if (Drag_WidgetDragging == m_draggingState)
             {
                 qApp->postEvent(impl, new QEvent((QEvent::Type)FloatingWidgetDragStartEvent));
@@ -563,7 +563,7 @@ namespace tkb
         IDockPanel*                           m_pDockPanel;
         IDockPanel*                           m_pDropPanel;
         CDockArea*                       m_pSingleDockContainer;
-        unsigned int                          m_zOrderIndex;
+        r_uint32                          m_zOrderIndex;
         QPointer<IDockManager>              m_pDockManager;
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
         bool                                  m_bResizing;
@@ -933,7 +933,7 @@ namespace tkb
 
     void CFloatingPanel::moveFloating()
     {
-        int nBorderSize = (frameSize().width() - size().width()) / 2;
+        r_int32 nBorderSize = (frameSize().width() - size().width()) / 2;
         const QPoint ptMoveToPos = QCursor::pos() - impl->m_ptDragStartMousePosition
             - QPoint(nBorderSize, 0);
         move(ptMoveToPos);
@@ -973,13 +973,13 @@ namespace tkb
             impl->m_pSingleDockContainer = pTopLevelDockContainer;
             IDockableWidget* pCurrentWidget = impl->m_pSingleDockContainer->currentDockWidget();
             impl->reflectCurrentWidget(pCurrentWidget);
-            connect(impl->m_pSingleDockContainer, SIGNAL(sigCurrentChanged(int)), this, SLOT(slotDockAreaCurrentChanged(int)));
+            connect(impl->m_pSingleDockContainer, SIGNAL(sigCurrentChanged(r_int32)), this, SLOT(slotDockAreaCurrentChanged(r_int32)));
         }
         else
         {
             if (impl->m_pSingleDockContainer)
             {
-                disconnect(impl->m_pSingleDockContainer, SIGNAL(sigCurrentChanged(int)), this, SLOT(slotDockAreaCurrentChanged(int)));
+                disconnect(impl->m_pSingleDockContainer, SIGNAL(sigCurrentChanged(r_int32)), this, SLOT(slotDockAreaCurrentChanged(r_int32)));
                 impl->m_pSingleDockContainer = nullptr;
             }
             impl->setWindowTitle(impl->floatingContainersTitle());
@@ -1013,7 +1013,7 @@ namespace tkb
         }
     }
 
-    void CFloatingPanel::slotDockAreaCurrentChanged(int nIndex)
+    void CFloatingPanel::slotDockAreaCurrentChanged(r_int32 nIndex)
     {
         Q_UNUSED(nIndex);
         IDockableWidget* pCurrentWidget = impl->m_pSingleDockContainer->currentDockWidget();

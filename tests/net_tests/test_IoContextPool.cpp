@@ -54,7 +54,7 @@ TEST(IoContextPool, PostWork) {
     IoContextPool pool(2);
     pool.start();
 
-    std::atomic<int> counter{0};
+    std::atomic<r_int32> counter{0};
     boost::asio::io_context& ioc = pool.getNext();
 
     boost::asio::post(ioc, [&counter]() {

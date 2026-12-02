@@ -201,8 +201,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6QuickWidgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>fmtd.lib;Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6QuickWidgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(EXTERNAL_DIR)\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ForceInclude>stdafx.h;declspecBase.hpp;declspecOrdinary.hpp;../../%(Filename)%(Extension)</ForceInclude>
@@ -228,8 +228,8 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6QuickWidgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>fmtd.lib;Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6QuickWidgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(EXTERNAL_DIR)\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ForceInclude>stdafx.h;declspecBase.hpp;declspecOrdinary.hpp;../../%(Filename)%(Extension)</ForceInclude>
@@ -259,8 +259,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib;$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>fmt.lib;Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(EXTERNAL_DIR)\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib;$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ForceInclude>stdafx.h;declspecBase.hpp;declspecOrdinary.hpp;../../%(Filename)%(Extension)</ForceInclude>
@@ -290,8 +290,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;UiMain.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64;$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>fmt.lib;Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;UiMain.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(EXTERNAL_DIR)\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64;$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ForceInclude>stdafx.h;declspecBase.hpp;declspecOrdinary.hpp;../../%(Filename)%(Extension)</ForceInclude>

@@ -33,7 +33,7 @@ namespace tkc
 
     }
 
-    bool CStrategyPanelManager::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CStrategyPanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return tkc::IBasePanelManager::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
@@ -106,9 +106,9 @@ namespace tkc
 
             QGridLayout* pGrid = new QGridLayout();
             pGrid->setSpacing(12);
-            for (int i = 0; i < 4; ++i)
+            for (r_int32 i = 0; i < 4; ++i)
             {
-                const auto& s = strategies[i];
+                const StrategyInfo& s = strategies[i];
                 tkb::CWidget* pCard = new tkb::CWidget("strategy_card", pSection);
                 pCard->setBackgroundColor(tkb::CLR_BasicBase);
                 pCard->setRadius(8);
@@ -138,8 +138,8 @@ namespace tkc
                 pReturn->setStyleSheet(QString("color: %1;").arg(retColor.name()));
                 pCardLayout->addWidget(pReturn);
 
-                int row = i / 2;
-                int col = i % 2;
+                r_int32 row = i / 2;
+                r_int32 col = i % 2;
                 pGrid->addWidget(pCard, row, col);
             }
             pSectionLayout->addLayout(pGrid);

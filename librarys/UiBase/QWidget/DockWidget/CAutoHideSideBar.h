@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDESIDEBAR_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDESIDEBAR_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDESIDEBAR_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -45,9 +45,9 @@ namespace tkb
     class DLL_TRANS_DOCKWIDGET CAutoHideSideBar : public QScrollArea
     {
         Q_OBJECT
-        Q_PROPERTY(int sideBarLocation READ sideBarLocation)
+        Q_PROPERTY(r_int32 sideBarLocation READ sideBarLocation)
         Q_PROPERTY(Qt::Orientation orientation READ orientation)
-        Q_PROPERTY(int spacing READ spacing WRITE setSpacing)
+        Q_PROPERTY(r_int32 spacing READ spacing WRITE setSpacing)
 
         TK_CLS_IMPL_DECL(CAutoHideSideBarPrivate, QScrollArea);
 
@@ -62,31 +62,31 @@ namespace tkb
         virtual QSize sizeHint() const override;
         virtual QSize minimumSizeHint() const override;
 
-        int count() const;
-        int visibleTabCount() const;
-        int spacing() const;
-        int tabAt(const QPoint& pt) const;
-        int indexOfTab(const CAutoHideTab& tab) const;
-        int tabInsertIndexAt(const QPoint& pt) const;
+        r_int32 count() const;
+        r_int32 visibleTabCount() const;
+        r_int32 spacing() const;
+        r_int32 tabAt(const QPoint& pt) const;
+        r_int32 indexOfTab(const CAutoHideTab& tab) const;
+        r_int32 tabInsertIndexAt(const QPoint& pt) const;
 
         bool hasVisibleTabs() const;
 
-        CAutoHideTab* tab(int index) const;
+        CAutoHideTab* tab(r_int32 index) const;
         ESideBarLocation sideBarLocation() const;
         Qt::Orientation orientation() const;
         IDockPanel* dockPanel() const;
-        CAutoHidePanel* insertDockWidget(int nIndex, IDockableWidget* pDockWidget);
+        CAutoHidePanel* insertDockWidget(r_int32 nIndex, IDockableWidget* pDockWidget);
 
-        void setSpacing(int nSpacing);
+        void setSpacing(r_int32 nSpacing);
         void removeTab(CAutoHideTab* pSideTab);
         void removeAutoHideWidget(CAutoHidePanel* pAutoHidePanel);
-        void addAutoHideWidget(CAutoHidePanel* pAutoHidePanel, int nIndex = Tab_DefaultInsert);
+        void addAutoHideWidget(CAutoHidePanel* pAutoHidePanel, r_int32 nIndex = Tab_DefaultInsert);
 
     protected:
         virtual bool eventFilter(QObject* watched, QEvent* e) override;
 
         void saveState(QXmlStreamWriter& stream) const;
-        void insertTab(int nIndex, CAutoHideTab* pSideTab);
+        void insertTab(r_int32 nIndex, CAutoHideTab* pSideTab);
     };
 } // namespace tkb
 #endif // __TKB_LIBRARY_CUSTOMWIDGET_CAUTOHIDESIDEBAR_H__

@@ -9,7 +9,7 @@ using namespace tkn;
 TEST(NetError, MakeErrorCode) {
     std::error_code ec = make_error_code(NetErrc::NotConnected);
     EXPECT_TRUE(ec);
-    EXPECT_EQ(ec.value(), static_cast<int>(NetErrc::NotConnected));
+    EXPECT_EQ(ec.value(), static_cast<r_int32>(NetErrc::NotConnected));
 }
 
 TEST(NetError, CategoryName) {
@@ -33,7 +33,7 @@ TEST(NetError, IsErrorCodeEnum) {
     // This allows implicit conversion in functions returning std::error_code
     std::error_code ec = NetErrc::SendBufferFull;
     EXPECT_TRUE(ec);
-    EXPECT_EQ(ec.value(), static_cast<int>(NetErrc::SendBufferFull));
+    EXPECT_EQ(ec.value(), static_cast<r_int32>(NetErrc::SendBufferFull));
 }
 
 TEST(NetError, DifferentErrorsAreDifferent) {

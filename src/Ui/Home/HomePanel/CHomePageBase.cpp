@@ -67,7 +67,7 @@ namespace tkc
 
         tkb::CWidgetList* pH = new tkb::CWidgetList(Qt::Horizontal, pRow);
         pH->setSpacing(0); pH->setMargin(12, 0, 12, 0);
-        for (int i = 0; i < columns.size(); ++i)
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pL = new tkb::CLabel(columns[i], pH);
             QFont f = pL->font(); f.setPointSize(9); f.setBold(true);
@@ -89,7 +89,7 @@ namespace tkc
 
         tkb::CWidgetList* pR = new tkb::CWidgetList(Qt::Horizontal, pCard);
         pR->setSpacing(0); pR->setMargin(12, 0, 12, 0);
-        for (int i = 0; i < columns.size(); ++i)
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pL = new tkb::CLabel(columns[i], pR);
             QFont f = pL->font(); f.setPointSize(9);
@@ -101,16 +101,16 @@ namespace tkc
         m_pLayout->addFixedSpace(4);
     }
 
-    void CHomePageBase::addSpacing(int nSpace) { m_pLayout->addFixedSpace(nSpace); }
+    void CHomePageBase::addSpacing(r_int32 nSpace) { m_pLayout->addFixedSpace(nSpace); }
 
-    void CHomePageBase::addWidget(QWidget* pWidget, int nHeight)
+    void CHomePageBase::addWidget(QWidget* pWidget, r_int32 nHeight)
     {
         pWidget->setFixedHeight(nHeight);
         m_pLayout->addFixedWidget(pWidget, tkb::WAC_FILL);
         m_pLayout->addFixedSpace(12);
     }
 
-    void CHomePageBase::addSectionTitle(const QString& title, const QColor& accent, int faIcon)
+    void CHomePageBase::addSectionTitle(const QString& title, const QColor& accent, r_int32 faIcon)
     {
         if (faIcon != 0 && accent.isValid())
         {
@@ -167,8 +167,8 @@ namespace tkc
         pHL->setSpacing(12);
         pHL->setMargin(0, 0, 0, 0);
 
-        int nCount = titles.size();
-        for (int i = 0; i < nCount; ++i)
+        r_int32 nCount = titles.size();
+        for (r_int32 i = 0; i < nCount; ++i)
         {
             QColor clr = i < colors.size() ? colors[i] : TK_CLR(tkb::CLR_TXT_Normal);
 

@@ -5,7 +5,7 @@ namespace tks
     /************************************************************************/
     /* struct FieldProp                                                     */
     /************************************************************************/
-    FieldProp::FieldProp(int nID, tku::EDataType eType, const string& strName, r_int8 nPrecision/* = 2*/, const string& strFieldName/* = ""*/)
+    FieldProp::FieldProp(r_int32 nID, tku::EDataType eType, const string& strName, r_int8 nPrecision/* = 2*/, const string& strFieldName/* = ""*/)
         : m_nID(nID)
         , m_eType(eType)
         , m_nPrecision(nPrecision)
@@ -27,7 +27,7 @@ namespace tks
 
     }
 
-    void StructInfo::insertField(int nID, tku::EDataType eType, const string& strName, r_int8 nPrecision /*= 2*/, const string& strFieldName /*= ""*/)
+    void StructInfo::insertField(r_int32 nID, tku::EDataType eType, const string& strName, r_int8 nPrecision /*= 2*/, const string& strFieldName /*= ""*/)
     {
         m_fields[nID] = boost::make_shared<FieldProp>(nID, eType, strName, nPrecision, strFieldName);
     }

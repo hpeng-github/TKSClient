@@ -1,4 +1,4 @@
-#include "CToolsPageBase.h"
+﻿#include "CToolsPageBase.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
 #include <UiResource/CThemeManager.h>
@@ -65,7 +65,7 @@ namespace tkc
         pHLayout->setSpacing(0);
         pHLayout->setMargin(12, 0, 12, 0);
 
-        for (int i = 0; i < columns.size(); ++i)
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pLabel = new tkb::CLabel(columns[i], pHLayout);
             QFont f = pLabel->font();
@@ -93,7 +93,7 @@ namespace tkc
         pRowLayout->setSpacing(0);
         pRowLayout->setMargin(12, 0, 12, 0);
 
-        for (int i = 0; i < columns.size(); ++i)
+        for (r_int32 i = 0; i < columns.size(); ++i)
         {
             tkb::CLabel* pLabel = new tkb::CLabel(columns[i], pRowLayout);
             QFont f = pLabel->font();
@@ -141,7 +141,7 @@ namespace tkc
         m_pLayout->addFixedSpace(8);
     }
 
-    void CToolsPageBase::addSpacing(int nSpace)
+    void CToolsPageBase::addSpacing(r_int32 nSpace)
     {
         m_pLayout->addFixedSpace(nSpace);
     }

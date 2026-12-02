@@ -1,4 +1,4 @@
-#include "CGeneralTabControl.h"
+﻿#include "CGeneralTabControl.h"
 #include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeManager.h>
 
@@ -20,8 +20,8 @@ namespace tkb
 
         }
         CGeneralTabPage*                                impl;
-        int                                             m_nID;
-        int                                             m_nTabLeft;
+        r_int32                                             m_nID;
+        r_int32                                             m_nTabLeft;
         EAligns                                         m_aligns;
         QWidget*                                        m_pWidget;
         CSimpleText                                     m_text;
@@ -64,23 +64,23 @@ namespace tkb
         return impl->m_pWidget;
     }
 
-    void CGeneralTabPage::setID(int nID)
+    void CGeneralTabPage::setID(r_int32 nID)
     {
         impl->m_nID = nID;
     }
 
-    int CGeneralTabPage::id() const
+    r_int32 CGeneralTabPage::id() const
     {
         return impl->m_nID;
     }
 
-    void CGeneralTabPage::moveTab(int nLeft)
+    void CGeneralTabPage::moveTab(r_int32 nLeft)
     {
         impl->m_nTabLeft = nLeft;
         update();
     }
 
-    int CGeneralTabPage::tabLeft() const
+    r_int32 CGeneralTabPage::tabLeft() const
     {
         return impl->m_nTabLeft;
     }
@@ -95,7 +95,7 @@ namespace tkb
         impl->m_text.m_textColor = color;
     }
 
-    void CGeneralTabPage::setHeaderSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace)
+    void CGeneralTabPage::setHeaderSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace)
     {
         impl->m_headerTextSpace.m_nLeft = nLeftSpace;
         impl->m_headerTextSpace.m_nTop = nTopSpace;
@@ -103,7 +103,7 @@ namespace tkb
         impl->m_headerTextSpace.m_nBottom = nBottomSpace;
     }
 
-    void CGeneralTabPage::setWidgetSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace)
+    void CGeneralTabPage::setWidgetSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace)
     {
         impl->m_widgetSpace.m_nLeft = nLeftSpace;
         impl->m_widgetSpace.m_nTop = nTopSpace;
@@ -111,9 +111,9 @@ namespace tkb
         impl->m_widgetSpace.m_nBottom = nBottomSpace;
     }
 
-    int CGeneralTabPage::tabWidth() const
+    r_int32 CGeneralTabPage::tabWidth() const
     {
-        int nBtnWidth = 0;
+        r_int32 nBtnWidth = 0;
 
         return impl->m_headerTextSpace.m_nLeft
             + impl->m_text.getSize().width()
@@ -121,7 +121,7 @@ namespace tkb
             + impl->m_headerTextSpace.m_nRight;
     }
 
-    int CGeneralTabPage::tabHeight() const
+    r_int32 CGeneralTabPage::tabHeight() const
     {
         return impl->m_headerTextSpace.m_nTop
             + impl->m_text.getSize().height()
@@ -134,8 +134,8 @@ namespace tkb
         painter.save();
         painter.setPen(QPen(*TK_COLOR_CST(backgroundColor())));
 
-        int nHeaderWidth = tabWidth();
-        int nHeaderHeight = tabHeight();
+        r_int32 nHeaderWidth = tabWidth();
+        r_int32 nHeaderHeight = tabHeight();
         if (impl->m_aligns & ALN_TOP)
         {
             QRectF rcTabHeader(impl->m_nTabLeft, 0, nHeaderWidth, nHeaderHeight);
@@ -156,7 +156,7 @@ namespace tkb
 
     void CGeneralTabPage::resetLayout(QSize size)
     {
-        int nTabHeight = tabHeight();
+        r_int32 nTabHeight = tabHeight();
         if (impl->m_aligns & ALN_TOP)
         {
             if (NULL != impl->m_pWidget)
@@ -185,8 +185,8 @@ namespace tkb
 
     QRect CGeneralTabPage::getTabHeaderRect() const
     {
-        int nWidth = tabWidth();
-        int nHeight = tabHeight();
+        r_int32 nWidth = tabWidth();
+        r_int32 nHeight = tabHeight();
         if (impl->m_aligns & ALN_TOP)
         {
             return QRect(tabLeft(), 0, nWidth, nHeight);
@@ -214,8 +214,8 @@ namespace tkb
         }
 
         CGeneralTabControl*                         impl;
-        int                                         m_nCurrentTabIndex;
-        int                                         m_nTabHeaderSpace;
+        r_int32                                         m_nCurrentTabIndex;
+        r_int32                                         m_nTabHeaderSpace;
         QVector<CGeneralTabPage*>                   m_vTabPages;
     };
 
@@ -238,7 +238,7 @@ namespace tkb
         insertTabPage(impl->m_vTabPages.size(), pPage);
     }
 
-    void CGeneralTabControl::insertTabPage(int idx, CGeneralTabPage* pPage)
+    void CGeneralTabControl::insertTabPage(r_int32 idx, CGeneralTabPage* pPage)
     {
         if (NULL != pPage)
         {
@@ -251,7 +251,7 @@ namespace tkb
         }
     }
 
-    void CGeneralTabControl::removeTabPage(int idx)
+    void CGeneralTabControl::removeTabPage(r_int32 idx)
     {
         if (idx >= 0 && idx < impl->m_vTabPages.size())
         {
@@ -274,7 +274,7 @@ namespace tkb
 
     void CGeneralTabControl::removeTabPage(CGeneralTabPage* pPage)
     {
-        for (int idx = 0; idx < impl->m_vTabPages.size(); ++idx)
+        for (r_int32 idx = 0; idx < impl->m_vTabPages.size(); ++idx)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[idx];
             if (pPage == pPage)
@@ -285,11 +285,11 @@ namespace tkb
         }
     }
 
-    void CGeneralTabControl::setCurrentTab(int idx)
+    void CGeneralTabControl::setCurrentTab(r_int32 idx)
     {
         resetTabHeader();
 
-        for (int nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[nIndex];
             if (!pPage)
@@ -321,14 +321,14 @@ namespace tkb
         impl->m_nCurrentTabIndex = idx;
     }
 
-    void CGeneralTabControl::setTabHeaderSpace(int nSpace)
+    void CGeneralTabControl::setTabHeaderSpace(r_int32 nSpace)
     {
         impl->m_nTabHeaderSpace = nSpace;
     }
 
-    void CGeneralTabControl::setHeaderSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace)
+    void CGeneralTabControl::setHeaderSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace)
     {
-        for (int nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[nIndex];
             if (!pPage)
@@ -340,9 +340,9 @@ namespace tkb
         }
     }
 
-    void CGeneralTabControl::setWidgetSpace(int nLeftSpace, int nTopSpace, int nRightSpace, int nBottomSpace)
+    void CGeneralTabControl::setWidgetSpace(r_int32 nLeftSpace, r_int32 nTopSpace, r_int32 nRightSpace, r_int32 nBottomSpace)
     {
-        for (int nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[nIndex];
             if (!pPage)
@@ -356,7 +356,7 @@ namespace tkb
 
     void CGeneralTabControl::resetLayout(QSize sz)
     {
-        for (int nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[nIndex];
             if (!pPage)
@@ -370,8 +370,8 @@ namespace tkb
 
     void CGeneralTabControl::resetTabHeader()
     {
-        int nLeft = 0;
-        for (int nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
+        r_int32 nLeft = 0;
+        for (r_int32 nIndex = 0; nIndex < impl->m_vTabPages.size(); ++nIndex)
         {
             CGeneralTabPage* pPage = impl->m_vTabPages[nIndex];
             if (!pPage)
@@ -388,22 +388,22 @@ namespace tkb
         }
     }
 
-    int CGeneralTabControl::count()
+    r_int32 CGeneralTabControl::count()
     {
         return impl->m_vTabPages.size();
     }
 
-    int CGeneralTabControl::index()
+    r_int32 CGeneralTabControl::index()
     {
         return impl->m_nCurrentTabIndex;
     }
 
-    CGeneralTabPage* CGeneralTabControl::page(int idx)
+    CGeneralTabPage* CGeneralTabControl::page(r_int32 idx)
     {
         return (idx >= 0 && idx < impl->m_vTabPages.size()) ? impl->m_vTabPages[idx] : NULL;
     }
 
-    CGeneralTabPage* CGeneralTabControl::createPage(const QString& qsName, QWidget* pWidget, int nHSpace /*= 12*/, int nVSpace /*= 6*/)
+    CGeneralTabPage* CGeneralTabControl::createPage(const QString& qsName, QWidget* pWidget, r_int32 nHSpace /*= 12*/, r_int32 nVSpace /*= 6*/)
     {
         CGeneralTabPage* pPage = new CGeneralTabPage(ALN_TOP, this);
         pPage->setText(qsName);

@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtDataDecoder.cpp — XtServer 压缩行情数据解码器实现
  *
  *  实现 XtDataDecoder.h 声明的解码接口, 完整流程:
@@ -36,6 +36,7 @@
 #include <vector>
 #include <cstring>
 #include <chrono>
+#include <functional>
 
 namespace tksc
 {
@@ -66,12 +67,12 @@ namespace tksc
     namespace
     {
         // 读取小端 int32
-        inline int32_t bsonReadI32(const r_uint8* p)
+        inline r_int32 bsonReadI32(const r_uint8* p)
         {
-            return static_cast<int32_t>(p[0])
-                 | (static_cast<int32_t>(p[1]) << 8)
-                 | (static_cast<int32_t>(p[2]) << 16)
-                 | (static_cast<int32_t>(p[3]) << 24);
+            return static_cast<r_int32>(p[0])
+                 | (static_cast<r_int32>(p[1]) << 8)
+                 | (static_cast<r_int32>(p[2]) << 16)
+                 | (static_cast<r_int32>(p[3]) << 24);
         }
 
         // 读取小端 uint32
@@ -157,7 +158,7 @@ namespace tksc
                 } break;
                 case BSON_INT32:
                 {
-                    int32_t val = bsonReadI32(p); p += 4;
+                    r_int32 val = bsonReadI32(p); p += 4;
                     if (keyLen == 1 && key[0] == 'T')
                         desc.nType = val;
                     else if (keyLen == 2 && key[0] == 'D' && key[1] == 'S')
@@ -403,7 +404,7 @@ namespace tksc
             return json::object();
 
         // Step 1: zlib 解压
-        const auto& zData = resp[XT_RSP_ZLIB].as_byte_string_view();
+        const jsoncons::byte_string_view& zData = resp[XT_RSP_ZLIB].as_byte_string_view();
         std::vector<r_uint8> bsonBuf;
         if (!zlibDecompress(reinterpret_cast<const r_uint8*>(zData.data()),
                            static_cast<r_uint32>(zData.size()), bsonBuf))
@@ -445,7 +446,7 @@ namespace tksc
         if (resp.empty() || !resp.contains(XT_RSP_ZLIB))
             return false;
 
-        const auto& zData = resp[XT_RSP_ZLIB].as_byte_string_view();
+        const jsoncons::byte_string_view& zData = resp[XT_RSP_ZLIB].as_byte_string_view();
         const r_uint8* pSrc = reinterpret_cast<const r_uint8*>(zData.data());
         r_uint32 nSrcLen = static_cast<r_uint32>(zData.size());
         if (nSrcLen == 0)
@@ -842,7 +843,7 @@ namespace tksc
             return result;
         }
 
-        int elemCount = inner["L"].as<int>();
+        r_int32 elemCount = inner["L"].as<r_int32>();
         if (elemCount < 1)
         {
             LOGW("XtDataDecoder::decodeKLine: elemCount={} < 1", elemCount);
@@ -858,7 +859,8 @@ namespace tksc
         // 字段映射 (与 p4deltaApi.cpp p4deltaDecompressKline2 对齐):
         //   0: time(秒), 2: low, 3: [open-low, high-low, close-low] (3x),
         //   4: volume, 5: amount因子, 6: openInterest, 8: 附加成交额
-        auto decompressField = [&](int fieldIdx, int expectCount) -> std::vector<r_int64> {
+        //   注: preClose 不在 p4delta K线字段中, 由 handleKLinePush 从合约详情补充
+        std::function<std::vector<r_int64>(r_int32, r_int32)> decompressField = [&](r_int32 fieldIdx, r_int32 expectCount) -> std::vector<r_int64> {
             std::vector<r_int64> vdata(expectCount, 0);
             std::string key = std::to_string(fieldIdx);
             if (!inner.contains(key) || !inner[key].is_byte_string())
@@ -873,17 +875,17 @@ namespace tksc
             return vdata;
         };
 
-        auto vTime = decompressField(0, elemCount);
-        auto vLow  = decompressField(2, elemCount);
-        auto vOHC  = decompressField(3, elemCount * 3);  // open-low, high-low, close-low
-        auto vVol  = decompressField(4, elemCount);
-        auto vAmt  = decompressField(5, elemCount);
-        auto vOI   = decompressField(6, elemCount);
-        auto vAmt2 = decompressField(8, elemCount);
+        std::vector<r_int64> vTime = decompressField(0, elemCount);
+        std::vector<r_int64> vLow  = decompressField(2, elemCount);
+        std::vector<r_int64> vOHC  = decompressField(3, elemCount * 3);  // open-low, high-low, close-low
+        std::vector<r_int64> vVol  = decompressField(4, elemCount);
+        std::vector<r_int64> vAmt  = decompressField(5, elemCount);
+        std::vector<r_int64> vOI   = decompressField(6, elemCount);
+        std::vector<r_int64> vAmt2 = decompressField(8, elemCount);
 
         // Step 5: 列式转行式
         result.resize(elemCount);
-        for (int j = 0; j < elemCount; ++j)
+        for (r_int32 j = 0; j < elemCount; ++j)
         {
             KLineRow& row = result[j];
             row.time   = static_cast<r_int64>(vTime[j]) * 1000;      // 秒 → 毫秒
@@ -895,7 +897,7 @@ namespace tksc
             row.amount = static_cast<double>(vAmt[j]) * (dPrecision * row.volume)
                        + static_cast<double>(vAmt2[j]) * dPrecision;
             row.openInterest = static_cast<double>(vOI[j]);
-            row.preClose = 0;  // 前收价不在日K字段中
+            row.preClose = 0;  // 由 handleKLinePush 从合约详情补充
         }
 
         return result;

@@ -36,12 +36,13 @@ namespace tkc
         void populateFavoritesList();
 
         // ── 外部控制接口 (菜单栏移出到 CQuotePanelManager) ──
-        void setLocalMarketType(int nType);                 // 0=股票 1=期货 2=期权
+        void setLocalMarketType(r_int32 nType);                 // 0=股票 1=期货 2=期权
         void setCompactCategoryFilter(tkq::TKSecuClass cat); // 设置分类过滤并刷新
-        void setFutureMarketFilter(const QString& exchange, int nVarietyIndex = -1); // 期货模式: 按交易所+品种过滤
+        void setFutureMarketFilter(const QString& exchange, r_int32 nVarietyIndex = -1); // 期货模式: 按交易所+品种过滤
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual void showEvent(QShowEvent* e) override;
         void createUi();
 
     private:
@@ -60,13 +61,13 @@ namespace tkc
         QSharedPointer<tkb::CHpfTableModel>         m_pModel;
         QSharedPointer<tkb::CHpfTableModel>         m_pFavModel;
         tkb::CStackedWidget*                        m_pStackedLayout;
-        int                                         m_nLocalMarketType = 0;
-        tkq::TKSecuClass                            m_filterCategory = 0;
+        r_int32                                         m_nLocalMarketType;
+        tkq::TKSecuClass                            m_filterCategory;
         QString                                     m_strFutureExchange;
-        int                                         m_nFutureVarietyIndex = -1;  // -1=全部
+        r_int32                                         m_nFutureVarietyIndex;  // -1=全部
         QString                                     m_strSearchText;
-        QTimer*                                     m_pRefreshTimer = nullptr;
-        bool                                        m_bDataDirty = false;
+        QTimer*                                     m_pRefreshTimer;
+        bool                                        m_bDataDirty;
         boost::signals2::connection                 m_priceConn;
         boost::signals2::connection                 m_favPriceConn;
         boost::signals2::connection                 m_instrumentsConn;

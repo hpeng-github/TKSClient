@@ -21,12 +21,12 @@ namespace tku
     };
 
     template <typename TContainer, typename TData, typename TCompareTraits>
-    int blurResult(const TContainer& v, int nSize, const TData& t, const TCompareTraits& traits, int nStart, int nEnd)
+    r_int32 blurResult(const TContainer& v, r_int32 nSize, const TData& t, const TCompareTraits& traits, r_int32 nStart, r_int32 nEnd)
     {
         if (nStart >= 0 && nStart < nSize)
         {
             const TData& sd = v[nStart];
-            int nCompare1 = traits->compare(t, sd);
+            r_int32 nCompare1 = traits->compare(t, sd);
             if (nCompare1 > 0)
             {
                 return nStart + 1;
@@ -36,7 +36,7 @@ namespace tku
                 if (nEnd >= 0 && nEnd < nSize)
                 {
                     const TData& ed = v[nEnd];
-                    int nCompare2 = traits->compare(t, ed);
+                    r_int32 nCompare2 = traits->compare(t, ed);
                     return (nCompare2 < 0) ? nEnd : nStart;
                 }
                 else
@@ -48,7 +48,7 @@ namespace tku
         else if (nEnd >= 0 && nEnd < nSize)
         {
             const TData& ed = v[nEnd];
-            int nCompare2 = traits->compare(t, ed);
+            r_int32 nCompare2 = traits->compare(t, ed);
             return (nCompare2 < 0) ? nEnd : nSize;
         }
         return -1;
@@ -69,20 +69,20 @@ namespace tku
      *  @return         下标 如未找到返回-1
      */
     template <typename TContainer, typename TData, typename TCompareTraits>
-    int binarySearch(const TContainer& v, int nSize, const TData& t, const TCompareTraits& traits, EBinarySearchMode mode = BSM_ACCURATE)
+    r_int32 binarySearch(const TContainer& v, r_int32 nSize, const TData& t, const TCompareTraits& traits, EBinarySearchMode mode = BSM_ACCURATE)
     {
         if (nSize <= 0)
         {
             return (BSM_BLUR == mode) ? 0 : -1;
         }
 
-        int nStart = 0;
-        int nEnd = nSize - 1;
+        r_int32 nStart = 0;
+        r_int32 nEnd = nSize - 1;
 
         while (nStart < nEnd)
         {
-            int nMid = (nStart + nEnd) >> 1;
-            int nCompare = traits->compare(t, v[nMid]);
+            r_int32 nMid = (nStart + nEnd) >> 1;
+            r_int32 nCompare = traits->compare(t, v[nMid]);
             if (nCompare < 0)
             {
                 nEnd = nMid - 1;
@@ -99,7 +99,7 @@ namespace tku
 
         if (nStart == nEnd)
         {
-            int nCompare = traits->compare(t, v[nStart]);
+            r_int32 nCompare = traits->compare(t, v[nStart]);
             if (0 == nCompare)
             {
                 return nStart;

@@ -21,7 +21,7 @@ namespace tkb
     {
     }
 
-    void CFlashDelegate::setDecayParams(int nMaxAlpha, int nDecayMs)
+    void CFlashDelegate::setDecayParams(r_int32 nMaxAlpha, r_int32 nDecayMs)
     {
         m_nMaxAlpha = nMaxAlpha;
         m_nDecayMs = nDecayMs;
@@ -58,7 +58,7 @@ namespace tkb
         // 清理已过期行 (超过衰变时间)
         qint64 nNow = m_elapsed.elapsed();
         QList<r_int32> toRemove;
-        for (auto it = m_flashRows.begin(); it != m_flashRows.end(); ++it)
+        for (QHash<r_int32, FlashRowData>::iterator it = m_flashRows.begin(); it != m_flashRows.end(); ++it)
         {
             if (nNow - it.value().startMs >= m_nDecayMs)
                 toRemove.append(it.key());
@@ -78,7 +78,7 @@ namespace tkb
                                      r_uint64 fntHash, const QFont& fnt, const IBaseTableDataQtr& qData)
     {
         // 按流逝时间计算 alpha (不依赖快速定时器, 适配低频刷新)
-        auto it = m_flashRows.constFind(nRowIndex);
+        QHash<r_int32, FlashRowData>::const_iterator it = m_flashRows.constFind(nRowIndex);
         if (it != m_flashRows.constEnd())
         {
             const FlashRowData& st = it.value();
@@ -87,7 +87,7 @@ namespace tkb
             {
                 // 线性衰减: alpha = maxAlpha * (1 - elapsed / decayMs)
                 double dRatio = 1.0 - (double)nElapsed / m_nDecayMs;
-                int nAlpha = (int)(m_nMaxAlpha * dRatio);
+                r_int32 nAlpha = (r_int32)(m_nMaxAlpha * dRatio);
                 if (nAlpha > 0)
                 {
                     QColor clrBase = TK_CLR(st.dir == FD_Up ? m_colorUp : m_colorDown);

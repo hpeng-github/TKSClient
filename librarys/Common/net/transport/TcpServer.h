@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  TcpServer.h — TCP server with async accept loop
  *
  *  Uses IoContextPool for round-robin session distribution.
@@ -52,7 +52,7 @@ public:
     void setMetrics(std::shared_ptr<IMetrics> metrics);
 
     bool isRunning() const noexcept { return m_running.load(); }
-    std::uint16_t port() const noexcept;
+    r_uint16 port() const noexcept;
 
 private:
     void doAccept();

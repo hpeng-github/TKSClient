@@ -13,9 +13,9 @@ namespace tkb
 
     }
 
-    int CHpfDataCompareTraits::compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const
+    r_int32 CHpfDataCompareTraits::compare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const
     {
-        int nResult = 0;
+        r_int32 nResult = 0;
         if (NULL == left)
         {
             nResult = -1;
@@ -32,7 +32,7 @@ namespace tkb
             }
             else
             {
-                int n = left->m_nAddSeq - right->m_nAddSeq;
+                r_int32 n = left->m_nAddSeq - right->m_nAddSeq;
                 nResult = (m_pModel->isAscendingOrder() ? n : -n);
             }
         }
@@ -206,7 +206,7 @@ namespace tkb
     void CHpfTableModel::doAddData(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
     {
         tku::WriteLock lk(m_mutex);
-        int idx = getInsertIndex(llHashKey, qtrData);
+        r_int32 idx = getInsertIndex(llHashKey, qtrData);
         if (idx < 0)
             idx = 0;  // 防御: blurResult 极端情况返回 -1
         m_datas.insert(idx, qtrData);
@@ -217,19 +217,19 @@ namespace tkb
     {
         tku::WriteLock lk(m_mutex);
 
-        auto it = m_allDatas.find(llHashKey);
+        QHash<r_uint64, IBaseTableDataQtr>::iterator it = m_allDatas.find(llHashKey);
         if (it == m_allDatas.end())
             return;
 
         IBaseTableDataQtr qtrOldData = it.value();
 
         // 从 m_datas 中删除旧数据 (用旧数据做二分查找定位)
-        int idx = tku::binarySearch(m_datas, m_datas.size(), qtrOldData, m_traits, tku::BSM_ACCURATE);
+        r_int32 idx = tku::binarySearch(m_datas, m_datas.size(), qtrOldData, m_traits, tku::BSM_ACCURATE);
         if (idx >= 0)
             m_datas.removeAt(idx);
 
         // 用新数据重新二分查找插入位置 (key 可能变了, 排序位置可能不同)
-        int newIdx = getInsertIndex(llHashKey, qtrData);
+        r_int32 newIdx = getInsertIndex(llHashKey, qtrData);
         if (newIdx < 0)
             newIdx = 0;
         m_datas.insert(newIdx, qtrData);
@@ -237,7 +237,7 @@ namespace tkb
         m_allDatas[llHashKey] = qtrData;
     }
 
-    int CHpfTableModel::getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
+    r_int32 CHpfTableModel::getInsertIndex(r_uint64 llHashKey, IBaseTableDataQtr qtrData)
     {
         return tku::binarySearch(m_datas, m_datas.size(), qtrData, m_traits, tku::BSM_BLUR);
     }

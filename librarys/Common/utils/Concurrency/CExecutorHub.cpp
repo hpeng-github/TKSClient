@@ -1,4 +1,4 @@
-#include "CExecutorHub.h"
+﻿#include "CExecutorHub.h"
 #include "CThreadPool.h"
 #include "CStrand.h"
 #include <utils/Template/CAutoSingletonT.hpp>
@@ -16,7 +16,7 @@ namespace tku
         CExecutorHubPrivate(CExecutorHub* _this) : impl(_this) {}
 
         CExecutorHub*                                     impl;
-        std::map<EThreadPoolType, boost::shared_ptr<CThreadPool>>  m_pools;
+        std::map<EThreadPoolType, boost::shared_ptr<CThreadPool> >  m_pools;
     };
 
     /************************************************************************/
@@ -65,7 +65,7 @@ namespace tku
 
     void CExecutorHub::shutdown()
     {
-        for (std::pair<const EThreadPoolType, boost::shared_ptr<CThreadPool>>& item : impl->m_pools)
+        for (std::pair<const EThreadPoolType, boost::shared_ptr<CThreadPool> >& item : impl->m_pools)
         {
             if (item.second)
                 item.second->stop();
@@ -75,7 +75,7 @@ namespace tku
 
     CThreadPool* CExecutorHub::pool(EThreadPoolType eType)
     {
-        std::map<EThreadPoolType, boost::shared_ptr<CThreadPool>>::iterator it = impl->m_pools.find(eType);
+        std::map<EThreadPoolType, boost::shared_ptr<CThreadPool> >::iterator it = impl->m_pools.find(eType);
         if (it != impl->m_pools.end() && it->second)
             return it->second.get();
         return nullptr;

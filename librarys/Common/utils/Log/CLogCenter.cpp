@@ -1,4 +1,4 @@
-#include "CLogCenter.h"
+﻿#include "CLogCenter.h"
 #include <utils/Template/CAutoSingletonT.hpp>
 
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -94,18 +94,18 @@ namespace tku
         std::vector<spdlog::sink_ptr> sinks;
 
         // 控制台 sink（带颜色）
-        auto consoleSink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+        std::shared_ptr<spdlog::sinks::stdout_color_sink_mt> consoleSink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
         consoleSink->set_level(spdlog::level::trace);
         sinks.push_back(consoleSink);
 
         // 每日滚动文件 sink（每天 0:00 新建，自动加日期后缀）
         // 参数顺序: base_filename, rotation_hour, rotation_minute, truncate, max_files
-        auto fileSink = std::make_shared<spdlog::sinks::daily_file_sink_mt>(
+        std::shared_ptr<spdlog::sinks::daily_file_sink_mt> fileSink = std::make_shared<spdlog::sinks::daily_file_sink_mt>(
             strLogPath,             // base filename
             0,                      // rotation hour
             0,                      // rotation minute
             false,                  // truncate: 不清空已有文件
-            static_cast<uint16_t>(config.nMaxFiles)  // max files (保留天数)
+            static_cast<r_uint16>(config.nMaxFiles)  // max files (保留天数)
         );
         fileSink->set_level(spdlog::level::trace);
         sinks.push_back(fileSink);
@@ -117,7 +117,7 @@ namespace tku
         );
 
         // 创建异步 logger
-        auto logger = std::make_shared<spdlog::async_logger>(
+        std::shared_ptr<spdlog::async_logger> logger = std::make_shared<spdlog::async_logger>(
             "main",
             sinks.begin(), sinks.end(),
             spdlog::thread_pool(),

@@ -19,21 +19,21 @@ namespace tkb
     {
         TK_CLS_IMPL_DECL(CPushButtonGroupPrivate, CWidgetList)
     public:
-        CPushButtonGroup(Qt::Orientation ott, int nSpace, QWidget* parent = nullptr);
-        CPushButtonGroup(Qt::Orientation ott, int nSpace, EThemeColor backgroundColorKey, QWidget* parent = nullptr);
-        CPushButtonGroup(Qt::Orientation ott, int nSpace, const char* const qsImageFileName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent);
+        CPushButtonGroup(Qt::Orientation ott, r_int32 nSpace, QWidget* parent = nullptr);
+        CPushButtonGroup(Qt::Orientation ott, r_int32 nSpace, EThemeColor backgroundColorKey, QWidget* parent = nullptr);
+        CPushButtonGroup(Qt::Orientation ott, r_int32 nSpace, const char* const qsImageFileName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent);
 
-        virtual void setCheckedByID(int nID);
-        virtual void setVisibleByID(int nID, bool bVisible);
+        virtual void setCheckedByID(r_int32 nID);
+        virtual void setVisibleByID(r_int32 nID, bool bVisible);
 
-        int checkedButton() const;
+        r_int32 checkedButton() const;
         void addPushButton(CPushButton* pBtn, bool bStretch = true);
         void addToolButton(CToolButton* pBtn, bool bStretch = true);
         void addSvgPushButton(CIconButton* pBtn, bool bStretch = true);
         void setBackgroundColorKey(EThemeColor eThemeColor);
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         virtual void paintEvent(QPaintEvent* e) override;
     }; // CPushButtonGroup
 } // namespace tkb

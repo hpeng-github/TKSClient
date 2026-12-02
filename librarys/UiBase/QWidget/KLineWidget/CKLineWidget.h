@@ -31,7 +31,7 @@ namespace tkb
         void setExchangeName(const QString& strExchange);
         void setInstrumentName(const QString& strName);
         void setKLineMode(EKLineMode mode);
-        void setVisibleBars(int n);
+        void setVisibleBars(r_int32 n);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -41,8 +41,8 @@ namespace tkb
         virtual void wheelEvent(QWheelEvent* e) override;
         virtual bool eventFilter(QObject* obj, QEvent* event) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         void createUi();
         void updateCrosshair();

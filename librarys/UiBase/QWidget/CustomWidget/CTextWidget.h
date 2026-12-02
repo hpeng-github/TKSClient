@@ -9,11 +9,11 @@ namespace tkb
     {
     public:
         CTextWidget(const QString& qsText, QWidget* parent = nullptr);
-        CTextWidget(int nID, const QString& qsText, bool bClickable, QWidget* parent = nullptr);
+        CTextWidget(r_int32 nID, const QString& qsText, bool bClickable, QWidget* parent = nullptr);
         virtual ~CTextWidget();
 
         QString getText() const;
-        void setText(const QString& qsText, const int nMaxLineCount = 100000);
+        void setText(const QString& qsText, const r_int32 nMaxLineCount = 100000);
 
         EThemeFont getFont() const;
         EThemeColor getColor() const;
@@ -23,22 +23,22 @@ namespace tkb
         void setColorKey(EThemeColor eThemeColor);
         void setDisableColorKey(EThemeColor eThemeColor);
 
-        int flag() const;
-        void setFlag(int nFlag);
+        r_int32 flag() const;
+        void setFlag(r_int32 nFlag);
 
-        int getLineSpace() const;
-        void setLineSpace(int nLineSpace);
+        r_int32 getLineSpace() const;
+        void setLineSpace(r_int32 nLineSpace);
 
         void setTight(bool bTight);
         void setEnabled(bool bEnabled);
-        void setShadowInfo(int nXOffset, int nYOffset, EThemeColor eThemeColor, EThemeColor eThemeDisableColor);
-        int heightForWidth(int nWidth) const;
+        void setShadowInfo(r_int32 nXOffset, r_int32 nYOffset, EThemeColor eThemeColor, EThemeColor eThemeDisableColor);
+        r_int32 heightForWidth(r_int32 nWidth) const;
 
         virtual QSize sizeHint() const;
         virtual QSize minimumSizeHint() const;
 
-        int textAttribute()const;
-        void setTextAttribute(int nAttribute);
+        r_int32 textAttribute()const;
+        void setTextAttribute(r_int32 nAttribute);
 
     protected:
         void paintEvent(QPaintEvent* e);
@@ -60,20 +60,20 @@ namespace tkb
         void resetDefaultSize();
         void resetCurrentWidthSize();
 
-        int getDrawFlag() const;
-        int getTextLineHeight() const;
+        r_int32 getDrawFlag() const;
+        r_int32 getTextLineHeight() const;
         bool isMultiLine() const;
 
         const bool                  c_bClickable;
-        const int                   c_nID;
-        int                         m_nFlag;
-        int                         m_nMaxLineCount;
-        int                         m_nAttribute;
-        int                         m_nLineSpace;
-        int                         m_nShadowXOffset;
-        int                         m_nShadowYOffset;
-        mutable int                 m_nCurrentWidth;
-        mutable int                 m_nCurrentHeight;
+        const r_int32                   c_nID;
+        r_int32                         m_nFlag;
+        r_int32                         m_nMaxLineCount;
+        r_int32                         m_nAttribute;
+        r_int32                         m_nLineSpace;
+        r_int32                         m_nShadowXOffset;
+        r_int32                         m_nShadowYOffset;
+        mutable r_int32                 m_nCurrentWidth;
+        mutable r_int32                 m_nCurrentHeight;
         bool                        m_bShowShadow;
         bool                        m_bTight;
         bool                        m_bHovered;

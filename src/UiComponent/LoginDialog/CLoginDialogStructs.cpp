@@ -99,7 +99,7 @@ namespace tkc
         }
     }
 
-    bool CLoginUserItem::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CLoginUserItem::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -121,7 +121,7 @@ namespace tkc
     /************************************************************************/
     /* class CUserLoginComboBox                                             */
     /************************************************************************/
-    CUserLoginComboBox::CUserLoginComboBox(int nID, QWidget* parent /*= nullptr*/)
+    CUserLoginComboBox::CUserLoginComboBox(r_int32 nID, QWidget* parent /*= nullptr*/)
         : tkb::CComboBox(nID, parent)
     {
         removeView();
@@ -146,7 +146,7 @@ namespace tkc
         m_pListWidget->scrollToTop();
     }
 
-    void CUserLoginComboBox::setListViewIndex(int nIndex)
+    void CUserLoginComboBox::setListViewIndex(r_int32 nIndex)
     {
 
     }
@@ -179,8 +179,8 @@ namespace tkc
 
     void CUserLoginComboBox::slotRemoveUser(const QString& qsUser)
     {
-        int nListCount = m_pListWidget->count();
-        for (int nIndex = 0; nIndex < nListCount; ++nIndex)
+        r_int32 nListCount = m_pListWidget->count();
+        for (r_int32 nIndex = 0; nIndex < nListCount; ++nIndex)
         {
             QListWidgetItem* ptrItem = m_pListWidget->item(nIndex);
             if (nullptr == ptrItem)

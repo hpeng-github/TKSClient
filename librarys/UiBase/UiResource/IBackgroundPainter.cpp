@@ -30,7 +30,7 @@ namespace tkb
     }
 
     template <class TImage>
-    void IBackgroundPainterT<TImage>::setState(int nState)
+    void IBackgroundPainterT<TImage>::setState(r_int32 nState)
     {
         m_nState = nState;
     }
@@ -47,18 +47,18 @@ namespace tkb
 
     INStateGridPainter::INStateGridPainter(
         const char* const szImageName,
-        int nStateNum,
-        const int* aryXSplits,
-        int nXSplits,
-        const int* aryYSplits,
-        int nYSplits
+        r_int32 nStateNum,
+        const r_int32* aryXSplits,
+        r_int32 nXSplits,
+        const r_int32* aryYSplits,
+        r_int32 nYSplits
     )
         : IBackgroundPainterT<CNStateGridImage>()
     {
         setBackgroundImage(szImageName, nStateNum, aryXSplits, nXSplits, aryYSplits, nYSplits);
     }
 
-    void INStateGridPainter::setBackgroundImage(const char* const szImageName, int nStateNum, const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits)
+    void INStateGridPainter::setBackgroundImage(const char* const szImageName, r_int32 nStateNum, const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits)
     {
         tku::safeDeletePtr(m_pBackgroungImg);
         if (nullptr != szImageName)
@@ -73,18 +73,18 @@ namespace tkb
     /************************************************************************/
     INStateJiuGongPainter::INStateJiuGongPainter(
         const char* const szImageName,
-        int nStateNum, 
-        int nXSplit1,
-        int nXSplit2, 
-        int nYSplit1,
-        int nYSplit2
+        r_int32 nStateNum, 
+        r_int32 nXSplit1,
+        r_int32 nXSplit2, 
+        r_int32 nYSplit1,
+        r_int32 nYSplit2
     )
         : IBackgroundPainterT<CNStateJiuGongImage>()
     {
         setBackgroundImage(szImageName, nStateNum, nXSplit1, nXSplit2, nYSplit1, nYSplit2);
     }
 
-    void INStateJiuGongPainter::setBackgroundImage(const char* const szImageName, int nStateNum, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2)
+    void INStateJiuGongPainter::setBackgroundImage(const char* const szImageName, r_int32 nStateNum, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2)
     {
         tku::safeDeletePtr(m_pBackgroungImg);
         if (nullptr != szImageName)
@@ -99,17 +99,17 @@ namespace tkb
     /************************************************************************/
     IGridPainter::IGridPainter(
         const char* const szImageName,
-        const int* aryXSplits,
-        int nXSplits,
-        const int* aryYSplits,
-        int nYSplits
+        const r_int32* aryXSplits,
+        r_int32 nXSplits,
+        const r_int32* aryYSplits,
+        r_int32 nYSplits
     )
         : IBackgroundPainterT<CGridImage>()
     {
         setBackgroundImage(szImageName, aryXSplits, nXSplits, aryYSplits, nYSplits);
     }
 
-    void IGridPainter::setBackgroundImage(const char* const szImageName, const int* aryXSplits, int nXSplits, const int* aryYSplits, int nYSplits)
+    void IGridPainter::setBackgroundImage(const char* const szImageName, const r_int32* aryXSplits, r_int32 nXSplits, const r_int32* aryYSplits, r_int32 nYSplits)
     {
         tku::safeDeletePtr(m_pBackgroungImg);
         if (nullptr != szImageName)
@@ -131,17 +131,17 @@ namespace tkb
 
     IJiuGongPainter::IJiuGongPainter(
         const char* const szImageName,
-        int nXSplit1,
-        int nXSplit2,
-        int nYSplit1,
-        int nYSplit2
+        r_int32 nXSplit1,
+        r_int32 nXSplit2,
+        r_int32 nYSplit1,
+        r_int32 nYSplit2
     )
         : IBackgroundPainterT<CJiuGongImage>()
     {
         setBackgroundImage(szImageName, nXSplit1, nXSplit2, nYSplit1, nYSplit2);
     }
 
-    void IJiuGongPainter::setBackgroundImage(const char* const szImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2)
+    void IJiuGongPainter::setBackgroundImage(const char* const szImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2)
     {
         tku::safeDeletePtr(m_pBackgroungImg);
         if (nullptr != szImageName)
@@ -154,13 +154,13 @@ namespace tkb
     /************************************************************************/
     /* class INStatePainter                                                 */
     /************************************************************************/
-    INStatePainter::INStatePainter(const char* const szImageName, int nState)
+    INStatePainter::INStatePainter(const char* const szImageName, r_int32 nState)
         : IBackgroundPainterT<CNStateImage>()
     {
         setBackgroundImage(szImageName, nState);
     }
 
-    void INStatePainter::setBackgroundImage(const char* const szImageName, int nState)
+    void INStatePainter::setBackgroundImage(const char* const szImageName, r_int32 nState)
     {
         tku::safeDeletePtr(m_pBackgroungImg);
         if (nullptr != szImageName)

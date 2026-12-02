@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @file    CLoginDialog.h
  *  @brief   登录对话框类定义
  *  @author  hxp
@@ -32,13 +32,13 @@ namespace tkc
     {
     public:
         CLoginDialog(
-            int nBorderMargin = 13,
-            int nTitleHeight = 377,
+            r_int32 nBorderMargin = 13,
+            r_int32 nTitleHeight = 377,
             const char* szImageFile = ":/dialog_login/image/png/other/img_bg_login_dialog_horizontal.jpg",
-            int nSrcImageX1 = 15,
-            int nSrcImageX2 = 38,
-            int nSrcImageY1 = 15,
-            int nSrcImageY2 = 38,
+            r_int32 nSrcImageX1 = 15,
+            r_int32 nSrcImageX2 = 38,
+            r_int32 nSrcImageY1 = 15,
+            r_int32 nSrcImageY2 = 38,
             QWidget* parent = nullptr
         );
         ~CLoginDialog();
@@ -54,8 +54,8 @@ namespace tkc
 
     protected:
         virtual void resetLayout(QSize size);
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 nIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int nIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 nIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 nIntParam, QString qsParam, void* pParam);
 
         void createUi();
 

@@ -21,17 +21,18 @@ namespace tkb
         CKLinePainter();
         ~CKLinePainter();
 
-        static void drawKLine(QPainter* painter, const QRect& rt, int nStart, int nEnd,
+        static void drawKLine(QPainter* painter, const QRect& rt, r_int32 nStart, r_int32 nEnd,
                               const map<r_int32, tks::CDailyKLinePtr>& klines, EKLineMode nMode = KLINE_MODE_DAILY);
 
         // 分时图绘制: 价格线+均价线+昨收虚线+填充
         static void drawTimeShare(QPainter* painter, const QRect& rt,
-                                  const vector<tks::CTimeShareKLinePtr>& klines);
+                                  const vector<tks::CTimeShareKLinePtr>& klines,
+                                  double dPreClose = 0.0, double dHalfRange = 0.0);
 
     private:
         static void drawMALines(QPainter* painter, const QRect& rect,
             const vector<double>& closes, double dMin, double dMax,
-            double dRatioX, int nStart);
+            double dRatioX, r_int32 nStart);
     };
 }
 #endif // __TKB_LIBRARY_KLINEWIDGET_CKLINEPAINTER_H__

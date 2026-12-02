@@ -12,12 +12,23 @@
 #include <utils/Func/strings.h>
 #include <quoter/SecurityCategory.h>
 
+// ── 证券领域（按交易品种大类划分市场，位标志可组合）──
+namespace tkq
+{
+    enum ESecurityDomain
+    {
+        TKSD_EQUITY = 1 << 0,  // 股票 (SH/SZ)
+        TKSD_FUTURE = 1 << 1,  // 期货+期货期权 (IF/IFO/SF/SFO/DF/DFO/ZF/INE/GF)
+        TKSD_OPTION = 1 << 2,  // 股票期权 (SHO/SZO)
+    };
+}
+
 // ── 价格精度 ──
 static const r_int32 PRICE_PRECISION_STOCK  = 100;   // 股票/优先股: 0.01
 static const r_int32 PRICE_PRECISION_OTHER  = 1000;  // 指数/ETF/债券/REITs: 0.001
 
 // 按证券分类决定显示小数位: 股票/优先股2位, 其他3位
-inline int priceDecimals(r_uint64 uSecurityID)
+inline r_int32 priceDecimals(r_uint64 uSecurityID)
 {
     tkq::SecurityType st(static_cast<tkq::TKSecuClass>(uSecurityID));
     tkq::SecurityType::MajorKind mk = static_cast<tkq::SecurityType::MajorKind>(st.majorKind());

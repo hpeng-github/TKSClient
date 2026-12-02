@@ -15,9 +15,9 @@
 
 namespace tkb
 {
-    const int C_KLINE_DEFAULT_WIDTH = 8;
-    const int C_KLINE_DEFAULT_MARGIN = 2;
-    const int X_AXIS_UNITS[] = { 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 21600, 43200, 64800, 86400 }; // x轴自适应时间间隔(单位：秒)
+    const r_int32 C_KLINE_DEFAULT_WIDTH = 8;
+    const r_int32 C_KLINE_DEFAULT_MARGIN = 2;
+    const r_int32 X_AXIS_UNITS[] = { 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 21600, 43200, 64800, 86400 }; // x轴自适应时间间隔(单位：秒)
 
     enum TimeLevel {
         LEVEL_MIN = 0,
@@ -35,7 +35,7 @@ namespace tkb
 
     struct TimeTick
     {
-        int x;
+        r_int32 x;
         QString text;
         TimeLevel level;
         QDateTime dt;
@@ -60,8 +60,8 @@ namespace tkb
         virtual void paintEvent(QPaintEvent* e) override;
         virtual void resizeEvent(QResizeEvent* e) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         void createUi();
         void drawTimeline();
@@ -73,12 +73,12 @@ namespace tkb
         r_int32 calcUnit(r_int32 nTextWidth, r_int32 nPixelWidth, r_int32 nCount);
         r_int32 getXAxisByIndex(r_int32 idx, r_int32 nStart = -1, r_int32 nEnd = -1);
         TimeLevel calcLevel(const QDateTime& prev, const QDateTime& cur);
-        QDateTime getDateTimeByIndex(int idx)const;
+        QDateTime getDateTimeByIndex(r_int32 idx)const;
         void onRefreshTick();
 
     private:
-        QTimer* m_pRefreshTimer = nullptr;
-        bool m_bDataDirty = false;
+        QTimer* m_pRefreshTimer;
+        bool m_bDataDirty;
     }; // class CTimeLineWidget
 } // namespace tkb
 #endif // __TKB_LIBRARY_KLINEWIDGET_CTIMELINEWIDGET_H__

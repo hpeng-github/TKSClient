@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_SETTING_CSETTINGSIDEBAR_H__
+﻿#ifndef __TKC_UI_SETTING_CSETTINGSIDEBAR_H__
 #define __TKC_UI_SETTING_CSETTINGSIDEBAR_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
@@ -21,7 +21,7 @@ namespace tkc
         ID_CAT_SHORTCUT   = 5,
         ID_CAT_ABOUT      = 6,
     };
-    static const int SETTING_CAT_COUNT = 6;
+    static const r_int32 SETTING_CAT_COUNT = 6;
 
     class CSettingSidebar : public tkb::CWidget
     {
@@ -30,7 +30,7 @@ namespace tkc
         CSettingSidebar(QWidget* parent = nullptr);
         virtual ~CSettingSidebar();
 
-        void selectCategory(int nIndex);
+        void selectCategory(r_int32 nIndex);
 
     protected:
         void paintEvent(QPaintEvent* e) override;

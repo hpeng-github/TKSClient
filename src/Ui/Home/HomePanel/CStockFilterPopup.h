@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_HOME_CSTOCKFILTERPOPUP_H__
+﻿#ifndef __TKC_UI_HOME_CSTOCKFILTERPOPUP_H__
 #define __TKC_UI_HOME_CSTOCKFILTERPOPUP_H__
 
 #include <QPoint>
@@ -17,9 +17,9 @@ namespace tkc
     /// 股票过滤条件 — 由涨跌统计/涨跌分布表格的点击位置推导
     struct StockFilterCriteria
     {
-        int nSegmentIndex = 0;   // 0-5, index into CMarketStatsCollector::segments()
-        int nBucket = -1;        // 0-10 for dist table rows, -1 = not filtered by bucket
-        int nStatus = -1;        // 0=up, 1=down, 2=flat, 3=limitUp, 4=limitDown, -1 = not filtered by status
+        r_int32 nSegmentIndex = 0;   // 0-5, index into CMarketStatsCollector::segments()
+        r_int32 nBucket = -1;        // 0-10 for dist table rows, -1 = not filtered by bucket
+        r_int32 nStatus = -1;        // 0=up, 1=down, 2=flat, 3=limitUp, 4=limitDown, -1 = not filtered by status
     };
 
     /// 股票过滤弹窗 — 点击涨跌统计/涨跌分布单元格时弹出, 显示匹配股票列表

@@ -34,7 +34,7 @@ namespace tkc
         void mouseReleaseEvent(QMouseEvent* e);
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
 
@@ -51,11 +51,11 @@ namespace tkc
     {
         Q_OBJECT
     public:
-        CUserLoginComboBox(int nID, QWidget* parent = nullptr);
+        CUserLoginComboBox(r_int32 nID, QWidget* parent = nullptr);
         virtual ~CUserLoginComboBox();
 
         void hidePopup();
-        void setListViewIndex(int nIndex);
+        void setListViewIndex(r_int32 nIndex);
         void addListViewItem(const QString& qsUser, const QVariant& userData = QVariant());
 
         QListWidget* listWidget() const;

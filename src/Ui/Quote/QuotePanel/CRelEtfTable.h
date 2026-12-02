@@ -24,7 +24,7 @@ enum ERelEtfColumn
     _COUNT_IDC_Etf,
 };
 
-static const int RELETF_ROW_HEIGHT = 24;
+static const r_int32 RELETF_ROW_HEIGHT = 24;
 
 // 关联ETF行数据
 class CHpfRelEtfData : public tkb::IBaseTableData
@@ -35,10 +35,19 @@ public:
     r_uint64                m_uKey;
     double                  m_dLastPrice;
     double                  m_dUpDownRate;
-    int                     m_nVolume = 0;
-    double                  m_dWeight = 0;
-    double                  m_dNavPerCU = 0;    // 单位净值
-    double                  m_dFundScale = 0;   // 基金规模(亿元)
+    r_int32                     m_nVolume;
+    double                  m_dWeight;
+    double                  m_dNavPerCU;    // 单位净值
+    double                  m_dFundScale;   // 基金规模(亿元)
+
+    CHpfRelEtfData()
+        : m_nVolume(0)
+        , m_dWeight(0)
+        , m_dNavPerCU(0)
+        , m_dFundScale(0)
+    {
+
+    }
 
     QString key() override;
     QString getDisplayQString(r_int32 nColID) const override;

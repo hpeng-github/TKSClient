@@ -2,6 +2,7 @@
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <quoter/QuoteFunc.h>
+#include <quoter/QuoteMeta.h>
 #include <quoter/SecurityCategory.h>
 #include <UiResource/CThemeManager.h>
 #include <utils/Func/CMathex.h>
@@ -41,7 +42,7 @@ namespace tkc
         double                                              m_dPrevClosePrice;
         double                                              m_dLimitUpPrice;
         double                                              m_dLimitDownPrice;
-        int                                                 m_nPriceDecimals;
+        r_int32                                                 m_nPriceDecimals;
     };
 
     /************************************************************************/
@@ -49,6 +50,7 @@ namespace tkc
     /************************************************************************/
     CContractBasicWidget::CContractBasicWidget(QWidget* parent /*= nullptr*/)
         : Super("instant_contract_basic_widget")
+        , m_bDirty(false)
     {
         impl = boost::make_shared<CContractBasicWidgetPrivate>(this);
     }
@@ -57,7 +59,7 @@ namespace tkc
     {
     }
 
-    void CContractBasicWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CContractBasicWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
         if (!ptrIns)
         {
@@ -73,7 +75,7 @@ namespace tkc
         impl->m_nPriceDecimals = tkq::isETF(ptrIns->m_stock.m_uSecurityID) ? 3 : 2;
 
         r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-        tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+        tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
         if (ptrPrice)
         {
             impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
@@ -88,14 +90,14 @@ namespace tkc
         }
     }
 
-    void CContractBasicWidget::refreshPrice(const tks::CInstrumentPricePtr& ptrPrice)
+    void CContractBasicWidget::refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice)
     {
         if (!ptrPrice)
             return;
         impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
         impl->m_dUpDown = ptrPrice->m_dUpDown;
         impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-        update();
+        m_bDirty = true;
     }
 
     bool CContractBasicWidget::isDirty() const
@@ -121,21 +123,21 @@ namespace tkc
 
         // --- Row 1: Name + Code (加粗，居中对齐) ---
         QColor nameClr(249, 213, 101);
-        int codeX = 8;
+        r_int32 codeX = 8;
 
         QFont nameFont = TK_FNT(tkb::FNT_QuoteBasic);
         nameFont.setBold(true);
         QFontMetrics nameFm(nameFont);
         // 居中对齐：同一 baseline
-        int row1Baseline = 10 + nameFm.ascent();  // 顶部 10px + ascent
+        r_int32 row1Baseline = 10 + nameFm.ascent();  // 顶部 10px + ascent
 
         painter.setFont(nameFont);
         painter.setPen(nameClr);
         painter.drawText(codeX, row1Baseline, impl->m_qsName);
         // 用 tightBoundingRect 算实际视觉宽度，避免 CJK 尾部空白导致间距偏大
         QRect nameTight = nameFm.tightBoundingRect(impl->m_qsName);
-        int nameVisualW = nameTight.right() - nameTight.left();
-        int codeGap = 6;
+        r_int32 nameVisualW = nameTight.right() - nameTight.left();
+        r_int32 codeGap = 6;
 
         // Code（同一 baseline，居中对齐）
         painter.drawText(codeX + nameTight.left() + nameVisualW + codeGap, row1Baseline, impl->m_qsCode);
@@ -147,18 +149,18 @@ namespace tkc
         QFontMetrics marketFm(marketFont);
         QString qsMarket = impl->m_qsMarket;
         if (qsMarket.isEmpty())
-            qsMarket = QStringLiteral("SH");
+            qsMarket = QString::fromStdString(MARKET_SHANGHAI.str);
 
-        const int nPadX = 8;
-        const int nPadY = 3;
-        int nTextW   = marketFm.horizontalAdvance(qsMarket);
-        int nTextH   = marketFm.ascent() + marketFm.descent();
-        int nMarketW = nTextW + nPadX * 2;
-        int nMarketH = nTextH + nPadY * 2;
-        int nMarketX = width() - nMarketW - 8;
+        const r_int32 nPadX = 8;
+        const r_int32 nPadY = 3;
+        r_int32 nTextW   = marketFm.horizontalAdvance(qsMarket);
+        r_int32 nTextH   = marketFm.ascent() + marketFm.descent();
+        r_int32 nMarketW = nTextW + nPadX * 2;
+        r_int32 nMarketH = nTextH + nPadY * 2;
+        r_int32 nMarketX = width() - nMarketW - 8;
         // 与名称行垂直居中对齐
-        int nNameRowCenter = 10 + nameFm.height() / 2;
-        int nMarketY = nNameRowCenter - nMarketH / 2;
+        r_int32 nNameRowCenter = 10 + nameFm.height() / 2;
+        r_int32 nMarketY = nNameRowCenter - nMarketH / 2;
 
         QColor accent = TK_CLR(tkb::CLR_Nav_Indicator);
         QColor fillClr = accent;   fillClr.setAlpha(110);
@@ -183,43 +185,43 @@ namespace tkc
         QFont priceFont = TK_FNT(tkb::FNT_QuotePrice);
         painter.setFont(priceFont);
         QFontMetrics priceFm(priceFont);
-        QString priceStr = (tku::isLessEqual(dPrice, 0.0))
+        QString qsPriceStr = (tku::isLessEqual(dPrice, 0.0))
             ? QStringLiteral("--")
             : QString::number(dPrice, 'f', impl->m_nPriceDecimals);
         painter.setPen(priceColor);
         // Row1 baseline + 10px gap + price ascent
-        int priceBaseline = row1Baseline + 10 + priceFm.ascent();
-        painter.drawText(8, priceBaseline, priceStr);
-        int priceWidth = priceFm.horizontalAdvance(priceStr);
+        r_int32 priceBaseline = row1Baseline + 10 + priceFm.ascent();
+        painter.drawText(8, priceBaseline, qsPriceStr);
+        r_int32 priceWidth = priceFm.horizontalAdvance(qsPriceStr);
 
         // Change + Pct: FNT_QuoteTier
         QFont changeFont = TK_FNT(tkb::FNT_QuoteTier);
         painter.setFont(changeFont);
-        QString upDownStr = (tku::isLessEqual(dPrice, 0.0))
+        QString qsUpDownStr = (tku::isLessEqual(dPrice, 0.0))
             ? QStringLiteral("--")
             : QString::number(dChange, 'f', impl->m_nPriceDecimals);
-        if (tku::isGreaterThanZero(dChange)) upDownStr = "+" + upDownStr;
-        QString rateStr = (tku::isLessEqual(dPrice, 0.0))
+        if (tku::isGreaterThanZero(dChange)) qsUpDownStr = "+" + qsUpDownStr;
+        QString qsRateStr = (tku::isLessEqual(dPrice, 0.0))
             ? QStringLiteral("--")
             : QString::number(dRate, 'f', 2) + "%";
-        if (tku::isGreaterThanZero(dRate)) rateStr = "+" + rateStr;
+        if (tku::isGreaterThanZero(dRate)) qsRateStr = "+" + qsRateStr;
         painter.setPen(priceColor);
-        painter.drawText(8 + priceWidth + 12, priceBaseline, upDownStr);
+        painter.drawText(8 + priceWidth + 12, priceBaseline, qsUpDownStr);
         QFontMetrics changeFm(changeFont);
-        int changeWidth = changeFm.horizontalAdvance(upDownStr);
-        painter.drawText(8 + priceWidth + 12 + changeWidth + 12, priceBaseline, rateStr);
+        r_int32 changeWidth = changeFm.horizontalAdvance(qsUpDownStr);
+        painter.drawText(8 + priceWidth + 12 + changeWidth + 12, priceBaseline, qsRateStr);
 
         // Bottom border: 1px CLR_Quote_Border
         painter.setPen(QPen(TK_CLR(tkb::CLR_Quote_Border), 1));
         painter.drawLine(0, height() - 1, width(), height() - 1);
     }
 
-    bool CContractBasicWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CContractBasicWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CContractBasicWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CContractBasicWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }
@@ -268,7 +270,7 @@ namespace tkc
         double                                      m_dVolumeRatio;
         double                                      m_dLimitUpPrice;
         double                                      m_dLimitDownPrice;
-        int                                         m_nPriceDecimals;   // 价格小数位 (ETF=3, 股票=2)
+        r_int32                                         m_nPriceDecimals;   // 价格小数位 (ETF=3, 股票=2)
         double                                      m_dBidPrice[5];   // 五档买价
         double                                      m_dBidVolume[5];  // 五档买量
         double                                      m_dAskPrice[5];   // 五档卖价
@@ -280,6 +282,7 @@ namespace tkc
     /************************************************************************/
     CPriceTierWidget::CPriceTierWidget(QWidget* parent /*= nullptr*/)
         : Super("instant_price_tier_widget")
+        , m_bDirty(false)
     {
         impl = boost::make_shared<CPriceTierWidgetPrivate>(this);
     }
@@ -288,7 +291,7 @@ namespace tkc
     {
     }
 
-    void CPriceTierWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CPriceTierWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
         if (!ptrIns)
         {
@@ -302,7 +305,7 @@ namespace tkc
         impl->m_nPriceDecimals = tkq::isETF(ptrIns->m_stock.m_uSecurityID) ? 3 : 2;
 
         r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-        tks::CInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+        tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
         if (ptrPrice)
         {
             impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
@@ -357,7 +360,7 @@ namespace tkc
         }
     }
 
-    void CPriceTierWidget::refreshPrice(const tks::CInstrumentPricePtr& ptrPrice)
+    void CPriceTierWidget::refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice)
     {
         if (!ptrPrice)
             return;
@@ -389,7 +392,7 @@ namespace tkc
         impl->m_dAskVolume[2] = ptrPrice->m_dAskVolume3;
         impl->m_dAskVolume[3] = ptrPrice->m_dAskVolume4;
         impl->m_dAskVolume[4] = ptrPrice->m_dAskVolume5;
-        update();
+        m_bDirty = true;
     }
 
     bool CPriceTierWidget::isDirty() const
@@ -414,24 +417,24 @@ namespace tkc
         painter.fillRect(rect(), TK_CLR(tkb::CLR_Quote_Canvas));
 
         // --- Constants (自适应列宽) ---
-        int w = width();
-        const int rowHeight    = 22;
-        const int headerHeight = 20;
-        const int sepHeight    = 6;
-        const int margin       = 10;
+        r_int32 w = width();
+        const r_int32 rowHeight    = 22;
+        const r_int32 headerHeight = 20;
+        const r_int32 sepHeight    = 6;
+        const r_int32 margin       = 10;
         // 列宽按 widget 宽度自适应, 最小 280px
-        int nAvailW = qMax(280, w) - margin * 2;  // 可用宽度
-        const int labelW       = qMax(40, nAvailW * 12 / 100);   // 档位列 ~12%
-        const int priceColW    = qMax(70, nAvailW * 25 / 100);   // 价格列 ~25%
-        const int volColW      = qMax(60, nAvailW * 20 / 100);   // 数量列 ~20%
-        const int xLabel       = margin;
-        const int xPriceRight  = margin + labelW + priceColW;
-        const int xVolumeRight = xPriceRight + volColW;
-        const int ratioRightPad = margin;
-        const int ratioMaxW    = qMax(0, w - xVolumeRight - ratioRightPad - margin);  // 占比列剩余空间
-        const int ratioH       = 14;
+        r_int32 nAvailW = qMax(280, w) - margin * 2;  // 可用宽度
+        const r_int32 labelW       = qMax(40, nAvailW * 12 / 100);   // 档位列 ~12%
+        const r_int32 priceColW    = qMax(70, nAvailW * 25 / 100);   // 价格列 ~25%
+        const r_int32 volColW      = qMax(60, nAvailW * 20 / 100);   // 数量列 ~20%
+        const r_int32 xLabel       = margin;
+        const r_int32 xPriceRight  = margin + labelW + priceColW;
+        const r_int32 xVolumeRight = xPriceRight + volColW;
+        const r_int32 ratioRightPad = margin;
+        const r_int32 ratioMaxW    = qMax(0, w - xVolumeRight - ratioRightPad - margin);  // 占比列剩余空间
+        const r_int32 ratioH       = 14;
 
-        int nY = 0;
+        r_int32 nY = 0;
 
         // Fonts — 统一用 FontCenter
         QFont labelFont = TK_FNT(tkb::FNT_QuoteTier);
@@ -461,21 +464,21 @@ namespace tkc
             tickSize = 0.05;
 
         double askPrice[5];
-        int    askVolume[5];
+        r_int32    askVolume[5];
         double bidPrice[5];
-        int    bidVolume[5];
+        r_int32    bidVolume[5];
 
-        for (int i = 0; i < 5; ++i)
+        for (r_int32 i = 0; i < 5; ++i)
         {
             bidPrice[i]  = impl->m_dBidPrice[i];
-            bidVolume[i] = (int)impl->m_dBidVolume[i];
+            bidVolume[i] = (r_int32)impl->m_dBidVolume[i];
             askPrice[i]  = impl->m_dAskPrice[i];
-            askVolume[i] = (int)impl->m_dAskVolume[i];
+            askVolume[i] = (r_int32)impl->m_dAskVolume[i];
         }
 
         // Max volume for ratio bars
-        int maxVol = 1;
-        for (int i = 0; i < 5; ++i)
+        r_int32 maxVol = 1;
+        for (r_int32 i = 0; i < 5; ++i)
         {
             if (askVolume[i] > maxVol) maxVol = askVolume[i];
             if (bidVolume[i] > maxVol) maxVol = bidVolume[i];
@@ -488,13 +491,13 @@ namespace tkc
         askBarColor.setAlpha(160);
 
         // Helper: draw ratio bar (限制在占比列区域内)
-        std::function<void(int, int, const QColor&)> drawRatioBar = [&](int y, int vol, const QColor& barColor) {
+        std::function<void(r_int32, r_int32, const QColor&)> drawRatioBar = [&](r_int32 y, r_int32 vol, const QColor& barColor) {
             if (ratioMaxW <= 0) return;
             double ratio = (double)vol / maxVol;
             if (ratio > 1.0) ratio = 1.0;
-            int barW = (int)(ratioMaxW * ratio);
-            int barX = w - ratioRightPad - barW;
-            int barY = y + (rowHeight - ratioH) / 2;
+            r_int32 barW = (r_int32)(ratioMaxW * ratio);
+            r_int32 barX = w - ratioRightPad - barW;
+            r_int32 barY = y + (rowHeight - ratioH) / 2;
             // 设置 clip 区域防止越界
             painter.save();
             painter.setClipRect(QRect(xVolumeRight, y, ratioMaxW + margin, rowHeight));
@@ -505,7 +508,7 @@ namespace tkc
         };
 
         // Helper: draw one order-book row
-        std::function<void(int, const QString&, double, int, const QColor&, const QColor&)> drawOrderRow = [&](int y, const QString& label, double price, int vol,
+        std::function<void(r_int32, const QString&, double, r_int32, const QColor&, const QColor&)> drawOrderRow = [&](r_int32 y, const QString& label, double price, r_int32 vol,
                                  const QColor& priceClr, const QColor& barColor) {
             // Label (center-aligned in label column)
             painter.setFont(labelFont);
@@ -515,11 +518,11 @@ namespace tkc
             // Price (right-aligned in price column) — 用品种精度
             painter.setFont(priceFont);
             painter.setPen(priceClr);
-            QString priceText = tku::isLessEqual(price, 0.0)
+            QString qsPriceText = tku::isLessEqual(price, 0.0)
                 ? QStringLiteral("--")
                 : QString::number(price, 'f', impl->m_nPriceDecimals);
             painter.drawText(QRect(xLabel + labelW, y, priceColW, rowHeight),
-                             Qt::AlignRight | Qt::AlignVCenter, priceText);
+                             Qt::AlignRight | Qt::AlignVCenter, qsPriceText);
 
             // Volume (right-aligned in volume column)
             painter.setPen(TK_CLR(tkb::CLR_Price_Flat));
@@ -534,15 +537,15 @@ namespace tkc
         // ==================== Section 1: Order book ====================
 
         // ── 买卖总量对比 (两行: 第一行买卖+柱状图, 第二行百分比+量) ──
-        int nTotalBid = 0, nTotalAsk = 0;
-        for (int i = 0; i < 5; ++i) { nTotalBid += bidVolume[i]; nTotalAsk += askVolume[i]; }
-        int nTotalVol = nTotalBid + nTotalAsk;
+        r_int32 nTotalBid = 0, nTotalAsk = 0;
+        for (r_int32 i = 0; i < 5; ++i) { nTotalBid += bidVolume[i]; nTotalAsk += askVolume[i]; }
+        r_int32 nTotalVol = nTotalBid + nTotalAsk;
         {
             nY += 4; // 顶部留白
-            const int barH  = 14;
-            const int row2H = 16;  // 第二行高度
-            int barW = w - margin * 2;
-            int barX = margin;
+            const r_int32 barH  = 14;
+            const r_int32 row2H = 16;  // 第二行高度
+            r_int32 barW = w - margin * 2;
+            r_int32 barX = margin;
 
             QFont labelSml = labelFont;
             labelSml.setBold(true);
@@ -550,17 +553,17 @@ namespace tkc
             QFontMetrics lfm(labelSml);
             QString qsBuyLbl  = QStringLiteral("买");
             QString qsSellLbl = QStringLiteral("卖");
-            int nLblW = lfm.horizontalAdvance(qsBuyLbl) + 2;
-            int nGap  = 4;
-            int nBarGap = 13;  // 文字与柱状图之间的间距
+            r_int32 nLblW = lfm.horizontalAdvance(qsBuyLbl) + 2;
+            r_int32 nGap  = 4;
+            r_int32 nBarGap = 13;  // 文字与柱状图之间的间距
 
             // 先计算百分比文字实际宽度, 标签和百分比共用此宽度
             QFont pctFontTmp = valueFont;
             QFontMetrics pfm(pctFontTmp);
-            int nMaxPctW = pfm.horizontalAdvance(QStringLiteral("100.0%")) + 4;
+            r_int32 nMaxPctW = pfm.horizontalAdvance(QStringLiteral("100.0%")) + 4;
             // 实际百分比文字 (下方 Row2 也要用, 提前算)
             QString qsBidPct, qsAskPct;
-            int nBidPctW = nMaxPctW, nAskPctW = nMaxPctW;
+            r_int32 nBidPctW = nMaxPctW, nAskPctW = nMaxPctW;
             if (nTotalVol > 0)
             {
                 double dBidRatioTmp = (double)nTotalBid / nTotalVol;
@@ -570,26 +573,26 @@ namespace tkc
                 nAskPctW = pfm.horizontalAdvance(qsAskPct) + 2;
             }
             // 侧区宽度 = 实际百分比宽度 (标签和百分比在同一 rect, 右/左对齐)
-            int nLeftSideW  = nBidPctW;
-            int nRightSideW = nAskPctW;
-            int nSideW = qMax(nLeftSideW, nRightSideW);
+            r_int32 nLeftSideW  = nBidPctW;
+            r_int32 nRightSideW = nAskPctW;
+            r_int32 nSideW = qMax(nLeftSideW, nRightSideW);
 
             // ── Row 1: 买 [bar] 卖 ──
-            int barY       = nY;
-            int nBarLeft   = barX + nSideW + nBarGap;
-            int nBarRight  = barX + barW - nSideW - nBarGap;
-            int nBarW      = nBarRight - nBarLeft;
+            r_int32 barY       = nY;
+            r_int32 nBarLeft   = barX + nSideW + nBarGap;
+            r_int32 nBarRight  = barX + barW - nSideW - nBarGap;
+            r_int32 nBarW      = nBarRight - nBarLeft;
 
             painter.setPen(Qt::NoPen);
 
             double dBidRatio = 0.0;
-            int nBidW = 0;
-            int nDivX = nBarLeft;
+            r_int32 nBidW = 0;
+            r_int32 nDivX = nBarLeft;
 
             if (nTotalVol > 0)
             {
                 dBidRatio = (double)nTotalBid / nTotalVol;
-                nBidW = (int)(nBarW * dBidRatio);
+                nBidW = (r_int32)(nBarW * dBidRatio);
                 nDivX = nBarLeft + nBidW;
 
                 // 背景 (圆角凹槽)
@@ -625,8 +628,8 @@ namespace tkc
             }
 
             // Row 1 标签 + Row 2 百分比: 同一 rect, 买右对齐/pct左对齐, 卖左对齐/pct右对齐
-            int nLeftRectX  = barX;                          // 左侧 rect 起点
-            int nRightRectX = nBarRight + nBarGap;           // 右侧 rect 起点
+            r_int32 nLeftRectX  = barX;                          // 左侧 rect 起点
+            r_int32 nRightRectX = nBarRight + nBarGap;           // 右侧 rect 起点
 
             // Row 1: 买(右对齐) / 卖(左对齐) — 与百分比共用 rect
             painter.setFont(labelSml);
@@ -638,7 +641,7 @@ namespace tkc
                              Qt::AlignLeft | Qt::AlignVCenter, qsSellLbl);
 
             // ── Row 2: 百分比(同一 rect) + 量(对齐柱状图左右) ──
-            int row2Y = nY + barH + 2;
+            r_int32 row2Y = nY + barH + 2;
             QFont pctFont = valueFont;
             pctFont.setBold(false);
 
@@ -672,9 +675,9 @@ namespace tkc
         }
 
         // Ask5 -> Ask1 (top to bottom)
-        for (int i = 0; i < 5; ++i)
+        for (r_int32 i = 0; i < 5; ++i)
         {
-            int idx = 4 - i;
+            r_int32 idx = 4 - i;
             QString label = QString::fromUtf8("卖%1").arg(5 - i);
             QColor clr = priceColorByDir(askPrice[idx], prevClose);
             drawOrderRow(nY, label, askPrice[idx], askVolume[idx], clr, askBarColor);
@@ -708,7 +711,7 @@ namespace tkc
         nY += sepHeight;
 
         // Bid1 -> Bid5 (top to bottom)
-        for (int i = 0; i < 5; ++i)
+        for (r_int32 i = 0; i < 5; ++i)
         {
             QString label = QString::fromUtf8("买%1").arg(i + 1);
             QColor clr = priceColorByDir(bidPrice[i], prevClose);
@@ -723,15 +726,15 @@ namespace tkc
         painter.drawLine(0, nY, w, nY);
         nY += 1;
 
-        const int statsRowHeight = 22;
-        int halfW          = w / 2;
-        int xLeftLabel     = margin;
-        int xLeftValRight  = halfW - margin;
-        int xRightLabel    = halfW + margin;
-        int xRightValRight = w - margin;
+        const r_int32 statsRowHeight = 22;
+        r_int32 halfW          = w / 2;
+        r_int32 xLeftLabel     = margin;
+        r_int32 xLeftValRight  = halfW - margin;
+        r_int32 xRightLabel    = halfW + margin;
+        r_int32 xRightValRight = w - margin;
 
         // Helper: draw a two-item stats row
-        std::function<void(int, const QString&, const QString&, const QColor&, const QString&, const QString&, const QColor&)> drawStatsRow2 = [&](int y,
+        std::function<void(r_int32, const QString&, const QString&, const QColor&, const QString&, const QString&, const QColor&)> drawStatsRow2 = [&](r_int32 y,
                                  const QString& lbl1, const QString& val1, const QColor& clr1,
                                  const QString& lbl2, const QString& val2, const QColor& clr2) {
             // Left group
@@ -756,7 +759,7 @@ namespace tkc
         };
 
         // Helper: draw a full-row stats item
-        std::function<void(int, const QString&, const QString&, const QColor&)> drawStatsRow1 = [&](int y, const QString& lbl, const QString& val, const QColor& clr) {
+        std::function<void(r_int32, const QString&, const QString&, const QColor&)> drawStatsRow1 = [&](r_int32 y, const QString& lbl, const QString& val, const QColor& clr) {
             painter.setFont(labelFont);
             painter.setPen(TK_CLR(tkb::CLR_Quote_TabInactive));
             painter.drawText(QRect(xLeftLabel, y, 50, statsRowHeight), Qt::AlignLeft | Qt::AlignVCenter, lbl);
@@ -831,12 +834,12 @@ namespace tkc
         nY += statsRowHeight;
     }
 
-    bool CPriceTierWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CPriceTierWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CPriceTierWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CPriceTierWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

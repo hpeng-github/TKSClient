@@ -1,7 +1,7 @@
-/**
+﻿/**
  *  CFutureMirrorDecoder.cpp — 期货镜像全推数据解码器实现
  *
- *  包装 CMirrorDecoder 进行基础解码，将 CInstrumentPrice 转换为 CFutureInstrumentPrice。
+ *  包装 CMirrorDecoder 进行基础解码，将 CStockInstrumentPrice 转换为 CFutureInstrumentPrice。
  *  期货特有字段（持仓量/结算价/虚实度等）的完整映射待后续实现。
  *
  *  @since  2026-11-30
@@ -31,11 +31,11 @@ namespace tksc
         std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> outPrices;
 
         // 委托内部股票解码器进行基础解码
-        std::unordered_map<r_uint64, tks::CInstrumentPricePtr> stockPrices =
+        std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> stockPrices =
             m_pInnerDecoder->decode(strMarket, params);
 
         // 转换为期货价格
-        for (const auto& kv : stockPrices)
+        for (const std::pair<const r_uint64, tks::CStockInstrumentPricePtr>& kv : stockPrices)
         {
             outPrices[kv.first] = convertPrice(kv.second);
         }
@@ -44,7 +44,7 @@ namespace tksc
     }
 
     tks::CFutureInstrumentPricePtr CFutureMirrorDecoder::convertPrice(
-        const tks::CInstrumentPricePtr& pStockPrice) const
+        const tks::CStockInstrumentPricePtr& pStockPrice) const
     {
         tks::CFutureInstrumentPricePtr pFuture = boost::make_shared<tks::CFutureInstrumentPrice>();
         if (!pStockPrice || !pFuture)
@@ -52,7 +52,7 @@ namespace tksc
             return pFuture;
         }
 
-        // 复制 CInstrumentPriceBase 字段 (operator= 为空，需逐字段复制)
+        // 复制 CInstrumentPrice 字段 (operator= 为空，需逐字段复制)
         pFuture->m_stock             = pStockPrice->m_stock;
         pFuture->m_dLastPrice        = pStockPrice->m_dLastPrice;
         pFuture->m_dUpDownRate       = pStockPrice->m_dUpDownRate;

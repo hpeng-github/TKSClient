@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_TOOLS_CTOOLSSIDEBAR_H__
+﻿#ifndef __TKC_UI_TOOLS_CTOOLSSIDEBAR_H__
 #define __TKC_UI_TOOLS_CTOOLSSIDEBAR_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
@@ -20,7 +20,7 @@ namespace tkc
         ID_TOOLS_CALENDAR = 5,
         ID_TOOLS_NOTE     = 6,
     };
-    static const int TOOLS_CAT_COUNT = 6;
+    static const r_int32 TOOLS_CAT_COUNT = 6;
 
     class CToolsSidebar : public tkb::CWidget
     {
@@ -28,7 +28,7 @@ namespace tkc
         CToolsSidebar(QWidget* parent = nullptr);
         virtual ~CToolsSidebar();
 
-        void selectCategory(int nIndex);
+        void selectCategory(r_int32 nIndex);
 
     protected:
         void paintEvent(QPaintEvent* e) override;

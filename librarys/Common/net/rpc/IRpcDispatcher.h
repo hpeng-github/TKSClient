@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  IRpcDispatcher.h — RPC request dispatcher interface
  *
  *  @since  2026-11-16
@@ -27,8 +27,8 @@ public:
 
     virtual ~IRpcDispatcher();
 
-    virtual void registerHandler(std::uint16_t cmd, Handler handler) = 0;
-    virtual void unregisterHandler(std::uint16_t cmd) = 0;
+    virtual void registerHandler(r_uint16 cmd, Handler handler) = 0;
+    virtual void unregisterHandler(r_uint16 cmd) = 0;
     virtual void dispatch(const DecodedMessage& msg, TcpSessionPtr session) = 0;
 };
 

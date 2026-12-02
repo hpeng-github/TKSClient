@@ -25,7 +25,7 @@ namespace tkb
         bool                                    m_bActiveed;
         Qt::CursorShape                         m_cursorShape;
         tkb::EThemeColor                        m_bgColor;
-        int                                     m_nRadius;
+        r_int32                                     m_nRadius;
         EMouseEventRule                         m_eMouseEventRule;  // 鼠标事件传递规则
     };
 
@@ -86,12 +86,12 @@ namespace tkb
         return impl->m_bgColor;
     }
 
-    void CWidget::setRadius(int nRadius)
+    void CWidget::setRadius(r_int32 nRadius)
     {
         impl->m_nRadius = nRadius;
     }
 
-    int CWidget::radius() const
+    r_int32 CWidget::radius() const
     {
         return impl->m_nRadius;
     }
@@ -197,7 +197,7 @@ namespace tkb
 
     }
 
-    bool CWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {

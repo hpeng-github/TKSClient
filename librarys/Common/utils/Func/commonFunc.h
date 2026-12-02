@@ -30,9 +30,9 @@ namespace tku
     }
 
     template <>
-    inline vector<int> invalidValue()
+    inline vector<r_int32> invalidValue()
     {
-        vector<int> vec(5, 0);
+        vector<r_int32> vec(5, 0);
         return vec;
     }
 
@@ -108,9 +108,9 @@ namespace tku
         return (nullptr != sz) ? sz : "";
     }
 
-    inline int atoi_s(const char* const sz)
+    inline r_int32 atoi_s(const char* const sz)
     {
-        return (nullptr != sz) ? atoi(sz) : invalidValue<int>();
+        return (nullptr != sz) ? atoi(sz) : invalidValue<r_int32>();
     }
 
     inline double atof_s(const char* const sz)

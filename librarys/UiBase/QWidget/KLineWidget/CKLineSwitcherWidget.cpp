@@ -46,7 +46,7 @@ namespace tkb
         tkb::CWidgetList*                                   m_pMainWidgetList;
         tkb::CPushButtonGroup*                              m_pButtonGroup;
         tkb::CPushButton*                                   m_pBtnAddFavorite;
-        tks::CInstrumentDetailPtr                           m_ptrIns;
+        tks::CStockInstrumentDetailPtr                           m_ptrIns;
     };
 
 
@@ -67,7 +67,7 @@ namespace tkb
 
     }
 
-    void CKLineSwitcherWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
+    void CKLineSwitcherWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
     {
         impl->m_ptrIns = ptrIns;
         // 更新按钮文本和颜色为实际 watchlist 状态
@@ -114,7 +114,7 @@ namespace tkb
         painter.drawLine(0, height() - 1, width(), height() - 1);
     }
 
-    bool CKLineSwitcherWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CKLineSwitcherWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == EVT_PUSH_BUTTON_CLICKED)
         {
@@ -123,7 +123,7 @@ namespace tkb
         return Super::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
-    bool CKLineSwitcherWidget::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CKLineSwitcherWidget::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         if (nSenderID == ID_BTN_ADD_FAVORITE)
         {
@@ -228,7 +228,7 @@ namespace tkb
         setInnerStretchWidget(impl->m_pMainWidgetList, 0, 0, 0, 1);
     }
 
-    void CKLineSwitcherWidget::addButton(int nID, const QString& qsName, bool bEnabled /*= true*/)
+    void CKLineSwitcherWidget::addButton(r_int32 nID, const QString& qsName, bool bEnabled /*= true*/)
     {
         // 按钮背景4态颜色
         tkb::CPushButton::CButtonColor btnColor(

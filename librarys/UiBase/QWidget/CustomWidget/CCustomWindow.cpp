@@ -1,4 +1,4 @@
-#include "CCustomWindow.h"
+﻿#include "CCustomWindow.h"
 #include <UiResource/CImage.h>
 #include <utils_ui/commonFunc.h>
 #include <utils/Func/commonFunc.h>
@@ -11,7 +11,7 @@ namespace tkb
     /* class CCustomWindow                                                  */
     /************************************************************************/
     CCustomWindow::CCustomWindow(
-        int nTitleHeight, 
+        r_int32 nTitleHeight, 
         QString qsTitle,
         QString qsWindowIcon,
         QWidget* parent /*= nullptr*/,
@@ -58,7 +58,7 @@ namespace tkb
         update();
     }
 
-    void CCustomWindow::showInScreen(int nScreenID)
+    void CCustomWindow::showInScreen(r_int32 nScreenID)
     {
         if (nScreenID < 0 || nScreenID >= qApp->screens().size())
         {
@@ -104,7 +104,7 @@ namespace tkb
         update();
     }
 
-    int CCustomWindow::getSystemBarWidth() const
+    r_int32 CCustomWindow::getSystemBarWidth() const
     {
         TK_NULL(m_pSystemButtonBar, 0);
 
@@ -156,7 +156,7 @@ namespace tkb
         CWindow::mouseDoubleClickEvent(e);
     }
 
-    bool CCustomWindow::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CCustomWindow::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -168,7 +168,7 @@ namespace tkb
         }
     }
 
-    bool CCustomWindow::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CCustomWindow::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         switch (nSenderID)
          {
@@ -272,8 +272,8 @@ namespace tkb
     {
         CWindow::resetLayout(sz);
 
-        int nTop = 0;
-        int nLeft = 0;
+        r_int32 nTop = 0;
+        r_int32 nLeft = 0;
 
         if (nullptr != m_pSystemButtonBar)
         {

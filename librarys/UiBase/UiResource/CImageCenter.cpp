@@ -1,4 +1,4 @@
-#include "CImageCenter.h"
+﻿#include "CImageCenter.h"
 #include <QSvgRenderer>
 #include <QPainter>
 
@@ -214,7 +214,7 @@ namespace tkb
 
     QString CImageCenter::getThemeButton(EThemeImage eImage)
     {
-        int nBtnKind = eImage / s_nKindCount;
+        r_int32 nBtnKind = eImage / s_nKindCount;
         switch (nBtnKind)
         {
         case IMG_KindSystem: return getThemeSystemButton(eImage);

@@ -67,15 +67,16 @@ namespace tkc
         CQuoteCompactListPanel* compactListPanel() { return m_pCompactListPanel; }
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
 
     private:
         void ensureDetailPage();
         tkb::CFilterTabBar* createCompactListBar();
-        void applyCompactTabFilter(int nTabIndex);
-        void onCompactMarketChanged(int nIndex);
+        void applyCompactTabFilter(r_int32 nTabIndex);
+        void onCompactMarketChanged(r_int32 nIndex);
+        void setCompactMarketIndex(r_int32 nIndex);
 
         // 详情页子组件
         bool                                m_bDetailPageCreated;
@@ -84,16 +85,16 @@ namespace tkc
         CQuoteCompactListPanel*             m_pCompactListPanel;
         CQuoteRelatedListPanel*             m_pRelatedListPanel;
         CQuoteOrderBookPanel*               m_pOrderBookPanel;
-        r_uint64                            m_uPrevTimeShareKey = 0;
+        r_uint64                            m_uPrevTimeShareKey;
 
         // 底部简表菜单栏 (双排: 品种行 + 市场行, 同一个 CFilterTabBar)
-        tkb::CWidgetList*                     m_pContainer = nullptr;
-        tkb::CFilterTabBar*                 m_pCompactListBar;
-        QToolButton*                        m_pCompactMktBtn;
-        tkq::TKSecuClass                    m_compactTabFilters[8];
-        int                                 m_nCompactTabCount = 0;
-        QMap<int, QPair<QString,int>>       m_compactVarietyTabMap;
-        QString                             m_strCompactExchange;
+        tkb::CWidgetList*                      m_pContainer;
+        tkb::CFilterTabBar*                    m_pCompactListBar;
+        QToolButton*                           m_pCompactMktBtn;
+        tkq::TKSecuClass                       m_compactTabFilters[8];
+        r_int32                                m_nCompactTabCount;
+        QMap<r_int32, QPair<QString,r_int32> > m_compactVarietyTabMap;
+        QString                                m_strCompactExchange;
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTE_CQUOTECHARTPANEL_H__

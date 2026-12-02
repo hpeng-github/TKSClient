@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  NetError.h — unified net error codes
  *
  *  @since  2026-11-16
@@ -40,7 +40,7 @@ public:
         return "tkn::net";
     }
 
-    std::string message(int ev) const override {
+    std::string message(r_int32 ev) const override {
         switch (static_cast<NetErrc>(ev)) {
             case NetErrc::Ok:                   return "success";
             case NetErrc::NotConnected:         return "not connected";
@@ -72,7 +72,7 @@ inline const NetErrorCategory& netErrorCategory() {
 }
 
 inline std::error_code make_error_code(NetErrc e) {
-    return std::error_code(static_cast<int>(e), netErrorCategory());
+    return std::error_code(static_cast<r_int32>(e), netErrorCategory());
 }
 
 } // namespace tkn

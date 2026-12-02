@@ -1,4 +1,4 @@
-#include "CColorCenter.h"
+﻿#include "CColorCenter.h"
 #include "CThemeManager.h"
 
 namespace tkb
@@ -325,7 +325,7 @@ namespace tkb
      *   EPriceColorSchemeCN（默认）：A股 红涨绿跌
      *   EPriceColorSchemeUS：美股 绿涨红跌
      */
-    void CColorCenter::setPriceColorScheme(int eScheme)
+    void CColorCenter::setPriceColorScheme(r_int32 eScheme)
     {
         using Scheme = tkb::CThemeManager::EPriceColorScheme;
 

@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief  ：行情源数据类型定义（独立于 CClientManager.h / CXtQuoteClient.h）
  *           抽取到独立头文件以避免 CXtQuoteClient <-> CClientManager 循环依赖。
  *  @author  hxp
@@ -16,9 +16,9 @@ namespace tksc
     struct QuoteSourceConfig
     {
         std::string strHost;
-        int         nPort;
+        r_int32         nPort;
         std::string strProxyHost;
-        int         nProxyPort;
+        r_int32         nProxyPort;
         std::string strUser;
         std::string strPassword;
 
@@ -42,7 +42,7 @@ namespace tksc
     struct QuoteSourceItem
     {
         QuoteProviderType   eProvider;     // 服务商
-        int                 nSubMode;      // 子模式（迅投：0=普通, 1=集中行情）
+        r_int32                 nSubMode;      // 子模式（迅投：0=普通, 1=集中行情）
         std::string         strName;       // 显示名称
         QuoteSourceConfig   config;        // 连接配置
 

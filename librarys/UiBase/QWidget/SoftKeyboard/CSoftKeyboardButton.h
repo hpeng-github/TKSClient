@@ -23,8 +23,8 @@ namespace tkb
         };
 
     public:
-        CSoftKeyboardButton(int nID, const QString& qsText, QWidget* parent = nullptr);
-        CSoftKeyboardButton(int nID, char c1st, char c2nd, ESoftButtonStyle nStyle, QWidget* parent = nullptr);
+        CSoftKeyboardButton(r_int32 nID, const QString& qsText, QWidget* parent = nullptr);
+        CSoftKeyboardButton(r_int32 nID, char c1st, char c2nd, ESoftButtonStyle nStyle, QWidget* parent = nullptr);
         virtual ~CSoftKeyboardButton();
 
         void setShift(bool bShifted);

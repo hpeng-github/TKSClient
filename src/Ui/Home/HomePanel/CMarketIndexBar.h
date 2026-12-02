@@ -33,7 +33,7 @@ namespace tkc
         void cacheIcons();
         void cacheFonts();
         QList<IndexEntry> m_entries;
-        bool m_bFakeMode = false;
+        bool m_bFakeMode;
 
         struct IndexData
         {

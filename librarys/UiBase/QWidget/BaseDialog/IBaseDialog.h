@@ -30,7 +30,7 @@ namespace tkb
         // ours
         virtual void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;
         virtual void scaleChanged() override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
     };
 }

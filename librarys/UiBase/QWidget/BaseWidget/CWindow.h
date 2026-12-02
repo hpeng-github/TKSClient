@@ -12,8 +12,8 @@
 
 namespace tkb
 {
-    static const int WINDOW_DEFULAT_WIDTH = 1000;
-    static const int WINDOW_DEFULAT_HEIGHT = 600;
+    static const r_int32 WINDOW_DEFULAT_WIDTH = 1000;
+    static const r_int32 WINDOW_DEFULAT_HEIGHT = 600;
 
     class DLL_TRANS_BASEWIDGET CWindow : public CEventWidgetT<QMainWindow>, public IUiResourceHandler
     {
@@ -26,13 +26,13 @@ namespace tkb
 
         virtual bool maximized() const;
         virtual void showInRect(QRect rect);
-        virtual void showInScreen(int nScreenID);
+        virtual void showInScreen(r_int32 nScreenID);
 
         void setIcon(const QString& qsIcon);
         void setTitle(const QString& qsTitle);
 
         bool shown() const;
-        int currentScreen() const;
+        r_int32 currentScreen() const;
 
     protected:
         void showEvent(QShowEvent* e);
@@ -43,11 +43,11 @@ namespace tkb
     protected:
         virtual void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;
         virtual void scaleChanged() override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         virtual void resetLayout(QSize sz);
 
-        QRect confirmRectInScreen(const QRect& rt, int nMagin = 0) const;
+        QRect confirmRectInScreen(const QRect& rt, r_int32 nMagin = 0) const;
 
         bool                                     m_bShown;
         QString                                  m_qsIcon;

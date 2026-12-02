@@ -6,10 +6,11 @@ namespace tkb
     /************************************************************************/
     /* class CHpfTableHeaderColumn                                          */
     /************************************************************************/
-    CHpfTableHeaderColumn::CHpfTableHeaderColumn(int nID, const QString& qsName, CHpfTableModelQtr qModel, QWidget* parent/* = nullptr*/)
+    CHpfTableHeaderColumn::CHpfTableHeaderColumn(r_int32 nID, const QString& qsName, CHpfTableModelQtr qModel, QWidget* parent/* = nullptr*/)
         : CWidget("hpf_table_header_cell", parent)
         , m_nID(nID)
         , m_qModel(qModel)
+        , m_bShowSeparator(false)
     {
         m_text = CSimpleTextImpl(qsName, CLR_basics_White, FNT_QuoteTableHeader);
         m_text.measure();
@@ -20,12 +21,12 @@ namespace tkb
 
     }
 
-    int CHpfTableHeaderColumn::id()
+    r_int32 CHpfTableHeaderColumn::id()
     {
         return m_nID;
     }
 
-    int CHpfTableHeaderColumn::mWidth() const
+    r_int32 CHpfTableHeaderColumn::mWidth() const
     {
         return max(TABLE_COL_MINIMUM_WIDTH, m_text.m_nWidth + TABLE_COL_MINIMUM_MARGIN * 2);
     }
@@ -46,8 +47,8 @@ namespace tkb
 
         // 文本居中绘制
         QSize size = m_text.getSize(false);
-        int nX = (width() - size.width()) / 2;
-        int nY = (height() - size.height()) / 2;
+        r_int32 nX = (width() - size.width()) / 2;
+        r_int32 nY = (height() - size.height()) / 2;
         QRectF rtText(nX, nY, size.width(), size.height());
         m_text.drawText(
             &painter, rtText, Qt::TextSingleLine | Qt::AlignHCenter | Qt::AlignVCenter,

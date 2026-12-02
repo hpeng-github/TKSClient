@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtNetCommand.h — Xt protocol command IDs
  *
  *  Type-safe enum class for Xt command identifiers.
@@ -13,7 +13,7 @@
 namespace tkn::xt {
 
 /// Xt protocol command IDs (compatible with old NetCommand.h)
-enum class XtCmd : std::uint16_t {
+enum class XtCmd : r_uint16 {
     Rpc            = 0x0001,   ///< RPC request/response
     Heartbeat      = 0x0002,   ///< Keepalive heartbeat
     Handshake      = 0x0003,   ///< Connection handshake
@@ -37,8 +37,8 @@ enum class XtCmd : std::uint16_t {
 };
 
 /// Underlying type conversion
-inline std::uint16_t toUnderlying(XtCmd cmd) noexcept {
-    return static_cast<std::uint16_t>(cmd);
+inline r_uint16 toUnderlying(XtCmd cmd) noexcept {
+    return static_cast<r_uint16>(cmd);
 }
 
 } // namespace tkn::xt

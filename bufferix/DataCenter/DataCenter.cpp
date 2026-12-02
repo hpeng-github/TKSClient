@@ -10,9 +10,9 @@ IMPL_AUTOSINGLETONT(tkd::DataCenter);
 namespace tkd
 {
     static inline std::string trim(const std::string& s) {
-        auto start = s.find_first_not_of(" \t\r\n");
+        std::string::size_type start = s.find_first_not_of(" \t\r\n");
         if (start == std::string::npos) return "";  // 全是空白
-        auto end = s.find_last_not_of(" \t\r\n");
+        std::string::size_type end = s.find_last_not_of(" \t\r\n");
         return s.substr(start, end - start + 1);
     }
 

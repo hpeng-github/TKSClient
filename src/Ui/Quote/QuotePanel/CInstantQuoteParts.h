@@ -26,8 +26,8 @@ namespace tkc
         CContractBasicWidget(QWidget* parent = nullptr);
         virtual ~CContractBasicWidget();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
-        void refreshPrice(const tks::CInstrumentPricePtr& ptrPrice);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice);
 
         bool isDirty() const;
         void clearDirty();
@@ -35,11 +35,11 @@ namespace tkc
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
     private:
-        bool m_bDirty = false;
+        bool m_bDirty;
 
     }; // class CContractBasicWidget
 
@@ -53,8 +53,8 @@ namespace tkc
         CPriceTierWidget(QWidget* parent = nullptr);
         virtual ~CPriceTierWidget();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
-        void refreshPrice(const tks::CInstrumentPricePtr& ptrPrice);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice);
 
         bool isDirty() const;
         void clearDirty();
@@ -62,11 +62,11 @@ namespace tkc
     protected:
         virtual void paintEvent(QPaintEvent* event) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
     private:
-        bool m_bDirty = false;
+        bool m_bDirty;
 
     }; // class CContractBasicWidget
 } // namespace tkc

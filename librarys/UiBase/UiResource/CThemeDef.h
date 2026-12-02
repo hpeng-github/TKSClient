@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @brief  主题相关定义（颜色/字体/度量/图片枚举）
  *  @author hxp
  *  @date   2025.01.17
@@ -17,7 +17,7 @@ namespace tkb
     Q_NAMESPACE         // ← 让 Qt 为 namespace 生成元对象
     Q_CLASSINFO("Namespace", "tkb")
 
-    const int s_nKindCount = 10000;
+    const r_int32 s_nKindCount = 10000;
 
     enum EThemeMode
     {

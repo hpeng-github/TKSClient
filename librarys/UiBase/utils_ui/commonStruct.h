@@ -19,19 +19,19 @@ namespace tkb
     {
     public:
         CSpaceInfo();
-        CSpaceInfo(int nLeft, int nTop, int nRight, int nBottom);
+        CSpaceInfo(r_int32 nLeft, r_int32 nTop, r_int32 nRight, r_int32 nBottom);
 
-        int left() const;
-        int top() const;
-        int right() const;
-        int bottom() const;
-        int horizontalSpace() const;
-        int verticalSpace() const;
+        r_int32 left() const;
+        r_int32 top() const;
+        r_int32 right() const;
+        r_int32 bottom() const;
+        r_int32 horizontalSpace() const;
+        r_int32 verticalSpace() const;
 
-        int                       m_nLeft;
-        int                       m_nTop;
-        int                       m_nRight;
-        int                       m_nBottom;
+        r_int32                       m_nLeft;
+        r_int32                       m_nTop;
+        r_int32                       m_nRight;
+        r_int32                       m_nBottom;
     };
 
 
@@ -69,7 +69,7 @@ namespace tkb
          *  @param  bUnderline  是否画下划线
          *  @param  bBold       是否加粗
          */
-        virtual void drawText(QPainter* painter, int x, int y, int width, int height, int flags, bool bUnderline = false, bool bBold = false) const;
+        virtual void drawText(QPainter* painter, r_int32 x, r_int32 y, r_int32 width, r_int32 height, r_int32 flags, bool bUnderline = false, bool bBold = false) const;
 
         /**
          *  绘制文本
@@ -79,8 +79,8 @@ namespace tkb
          *  @param  bUnderline  是否画下划线
          *  @param  bBold       是否加粗
          */
-        virtual void drawText(QPainter* painter, const QRect& rcText, int flags, bool bUnderline = false, bool bBold = false) const;
-        virtual void drawText(QPainter* painter, const QRectF& rcText, int flags, bool bUnderline = false, bool bBold = false) const;
+        virtual void drawText(QPainter* painter, const QRect& rcText, r_int32 flags, bool bUnderline = false, bool bBold = false) const;
+        virtual void drawText(QPainter* painter, const QRectF& rcText, r_int32 flags, bool bUnderline = false, bool bBold = false) const;
 
         /**
          *  绘制文本
@@ -90,7 +90,7 @@ namespace tkb
          *  @param  bUnderline  是否画下划线
          *  @param  bBold       是否加粗
          */
-        virtual void drawText(QPainter* painter, int x, int y, bool bUnderline = false, bool bBold = false) const;
+        virtual void drawText(QPainter* painter, r_int32 x, r_int32 y, bool bUnderline = false, bool bBold = false) const;
 
         /**
          *  根据指定宽度，栽掉右边一些字符，保证不超过宽度。
@@ -98,7 +98,7 @@ namespace tkb
          *  采用二分查找，加快速度。
          *  @param  nWidth      宽度
          */
-        virtual void limitWidth(int nWidth, const QString& qsPostFix);
+        virtual void limitWidth(r_int32 nWidth, const QString& qsPostFix);
 
         /**
          *    根据指定宽度和行数，裁掉一些字符。
@@ -110,7 +110,7 @@ namespace tkb
          *  @param  qsPostFix   省略符，如“……”
          *  @return             是否完整保留了全文（没有省略任何字符）
          */
-        virtual bool limitMultiLineWidth(int nWidth, int nLineCount, const QString& qsPostFix);
+        virtual bool limitMultiLineWidth(r_int32 nWidth, r_int32 nLineCount, const QString& qsPostFix);
 
         QString                 m_qsText;         // 文本
         EThemeColor             m_textColor;      // 颜色
@@ -149,7 +149,7 @@ namespace tkb
     {
     public:
         CPixmap();
-        CPixmap(int w, int h);
+        CPixmap(r_int32 w, r_int32 h);
         CPixmap(const QSize& size);
         CPixmap(const CPixmap& other);
         CPixmap(CPixmap&& other);

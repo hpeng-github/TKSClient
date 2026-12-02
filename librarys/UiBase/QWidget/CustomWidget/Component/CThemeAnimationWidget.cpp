@@ -38,7 +38,7 @@ namespace tkb
 
     }
 
-    void CThemeAnimationWidget::startAnimation(int nMsec)
+    void CThemeAnimationWidget::startAnimation(r_int32 nMsec)
     {
         QPropertyAnimation* themeChangeAnimation = new QPropertyAnimation(this, "radius");
         themeChangeAnimation->setDuration(nMsec);

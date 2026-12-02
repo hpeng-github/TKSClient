@@ -19,7 +19,7 @@ namespace tkb
     {
     public:
         CCustomWindow(
-            int nTitleHeight,
+            r_int32 nTitleHeight,
             QString qsTitle,
             QString qsWindowIcon,
             QWidget* parent = nullptr,
@@ -29,12 +29,12 @@ namespace tkb
 
         virtual bool maximized() const override;
         virtual void showInRect(QRect rt) override;
-        virtual void showInScreen(int nScreenID) override;
+        virtual void showInScreen(r_int32 nScreenID) override;
 
         virtual QRect getInnerRect();
         virtual void setInnerRect(QRect rt);
 
-        int getSystemBarWidth() const;
+        r_int32 getSystemBarWidth() const;
 
     protected:
         void leaveEvent(QEvent* e);
@@ -48,7 +48,7 @@ namespace tkb
         void mouseDoubleClickEvent(QMouseEvent* e);
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         virtual void resetLayout(QSize sz) override;
 
@@ -59,9 +59,9 @@ namespace tkb
         virtual void toggleMaximized();
         virtual void themeChangedBW();
 
-        bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
-        const int                          c_nTitleHeight;
+        const r_int32                          c_nTitleHeight;
         bool                               m_bMaximized;
         QRect                              m_rtNormal;
         CSystemButtonBar*                  m_pSystemButtonBar;

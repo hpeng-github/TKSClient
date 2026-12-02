@@ -13,7 +13,7 @@
 
 namespace tkc
 {
-    static const int segIconChars[] = {
+    static const r_int32 segIconChars[] = {
         fa::fa_globe,       // 全市场
         fa::fa_chart_line,  // 沪A
         fa::fa_chart_bar,   // 深A
@@ -42,7 +42,7 @@ namespace tkc
     {
         m_cachedIcons.clear();
         m_cachedIcons.resize(8);
-        for (int i = 0; i < 8; ++i)
+        for (r_int32 i = 0; i < 8; ++i)
         {
             QVariantMap iconOpts;
             iconOpts["color"] = QVariant::fromValue(segIconColors[i]);
@@ -77,8 +77,8 @@ namespace tkc
         p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::TextAntialiasing);
 
-        int nW = width();
-        int nH = height();
+        r_int32 nW = width();
+        r_int32 nH = height();
 
         QColor clrBase = TK_CLR(tkb::CLR_BasicBase);
         QColor clrBorder = TK_CLR(tkb::CLR_BasicBorder);
@@ -92,10 +92,10 @@ namespace tkc
         QColor clrLine = bDark ? QColor(255, 255, 255, 20) : QColor(0, 0, 0, 15);
 
         // 列宽按比例
-        int nPad = 16;
-        int nAvailW = nW - nPad * 2;
+        r_int32 nPad = 16;
+        r_int32 nAvailW = nW - nPad * 2;
 
-        struct ColDef { QString header; int ratio; };
+        struct ColDef { QString header; r_int32 ratio; };
         ColDef cols[] = {
             { QStringLiteral("板块"),   14 },
             { QStringLiteral("上涨"),   12 },
@@ -106,23 +106,23 @@ namespace tkc
             { QStringLiteral("成交额"), 18 },
             { QStringLiteral("成交量"), 14 },
         };
-        int nTotalRatio = 0;
-        for (const auto& c : cols) nTotalRatio += c.ratio;
+        r_int32 nTotalRatio = 0;
+        for (const ColDef& c : cols) nTotalRatio += c.ratio;
 
-        int nHeaderH = 34;
-        int nRowH = 34;
+        r_int32 nHeaderH = 34;
+        r_int32 nRowH = 34;
 
-        int colWidths[8];
-        for (int i = 0; i < 8; ++i)
+        r_int32 colWidths[8];
+        for (r_int32 i = 0; i < 8; ++i)
             colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
 
         // 表头文字 (粗体)
         p.setFont(m_fontHeader);
         p.setPen(clrDim);
-        int x = nPad;
-        for (int i = 0; i < 8; ++i)
+        r_int32 x = nPad;
+        for (r_int32 i = 0; i < 8; ++i)
         {
-            int align = (i == 0) ? Qt::AlignLeft : Qt::AlignCenter;
+            r_int32 align = (i == 0) ? Qt::AlignLeft : Qt::AlignCenter;
             p.drawText(x, 0, colWidths[i], nHeaderH, Qt::AlignVCenter | align, cols[i].header);
             x += colWidths[i];
         }
@@ -132,18 +132,18 @@ namespace tkc
         p.drawLine(nPad, nHeaderH, nW - nPad, nHeaderH);
 
         // 数据行
-        const auto& segs = tkd::CMarketStatsCollector::segments();
-        int nRows = (int)segs.size();
+        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        r_int32 nRows = (r_int32)segs.size();
 
-        for (int i = 0; i < nRows && i < (int)m_segStats.size(); ++i)
+        for (r_int32 i = 0; i < nRows && i < (r_int32)m_segStats.size(); ++i)
         {
-            int rowY = nHeaderH + i * nRowH;
-            const auto& stat = m_segStats[i];
+            r_int32 rowY = nHeaderH + i * nRowH;
+            const tkd::MarketStats& stat = m_segStats[i];
 
             x = nPad;
 
             // 板块图标 (Font Awesome)
-            int iconSize = 14;
+            r_int32 iconSize = 14;
             const QIcon& icon = m_cachedIcons[i % 8];
             icon.paint(&p, x, rowY + (nRowH - iconSize) / 2, iconSize, iconSize);
 
@@ -220,12 +220,12 @@ namespace tkc
         }
 
         // 布局常量 (与 paintEvent 一致)
-        int nPad     = 16;
-        int nHeaderH = 34;
-        int nRowH    = 34;
+        r_int32 nPad     = 16;
+        r_int32 nHeaderH = 34;
+        r_int32 nRowH    = 34;
 
-        int nX = e->pos().x();
-        int nY = e->pos().y();
+        r_int32 nX = e->pos().x();
+        r_int32 nY = e->pos().y();
 
         // 表头区域不响应
         if (nY < nHeaderH)
@@ -235,16 +235,16 @@ namespace tkc
         }
 
         // 确定行 (板块索引)
-        int nRow = (nY - nHeaderH) / nRowH;
-        const auto& segs = tkd::CMarketStatsCollector::segments();
-        if (nRow < 0 || nRow >= (int)segs.size())
+        r_int32 nRow = (nY - nHeaderH) / nRowH;
+        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        if (nRow < 0 || nRow >= (r_int32)segs.size())
         {
             tkb::CWidget::mousePressEvent(e);
             return;
         }
 
         // 确定列 (与 paintEvent 的列宽计算一致)
-        struct ColDef { QString header; int ratio; };
+        struct ColDef { QString header; r_int32 ratio; };
         ColDef cols[] = {
             { QStringLiteral("板块"),   14 },
             { QStringLiteral("上涨"),   12 },
@@ -255,17 +255,17 @@ namespace tkc
             { QStringLiteral("成交额"), 18 },
             { QStringLiteral("成交量"), 14 },
         };
-        int nTotalRatio = 0;
-        for (const auto& c : cols) nTotalRatio += c.ratio;
+        r_int32 nTotalRatio = 0;
+        for (const ColDef& c : cols) nTotalRatio += c.ratio;
 
-        int nAvailW = width() - nPad * 2;
-        int colWidths[8];
-        for (int i = 0; i < 8; ++i)
+        r_int32 nAvailW = width() - nPad * 2;
+        r_int32 colWidths[8];
+        for (r_int32 i = 0; i < 8; ++i)
             colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
 
-        int nCol = -1;
-        int x = nPad;
-        for (int i = 0; i < 8; ++i)
+        r_int32 nCol = -1;
+        r_int32 x = nPad;
+        for (r_int32 i = 0; i < 8; ++i)
         {
             if (nX >= x && nX < x + colWidths[i])
             {
@@ -282,7 +282,7 @@ namespace tkc
             return;
         }
 
-        int nStatus = nCol - 1;
+        r_int32 nStatus = nCol - 1;
 
         StockFilterCriteria criteria;
         criteria.nSegmentIndex = nRow;
@@ -296,11 +296,11 @@ namespace tkc
 
     void CMarketSegmentTable::mouseMoveEvent(QMouseEvent* e)
     {
-        int nPad     = 16;
-        int nHeaderH = 34;
-        int nRowH    = 34;
-        int nX = e->pos().x();
-        int nY = e->pos().y();
+        r_int32 nPad     = 16;
+        r_int32 nHeaderH = 34;
+        r_int32 nRowH    = 34;
+        r_int32 nX = e->pos().x();
+        r_int32 nY = e->pos().y();
 
         if (nY < nHeaderH)
         {
@@ -310,7 +310,7 @@ namespace tkc
         }
 
         // 列宽计算 (与 paintEvent 一致)
-        struct ColDef { QString header; int ratio; };
+        struct ColDef { QString header; r_int32 ratio; };
         ColDef cols[] = {
             { QStringLiteral("板块"),   14 },
             { QStringLiteral("上涨"),   12 },
@@ -321,17 +321,17 @@ namespace tkc
             { QStringLiteral("成交额"), 18 },
             { QStringLiteral("成交量"), 14 },
         };
-        int nTotalRatio = 0;
-        for (const auto& c : cols) nTotalRatio += c.ratio;
+        r_int32 nTotalRatio = 0;
+        for (const ColDef& c : cols) nTotalRatio += c.ratio;
 
-        int nAvailW = width() - nPad * 2;
-        int colWidths[8];
-        for (int i = 0; i < 8; ++i)
+        r_int32 nAvailW = width() - nPad * 2;
+        r_int32 colWidths[8];
+        for (r_int32 i = 0; i < 8; ++i)
             colWidths[i] = nAvailW * cols[i].ratio / nTotalRatio;
 
-        int nCol = -1;
-        int x = nPad;
-        for (int i = 0; i < 8; ++i)
+        r_int32 nCol = -1;
+        r_int32 x = nPad;
+        for (r_int32 i = 0; i < 8; ++i)
         {
             if (nX >= x && nX < x + colWidths[i])
             {

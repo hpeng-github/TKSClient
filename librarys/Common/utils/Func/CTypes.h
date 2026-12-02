@@ -39,5 +39,55 @@ extern "C" {
 }
 #endif
 
+#ifdef __cplusplus
+
+namespace tku
+{
+    // 序列化类型 ID — 用于 Schema 包头描述字段类型
+    enum TypeID : r_uint8 {
+        TYPE_ID_INVALID  = 0,
+        TYPE_ID_BOOL     = 1,
+        TYPE_ID_INT8     = 2,
+        TYPE_ID_UINT8    = 3,
+        TYPE_ID_INT16    = 4,
+        TYPE_ID_UINT16   = 5,
+        TYPE_ID_INT32    = 6,
+        TYPE_ID_UINT32   = 7,
+        TYPE_ID_INT64    = 8,
+        TYPE_ID_UINT64   = 9,
+        TYPE_ID_INT      = 10,
+        TYPE_ID_DOUBLE   = 11,
+        TYPE_ID_STRING   = 12,
+        TYPE_ID_CHAR     = 13,
+        TYPE_ID_OBJECT   = 14,
+        TYPE_ID_PTR      = 15,
+        TYPE_ID_VECTOR   = 16,
+        TYPE_ID_SET      = 17,
+        TYPE_ID_MAP      = 18,
+    };
+
+    // 返回定长类型的字节大小，变长类型(string/object/container)返回 0
+    inline r_uint8 typeSize(r_uint8 typeID)
+    {
+        switch (typeID) {
+        case TYPE_ID_BOOL:    return 1;
+        case TYPE_ID_INT8:    return 1;
+        case TYPE_ID_UINT8:   return 1;
+        case TYPE_ID_CHAR:    return 1;
+        case TYPE_ID_INT16:   return 2;
+        case TYPE_ID_UINT16:  return 2;
+        case TYPE_ID_INT32:   return 4;
+        case TYPE_ID_UINT32:  return 4;
+        case TYPE_ID_INT:     return sizeof(r_int32);
+        case TYPE_ID_INT64:   return 8;
+        case TYPE_ID_UINT64:  return 8;
+        case TYPE_ID_DOUBLE:  return 8;
+        default:              return 0;
+        }
+    }
+}
+
+#endif
+
 #endif
 

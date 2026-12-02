@@ -54,14 +54,14 @@ namespace tku
     }
 
     /**
-     *  value - (int)value <= 1e-5
+     *  value - (r_int32)value <= 1e-5
      */
-    inline bool isInt(const double& value) { return isEqual(value, (const double&)((int)value)); }
+    inline bool isInt(const double& value) { return isEqual(value, (const double&)((r_int32)value)); }
 
     /**
-     *  value - (int)value <= dTick
+     *  value - (r_int32)value <= dTick
      */
-    inline bool isInt(const double& value, const double& dTick) { return isEqual(value, (const double&)((int)value), dTick); }
+    inline bool isInt(const double& value, const double& dTick) { return isEqual(value, (const double&)((r_int32)value), dTick); }
 
     /**
      *  left > right => left - right > 1e-5
@@ -106,7 +106,7 @@ namespace tku
     /**
      *  获取浮点数精度
     */
-    inline int doubleHighPrecision(const double& dValue , int nCount)
+    inline r_int32 doubleHighPrecision(const double& dValue , r_int32 nCount)
     {
         std::stringstream ss;
         ss << std::setprecision(nCount) << std::fixed << dValue;
@@ -128,7 +128,7 @@ namespace tku
                 }
             }
 
-            return (int)str.size();
+            return (r_int32)str.size();
         }
         else
         {
@@ -139,17 +139,17 @@ namespace tku
     /**
      *  获取浮点数精度
      */
-    inline int doublePrecision(const double& dValue)
+    inline r_int32 doublePrecision(const double& dValue)
     {
         if (dValue == invalidValue<double>())
         {
             return 2;
         }
 
-        int nPrecision = 0;
+        r_int32 nPrecision = 0;
         if (dValue >= 1e-6)
         {
-            int nMaxPrecision = 10;
+            r_int32 nMaxPrecision = 10;
             double nowTick = dValue;
             while (!isInt(nowTick, (dValue <= FLOAT_ERROR ? 1e-6 : FLOAT_ERROR)) && nPrecision <= nMaxPrecision)
             {
@@ -215,7 +215,7 @@ namespace tku
     inline bool isMaxDouble(const double& value) { return isEqual(HUGE_VAL, value); }
 #endif // WIN32
 
-    inline int round(const double& value) { return (int)floor(value + 0.5); }
+    inline r_int32 round(const double& value) { return (r_int32)floor(value + 0.5); }
     inline r_int64 round64(const double& value) { return (r_int64)floor(value + 0.5); }
 
     inline r_int64 abs64(r_int64 num)

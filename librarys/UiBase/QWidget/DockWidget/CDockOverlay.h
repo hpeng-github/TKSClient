@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKOVERLAY_H__
+﻿#ifndef __TKB_LIBRARY_CUSTOMWIDGET_CDOCKOVERLAY_H__
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKOVERLAY_H__
 /*******************************************************************************
 ** Qt Advanced Docking System
@@ -50,7 +50,7 @@ namespace tkb
 
         virtual bool event(QEvent* e) override;
 
-        int tabIndexUnderCursor() const;
+        r_int32 tabIndexUnderCursor() const;
 
         bool dropPreviewEnabled() const;
 

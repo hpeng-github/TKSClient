@@ -1,4 +1,4 @@
-#include "CDockFocusController.h"
+﻿#include "CDockFocusController.h"
 
 #include "CAutoHideTab.h"
 //#include <algorithm>
@@ -155,8 +155,8 @@ namespace tkb
     // QSLOTS
     void CDockFocusController::slotDockWidgetVisibilityChanged(bool bVisible)
     {
-        auto pSender = sender();
-        auto pDockWidget = qobject_cast<tkb::IDockableWidget*>(pSender);
+        QObject* pSender = sender();
+        tkb::IDockableWidget* pDockWidget = qobject_cast<tkb::IDockableWidget*>(pSender);
         disconnect(pSender, SIGNAL(sigVisibilityChanged(bool)), this, SLOT(slotDockWidgetVisibilityChanged(bool)));
         if (pDockWidget && bVisible)
         {
@@ -171,13 +171,13 @@ namespace tkb
             return;
         }
 
-        auto vDockWidget = focusWindow->property(FocusedDockWidgetProperty);
+        QVariant vDockWidget = focusWindow->property(FocusedDockWidgetProperty);
         if (!vDockWidget.isValid())
         {
             return;
         }
 
-        auto pDockWidget = vDockWidget.value<QPointer<IDockableWidget>>();
+        QPointer<IDockableWidget> pDockWidget = vDockWidget.value<QPointer<IDockableWidget> >();
         if (!pDockWidget)
         {
             return;
@@ -310,7 +310,7 @@ namespace tkb
             return;
         }
 
-        QPointer<IDockableWidget> pDockWidget = varDockWidget.value<QPointer<IDockableWidget>>();
+        QPointer<IDockableWidget> pDockWidget = varDockWidget.value<QPointer<IDockableWidget> >();
         if (pDockWidget)
         {
             pDockWidget->dockArea()->setCurrentDockWidget(pDockWidget);

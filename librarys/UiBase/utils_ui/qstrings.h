@@ -13,7 +13,7 @@
 
 namespace tkb
 {
-    static inline uint64_t hash(const QString& s, uint64_t seed = FNV_OFFSET_BASIS)
+    static inline r_uint64 hash(const QString& s, r_uint64 seed = FNV_OFFSET_BASIS)
     {
         QByteArray ba = s.toUtf8(); // UTF-8 一致性
         return hash_fnv1a(ba.data(), ba.size(), seed);

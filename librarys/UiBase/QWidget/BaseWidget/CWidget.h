@@ -1,4 +1,4 @@
-#ifndef __TKB_LIBRARY_BASEWIDGET_CWIDGET_H__
+﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CWIDGET_H__
 #define __TKB_LIBRARY_BASEWIDGET_CWIDGET_H__
 
 #include <UiEvent/CEventWidgetT.h>
@@ -56,8 +56,8 @@ namespace tkb
         void setBackgroundColor(tkb::EThemeColor color);
         tkb::EThemeColor backgroundColor() const;
 
-        void setRadius(int nRadius);
-        int radius() const;
+        void setRadius(r_int32 nRadius);
+        r_int32 radius() const;
 
     Q_SIGNALS:
         void sigActiveChanged(bool);
@@ -74,7 +74,7 @@ namespace tkb
         virtual void mouseDoubleClickEvent(QMouseEvent* e)override;
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         virtual void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;
         virtual void resetLayout(QSize size);
     };

@@ -1,4 +1,4 @@
-#include "CAutoHidePanel.h"
+﻿#include "CAutoHidePanel.h"
 #include "CDockTabPage.h"
 #include "IDockManager.h"
 
@@ -57,12 +57,12 @@ namespace tkb
 
         }
 
-        bool checkFormat(const QByteArray& state, int nVersion)
+        bool checkFormat(const QByteArray& state, r_int32 nVersion)
         {
             return restoreStateFromXml(state, nVersion, RestoreTesting);
         }
 
-        bool restoreStateFromXml(const QByteArray& state, int nVersion, bool bTesting = Restore)
+        bool restoreStateFromXml(const QByteArray& state, r_int32 nVersion, bool bTesting = Restore)
         {
             Q_UNUSED(nVersion);
 
@@ -80,7 +80,7 @@ namespace tkb
 
             TK_PRINT(s.attributes().value("Version"));
             bool ok;
-            int v = s.attributes().value("Version").toInt(&ok);
+            r_int32 v = s.attributes().value("Version").toInt(&ok);
             if (!ok || v > ESFV_CurrentVersion)
             {
                 return false;
@@ -101,7 +101,7 @@ namespace tkb
 
             bool bResult = true;
 #ifdef ADS_DEBUG_PRINT
-            int  nDockContainers = s.attributes().value("m_dockPanels").toInt();
+            r_int32  nDockContainers = s.attributes().value("m_dockPanels").toInt();
 #endif
             TK_PRINT(nDockContainers);
 
@@ -125,7 +125,7 @@ namespace tkb
                 }
             }
 
-            int nDockContainerCount = 0;
+            r_int32 nDockContainerCount = 0;
             while (s.readNextStartElement())
             {
                 if (s.name() == QLatin1String("pPanel"))
@@ -142,8 +142,8 @@ namespace tkb
             if (!bTesting)
             {
                 // Delete remaining empty floating widgets
-                int nFloatingWidgetIndex = nDockContainerCount - 1;
-                for (int i = nFloatingWidgetIndex; i < m_floatingWidgets.count(); ++i)
+                r_int32 nFloatingWidgetIndex = nDockContainerCount - 1;
+                for (r_int32 i = nFloatingWidgetIndex; i < m_floatingWidgets.count(); ++i)
                 {
                     CFloatingPanel* pFloatingWidget = m_floatingWidgets[i];
                     impl->removeDockContainer(pFloatingWidget->dockPanel());
@@ -154,7 +154,7 @@ namespace tkb
             return bResult;
         }
 
-        bool restoreState(const QByteArray& state, int nVersion)
+        bool restoreState(const QByteArray& state, r_int32 nVersion)
         {
             QByteArray byteArray = state.startsWith("<?xml") ? state : qUncompress(state);
             if (!checkFormat(byteArray, nVersion))
@@ -181,7 +181,7 @@ namespace tkb
             return true;
         }
 
-        bool restoreContainer(int nIndex, CDockingStateReader& stream, bool bTesting)
+        bool restoreContainer(r_int32 nIndex, CDockingStateReader& stream, bool bTesting)
         {
             if (bTesting)
             {
@@ -242,11 +242,11 @@ namespace tkb
             // Now all dock areas are properly restored and we setup the index of
             // The dock areas because the previous slotToggleView() action has changed
             // the dock area index
-            int nCount = 0;
+            r_int32 nCount = 0;
             for (IDockPanel* pDockPanel : m_dockPanels)
             {
                 nCount++;
-                for (int i = 0; i < pDockPanel->dockAreaCount(); ++i)
+                for (r_int32 i = 0; i < pDockPanel->dockAreaCount(); ++i)
                 {
                     CDockArea* pDockArea = pDockPanel->dockArea(i);
                     QString qsDockWidgetName = pDockArea->property("currentDockWidget").toString();
@@ -258,7 +258,7 @@ namespace tkb
 
                     if (!pDockWidget || pDockWidget->isClosed())
                     {
-                        int nIndex = pDockArea->indexOfFirstOpenDockWidget();
+                        r_int32 nIndex = pDockArea->indexOfFirstOpenDockWidget();
                         if (nIndex < 0)
                         {
                             continue;
@@ -286,7 +286,7 @@ namespace tkb
                 }
                 else
                 {
-                    for (int i = 0; i < pDockPanel->dockAreaCount(); ++i)
+                    for (r_int32 i = 0; i < pDockPanel->dockAreaCount(); ++i)
                     {
                         CDockArea* pDockArea = pDockPanel->dockArea(i);
                         for (IDockableWidget* pDockWidget : pDockArea->dockWidgets())
@@ -339,7 +339,7 @@ namespace tkb
             if (bInsertSorted)
             {
                 QList<QAction*> actions = pMenu->actions();
-                auto it = std::find_if(actions.begin(), actions.end(),
+                QList<QAction*>::iterator it = std::find_if(actions.begin(), actions.end(),
                     [&pAction](const QAction* a)
                     {
                         return a->text().compare(pAction->text(), Qt::CaseInsensitive) > 0;
@@ -421,7 +421,7 @@ namespace tkb
     {
         // fix memory leaks, see https://github.com/githubuser0xFFFF/Qt-Advanced-Docking-System/issues/307
         vector<CDockArea*> containers;
-        for (int i = 0; i != dockAreaCount(); ++i)
+        for (r_int32 i = 0; i != dockAreaCount(); ++i)
         {
             containers.push_back(dockArea(i));
         }
@@ -590,12 +590,12 @@ namespace tkb
         return impl->m_floatingWidgets;
     }
 
-    unsigned int IDockManager::zOrderIndex() const
+    r_uint32 IDockManager::zOrderIndex() const
     {
         return 0;
     }
 
-    QByteArray IDockManager::saveState(int nVersion) const
+    QByteArray IDockManager::saveState(r_int32 nVersion) const
     {
         QByteArray xmldata;
         QXmlStreamWriter s(&xmldata);
@@ -621,7 +621,7 @@ namespace tkb
         return configFlags.testFlag(Attr_XmlCompress) ? qCompress(xmldata, 9) : xmldata;
     }
 
-    bool IDockManager::restoreState(const QByteArray& state, int nVersion)
+    bool IDockManager::restoreState(const QByteArray& state, r_int32 nVersion)
     {
         // Prevent multiple calls as long as state is not restore. This may
         // happen, if QApplication::processEvents() is called somewhere
@@ -718,7 +718,7 @@ namespace tkb
             // Could make sense to move this to CFloatingPanel::showEvent(QShowEvent *event)
             // if experiencing CFloatingPanel being shown empty in other situations, but let's keep
             // it here for now to make sure changes to fix Issue #380 does not impact existing behaviours
-            for (auto dockWidget : pFloatingWidget->dockWidgets())
+            for (IDockableWidget* dockWidget : pFloatingWidget->dockWidgets())
             {
                 if (dockWidget->toggleViewAction()->isChecked())
                 {
@@ -736,7 +736,7 @@ namespace tkb
         impl->m_hiddenFloatingWidgets.clear();
     }
 
-    CDockArea* IDockManager::addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea, int nIndex)
+    CDockArea* IDockManager::addDockWidget(EDockAreaState area, IDockableWidget* pDockwidget, CDockArea* pDockArea, r_int32 nIndex)
     {
         impl->m_dockWidgetsMap.insert(pDockwidget->objectName(), pDockwidget);
         IDockPanel* pPanel = pDockArea ? pDockArea->dockPanel() : this;
@@ -784,7 +784,7 @@ namespace tkb
     }
 
 
-    CDockArea* IDockManager::addDockWidgetTabToArea(IDockableWidget* pDockwidget, CDockArea* pDockArea, int nIndex)
+    CDockArea* IDockManager::addDockWidgetTabToArea(IDockableWidget* pDockwidget, CDockArea* pDockArea, r_int32 nIndex)
     {
         return addDockWidget(Area_Center, pDockwidget, pDockArea, nIndex);
     }
@@ -821,7 +821,7 @@ namespace tkb
 
     void IDockManager::removePerspectives(const QStringList& qsNames)
     {
-        int nCount = 0;
+        r_int32 nCount = 0;
         for (const QString& qsName : qsNames)
         {
             nCount += impl->m_perspectives.remove(qsName);
@@ -855,8 +855,8 @@ namespace tkb
     void IDockManager::savePerspectives(QSettings& settings) const
     {
         settings.beginWriteArray("m_perspectives", impl->m_perspectives.size());
-        int i = 0;
-        for (auto it = impl->m_perspectives.constBegin(); it != impl->m_perspectives.constEnd(); ++it)
+        r_int32 i = 0;
+        for (QMap<QString, QByteArray>::const_iterator it = impl->m_perspectives.constBegin(); it != impl->m_perspectives.constEnd(); ++it)
         {
             settings.setArrayIndex(i);
             settings.setValue("qsName", it.key());
@@ -869,14 +869,14 @@ namespace tkb
     void IDockManager::loadPerspectives(QSettings& settings)
     {
         impl->m_perspectives.clear();
-        int nSize = settings.beginReadArray("m_perspectives");
+        r_int32 nSize = settings.beginReadArray("m_perspectives");
         if (!nSize)
         {
             settings.endArray();
             return;
         }
 
-        for (int i = 0; i < nSize; ++i)
+        for (r_int32 i = 0; i < nSize; ++i)
         {
             settings.setArrayIndex(i);
             QString qsName = settings.value("qsName").toString();
@@ -978,7 +978,7 @@ namespace tkb
         return impl->m_bRestoringState;
     }
 
-    int IDockManager::startDragDistance()
+    r_int32 IDockManager::startDragDistance()
     {
         return QApplication::startDragDistance() * 1.5;
     }
@@ -1053,7 +1053,7 @@ namespace tkb
         }
     }
 
-    QList<int> IDockManager::splitterSizes(CDockArea* pContainedDock) const
+    QList<r_int32> IDockManager::splitterSizes(CDockArea* pContainedDock) const
     {
         if (pContainedDock)
         {
@@ -1063,10 +1063,10 @@ namespace tkb
                 return pSplitter->sizes();
             }
         }
-        return QList<int>();
+        return QList<r_int32>();
     }
 
-    void IDockManager::setSplitterSizes(CDockArea* pContainedDock, const QList<int>& sizes)
+    void IDockManager::setSplitterSizes(CDockArea* pContainedDock, const QList<r_int32>& sizes)
     {
         if (!pContainedDock)
         {

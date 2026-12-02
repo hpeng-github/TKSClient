@@ -30,13 +30,13 @@ namespace tkb
 
         void setDraggable(bool bDraggable);
 
-        int splitterWidth() const;
-        void setSplitterWidth(int nWidth);
+        r_int32 splitterWidth() const;
+        void setSplitterWidth(r_int32 nWidth);
 
         bool isOpen() const;
         void openClose(bool bOpen);
 
-        void setAdditionalMargin(int nMargin);
+        void setAdditionalMargin(r_int32 nMargin);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -46,7 +46,7 @@ namespace tkb
         virtual void mouseReleaseEvent(QMouseEvent* e) override;
         virtual void leaveEvent(QEvent* e) override;
 
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         virtual void resetLayout(QSize size) override;
 
         void setCursorByDraggable();
@@ -60,10 +60,10 @@ namespace tkb
     {
         TK_CLS_IMPL_DECL(CSplitContainerPrivate, CWidget)
     public:
-        explicit CSplitContainer(int nID, Qt::Orientation ott, CSplitter::Direction direction, QWidget* parent = nullptr);
+        explicit CSplitContainer(r_int32 nID, Qt::Orientation ott, CSplitter::Direction direction, QWidget* parent = nullptr);
         ~CSplitContainer();
 
-        void addWigets(QWidget* pFrontWidget, QWidget* pAfterWidget, int nFrontLength = 250);
+        void addWigets(QWidget* pFrontWidget, QWidget* pAfterWidget, r_int32 nFrontLength = 250);
 
         void setDraggable(bool bDraggable);
         void setSplitterVisible(bool bVisible);

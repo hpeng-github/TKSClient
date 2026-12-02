@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtDataDecoder.h — XtServer 压缩行情数据解码器
  *
  *  将 XtServer 返回的 "Z" 字段（zlib 压缩的 p4delta 列式数据）
@@ -51,7 +51,7 @@ namespace tksc
         struct RawFieldDesc
         {
             std::string              strName;        // "M" 字段名
-            int                      nType = 0;      // "T" 类型 (FieldType 枚举)
+            r_int32                      nType = 0;      // "T" 类型 (FieldType 枚举)
             double                   dPrecision = 1.0;// "P" 精度
             r_uint32                 nDataSize = 0;  // "DS" 数据条数
             const r_uint8*           pData = nullptr;// "D" 压缩数据指针
@@ -83,7 +83,7 @@ namespace tksc
         // ── 快速路径: 解码后的单列数据 (不做列转行) ─────────────────────
         struct DecodedColumn
         {
-            int                      nType = 0;       // FieldType 枚举
+            r_int32                      nType = 0;       // FieldType 枚举
             double                   dPrecision = 1.0;// "P" 精度
             std::vector<r_int32>     vData;           // 主数据列
             std::vector<r_int32>     vDataTail;       // 尾数列 (成交额)

@@ -29,9 +29,9 @@ namespace tkb
         showNormal();
     }
 
-    void CWindow::showInScreen(int nScreenID)
+    void CWindow::showInScreen(r_int32 nScreenID)
     {
-        int nScreenCount = qApp->screens().count();
+        r_int32 nScreenCount = qApp->screens().count();
         if (nScreenID > nScreenCount)
         {
             nScreenID = 0;
@@ -63,16 +63,16 @@ namespace tkb
         return m_bShown;
     }
 
-    int CWindow::currentScreen() const
+    r_int32 CWindow::currentScreen() const
     {
         //需要对多个屏幕进行处理
-        int screenIndex = 0;
-        int screenCount = qApp->screens().count();
+        r_int32 screenIndex = 0;
+        r_int32 screenCount = qApp->screens().count();
         if (screenCount > 1)
         {
             //找到当前鼠标所在屏幕
             QPoint pos = QCursor::pos();
-            for (int i = 0; i < screenCount; ++i)
+            for (r_int32 i = 0; i < screenCount; ++i)
             {
                 if (qApp->screens().at(i)->geometry().contains(pos))
                 {
@@ -124,7 +124,7 @@ namespace tkb
         setFont(TK_FNT(EThemeFont::FNT_Normal));
     }
 
-    bool CWindow::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CWindow::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -179,16 +179,16 @@ namespace tkb
 
     }
 
-    QRect CWindow::confirmRectInScreen(const QRect& rt, int nMagin /*= 0*/) const
+    QRect CWindow::confirmRectInScreen(const QRect& rt, r_int32 nMagin /*= 0*/) const
     {
         QRect tempRect;
         QRect rtDefault;
-        int nMaxSize = 0;
+        r_int32 nMaxSize = 0;
         tempRect.setX(rt.x() + nMagin);
         tempRect.setY(rt.y() + nMagin);
         tempRect.setWidth(rt.width() - 2 * nMagin);
         tempRect.setHeight(rt.height() - 2 * nMagin);
-        for (int i = 0; i < qApp->screens().count(); ++i)
+        for (r_int32 i = 0; i < qApp->screens().count(); ++i)
         {
             QRect rtScreen = qApp->screens().at(i)->availableGeometry();
             if (rtScreen.contains(tempRect))
@@ -200,7 +200,7 @@ namespace tkb
             QRect rtIntersect;
             rtIntersect = rtScreen.intersected(rt);
 
-            int nIntersectSize = 0;
+            r_int32 nIntersectSize = 0;
             if (rtIntersect.right() >= rtIntersect.left() && rtIntersect.bottom() >= rtIntersect.top())
             {
                 nIntersectSize = rtIntersect.width() * rtIntersect.height();
@@ -224,10 +224,10 @@ namespace tkb
         }
 
         // 如果rt不在任何一个屏内，则确保其在某一个屏内。
-        int nWidth = qMin<int>(rtDefault.width(), rt.width());
-        int nHeight = qMin<int>(rtDefault.height(), rt.height());
-        int nX = rtDefault.x() + (rtDefault.width() - nWidth) / 2;
-        int nY = rtDefault.y() + (rtDefault.height() - nHeight) / 2;
+        r_int32 nWidth = qMin<r_int32>(rtDefault.width(), rt.width());
+        r_int32 nHeight = qMin<r_int32>(rtDefault.height(), rt.height());
+        r_int32 nX = rtDefault.x() + (rtDefault.width() - nWidth) / 2;
+        r_int32 nY = rtDefault.y() + (rtDefault.height() - nHeight) / 2;
         QRect rtAdjusted(nX, nY, nWidth, nHeight);
         return rtAdjusted;
     }

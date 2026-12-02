@@ -1,4 +1,4 @@
-#ifndef __TKC_UI_TRADE_CTRADEPAGEBASE_H__
+﻿#ifndef __TKC_UI_TRADE_CTRADEPAGEBASE_H__
 #define __TKC_UI_TRADE_CTRADEPAGEBASE_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
@@ -35,7 +35,7 @@ namespace tkc
         void addCardRow(const QList<TradeCard>& cards);
         // 添加 QTableWidget (自动应用主题样式)
         QTableWidget* addTable(const QStringList& headers, const QList<QStringList>& rows);
-        void addSpacing(int nSpace);
+        void addSpacing(r_int32 nSpace);
     };
 }
 

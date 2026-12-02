@@ -121,6 +121,15 @@ TradeKScopeClient → src → librarys(Common + UiBase) → external
 - **【强制】禁止硬编码字符串常量**：市场代码等必须用 `QuoteMeta.h` 中的常量
   - 禁止：`if (strMarket == "SH")`
   - 正确：`if (isStockMarket(strMarket))` 或 `if (strMarket == MARKET_SHANGHAI)`
+- **【强制】模板闭合尖括号必须加空格**：嵌套模板的 `>>` 必须写为 `> >`
+  - 禁止：`std::vector<std::vector<r_int32>>`
+  - 正确：`std::vector<std::vector<r_int32> >`
+  - 禁止：`QMap<r_int32, QPair<QString, r_int32>>`
+  - 正确：`QMap<r_int32, QPair<QString, r_int32> >`
+- **【强制】Qt signal/slot 的 SIGNAL/SLOT 宏中必须使用原始类型名**：Qt MOC 按类型名字符串匹配，不识别 typedef 别名
+  - 禁止：`connect(this, SIGNAL(valueChanged(r_int32)), ...)`
+  - 正确：`connect(this, SIGNAL(valueChanged(int)), ...)`
+  - 例外：自定义 signal/slot 可用 `r_int32`（MOC 会按声明生成对应签名）
 
 ### 2.2 变量命名前缀（按类型）
 
@@ -148,11 +157,42 @@ TradeKScopeClient → src → librarys(Common + UiBase) → external
 | 常量/宏 | 全大写下划线 | `TABLE_DEFAULT_ROW_HEIGHT` |
 | 命名空间 | 小写 | `tkc`、`tkb`、`tkq`、`tksc` |
 
-### 2.4 组件复用
+### 2.4 成员变量格式规范
+
+- **【强制】结构体成员变量与类成员变量统一加 `m_` 前缀**（如 `m_nFieldID`、`m_pFields`），结构体不加 `m_` 仅限纯 C POD 结构
+- **【强制】命名中 `Id` 结尾一律用 `ID`**（大写 D），如 `m_nFieldID`、`m_nClassID`，不写 `m_nFieldId`
+- **【强制】重要字段（如 ID 类）排在成员最前面，与其他成员之间空一行**
+- **【强制】成员变量按类型复杂度排序**：简单类型（标量、指针）在前，复杂类型（vector、map、智能指针）在后；同类内按字节大小从小到大
+- **【强制】成员变量声明处禁止直接 `= 初始值`**（如 `m_nCount = 0`），必须在构造函数中初始化
+- **【强制】构造函数初始化列表格式**：每个成员单独一行，`{}` 分两行且中间空行，结构体和类统一。示例：
+  ```
+  Constructor()
+      : m_nA(0)
+      , m_nB(0)
+  {
+      
+  }
+  ```
+- **【强制】同一头文件中成员变量类型与名称之间用空格对齐（tab = 4 个空格）**：最短类型至少 6 个 tab（24 空格）间距，最长类型适当缩减，保证同一结构体/类内名称列对齐
+
+### 2.5 组件复用
 
 - **Qt 控件**：优先复用 `librarys/UiBase/QWidget/` 中的封装组件，禁止直接使用原生 Qt 控件（除非 UiBase 无对应封装）
 - **通用函数**：优先在 `librarys/Common/utils/` 中查找复用；新增通用函数必须放入 utils 模块
 - **证券/市场定义**：使用 `librarys/Common/quoter/` 中的常量和函数，禁止重新定义
+
+### 2.6 预编译头文件规范
+
+- **【强制】全局只有三个 PCH 头文件**，禁止自行创建 stdafx.h：
+  - `librarys/Common/stdafx_3rd.h` — 底层库通用（boost + std + CTypes.h + boost.Asio）
+  - `librarys/UiBase/stdafx_ui.h` — UI 层（`#include "stdafx_3rd.h"` + Qt + utils/Func）
+  - `src/stdafx.h` — 应用层（`#include "stdafx_ui.h"` + fmt + src 特有头）
+- **【强制】包含关系**：`stdafx.h` → `stdafx_ui.h` → `stdafx_3rd.h`，逐层引用，禁止重复包含
+- **【强制】stdafx.cpp 只能 include 三者之一**：
+  - 底层库项目（utils, quoter, net, net_xt, bufferix, protocol）→ `#include "stdafx_3rd.h"`
+  - UI 项目（UiBase 子项目, src/Ui 子项目, TradeKScopeClient）→ `#include "stdafx_ui.h"`
+  - 应用层非 UI 项目（XtQuoteClient, ClientManager, Env）→ `#include "stdafx.h"`
+- **【强制】vcxproj 的 `<PrecompiledHeaderFile>` 和 `<ForcedIncludeFiles>` 必须与上述对应**
 
 ---
 

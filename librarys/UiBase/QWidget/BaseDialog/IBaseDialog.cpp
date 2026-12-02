@@ -1,4 +1,4 @@
-#include "IBaseDialog.h"
+﻿#include "IBaseDialog.h"
 #include <UiBase/UiResource/CThemeManager.h>
 
 namespace tkb
@@ -43,7 +43,7 @@ namespace tkb
 
     }
 
-    bool IBaseDialog::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool IBaseDialog::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return true;
     }

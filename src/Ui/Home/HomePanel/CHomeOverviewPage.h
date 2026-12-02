@@ -16,20 +16,21 @@ namespace tkc
     public:
         CHomeOverviewPage(QWidget* p = nullptr);
         ~CHomeOverviewPage();
-        void markDirty();
+    protected:
+        virtual void showEvent(QShowEvent* e) override;
+        virtual void hideEvent(QHideEvent* e) override;
     private:
         QTimer* m_pTimer;
         CMarketIndexBar* m_pIndexBar;
         CMarketSegmentTable* m_pSegmentTable;
         CMarketDistTable* m_pDistTable;
-        bool m_bDataDirty = true;
 
         // 市场类型切换 (下划线 tab 样式)
         QToolButton* m_pBtnStock;
         QToolButton* m_pBtnFuture;
         QToolButton* m_pBtnOption;
 
-        void onMarketTypeChanged();
+        void onSecurityDomainChanged();
         void refreshDisplay();
     };
 }

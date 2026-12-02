@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief  ：行情价格中心 — 管理全部价格数据 + 订阅式分发
  *           CXtQuoteClient 全推写入, UI 面板按过滤条件订阅 (分类/自选/全部)
  *  @author  hxp
@@ -36,30 +36,30 @@ namespace tkd
 
         /// 订阅全部价格变更
         boost::signals2::connection connectPriceChanged(
-            std::function<void(const std::vector<tks::CInstrumentPricePtr>&)> slot);
+            std::function<void(const std::vector<tks::CStockInstrumentPricePtr>&)> slot);
 
         /// 按分类订阅价格变更 (只推送匹配分类的价格)
         boost::signals2::connection connectPriceChanged(
             tkq::TKSecuClass categoryFilter,
-            std::function<void(const std::vector<tks::CInstrumentPricePtr>&)> slot);
+            std::function<void(const std::vector<tks::CStockInstrumentPricePtr>&)> slot);
 
         /// 按股票列表订阅价格变更 (只推送指定股票的价格)
         boost::signals2::connection connectPriceChanged(
             const std::vector<r_uint64>& stockKeys,
-            std::function<void(const std::vector<tks::CInstrumentPricePtr>&)> slot);
+            std::function<void(const std::vector<tks::CStockInstrumentPricePtr>&)> slot);
 
         /// 批量更新价格 (合并到存储, 然后按订阅过滤分发)
         /// changedPrices: 本次变更的价格 (仅变更部分, 非全量)
-        void updatePrices(const unordered_map<r_uint64, tks::CInstrumentPricePtr>& changedPrices);
+        void updatePrices(const unordered_map<r_uint64, tks::CStockInstrumentPricePtr>& changedPrices);
 
         /// 读取单个价格
-        tks::CInstrumentPricePtr getPrice(r_uint64 uKey) const;
+        tks::CStockInstrumentPricePtr getPrice(r_uint64 uKey) const;
 
         /// 按交易所+代码读取价格 (内部计算hash key)
-        tks::CInstrumentPricePtr getPrice(const std::string& strMarket, const std::string& strCode) const;
+        tks::CStockInstrumentPricePtr getPrice(const std::string& strMarket, const std::string& strCode) const;
 
         /// 价格总数
-        int getPriceCount() const;
+        r_int32 getPriceCount() const;
 
         // ── 期货价格存储 (独立于股票) ────────────────────────────────
         void updateFuturePrices(const unordered_map<r_uint64, tks::CFutureInstrumentPricePtr>& changedPrices);
@@ -67,7 +67,7 @@ namespace tkd
         tks::CFutureInstrumentPricePtr getFuturePrice(const std::string& strMarket, const std::string& strCode) const;
         boost::signals2::connection connectFuturePriceChanged(
             std::function<void(const std::vector<tks::CFutureInstrumentPricePtr>&)> slot);
-        int getFuturePriceCount() const;
+        r_int32 getFuturePriceCount() const;
     };
 }
 

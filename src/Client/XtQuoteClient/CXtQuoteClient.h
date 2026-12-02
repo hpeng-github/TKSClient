@@ -16,6 +16,7 @@
 #include <utils/Template/CAutoSingletonT.h>
 #include <utils/Func/commonFunc.h>
 #include <utils/Func/CTypes.h>
+#include <utils/Func/commonDef.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <quoter/QuoteFunc.h>
 #include <Client/ClientManager/QuoteSourceTypes.h>
@@ -34,9 +35,9 @@ namespace tksc
     struct DLL_TRANS_XTQUOTECLIENT XtQuoteClientConfig
     {
         string strHost;         ///< 行情服务器地址
-        int    nPort;           ///< 行情服务器端口
+        r_int32    nPort;           ///< 行情服务器端口
         string strProxyHost;    ///< 代理行情服务器地址
-        int    nProxyPort;      ///< 代理行情服务器端口
+        r_int32    nProxyPort;      ///< 代理行情服务器端口
         string strUser;         ///< 代理行情登录用户名
         string strPassword;     ///< 代理行情登录密码
 
@@ -187,6 +188,7 @@ namespace tksc
         // ── 期货订阅状态 (独立于股票) ──
         set<string>                                   m_subscribedFutureMarkets;
         unordered_map<string, CFutureMirrorDecoder>   m_futureMirrorDecoders;
+        tku::RWMutex                                    m_futureDecoderMutex;
         unordered_map<r_uint64, tks::CFutureInstrumentPricePtr>  m_futurePriceCache;
         boost::signals2::signal<void(const vector<tks::CFutureInstrumentPricePtr>&)> m_sigFuturePriceChanged;
 

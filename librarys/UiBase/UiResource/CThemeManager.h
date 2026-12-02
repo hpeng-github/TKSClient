@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @brief  主题管理中心（原 CThemeManager 重命名）
  *  @author hxp
  *  @date   2025.01.18
@@ -87,7 +87,7 @@ namespace tkb
         const QSize& getMetrics(EThemeMetrics metric) const;
 
         // ========== 样式表 ==========
-        QString getStyleSheet(int nStyle) const;
+        QString getStyleSheet(r_int32 nStyle) const;
 
         /**
          * @brief 加载全局 main.qss，处理 @import，替换 {{CLR_xxx}} 等 Token，

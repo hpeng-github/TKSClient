@@ -25,15 +25,15 @@ namespace tkb
         CKLineSwitcherWidget(QWidget* parent = nullptr);
         virtual ~CKLineSwitcherWidget();
 
-        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam);
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         void createUi();
-        void addButton(int nID, const QString& qsName, bool bEnabled = true);
+        void addButton(r_int32 nID, const QString& qsName, bool bEnabled = true);
         void updateFavoriteButtonState(bool bInWatch);
     }; // class CKLineSwitcherWidget
 } // namespace tkb

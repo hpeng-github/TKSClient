@@ -7,6 +7,9 @@ ExportMacro = DLL_TRANS_TKS_QUOTE
 Includes = (
     fmt/format.h,
     IData/IData.h,
+    utils/Serialize/ByteBuffer.h,
+    utils/Serialize/SchemaContext.h,
+    unordered_map,
 )
 
 CppIncludes = (
@@ -39,8 +42,8 @@ fields: (
 ###################################################################################################################################################
 ########################################################     10100-10199: 合约详情类    ##############################################################
 ###################################################################################################################################################
-# 合约详情基类 — 通用字段（跌停/涨停/前收/前结算/停牌）
-class_CInstrumentDetailBase: {
+# 合约详情 — 通用字段（跌停/涨停/前收/前结算/停牌）
+class_CInstrumentDetail: {
 id: 10100
 prop: ptr, proto
 fields: (
@@ -57,8 +60,7 @@ fields: (
 class_CStockInstrumentDetail: {
 id: 10101
 prop: ptr, proto
-base: CInstrumentDetailBase
-alias: CInstrumentDetail
+base: CInstrumentDetail
 fields: (
     m_dTotalVolume:#d | name=总股本 | isKey= ;            // 总股本
     m_dFloatVolume:#d | name=流通盘 | isKey= ;            // 流通盘
@@ -69,7 +71,7 @@ fields: (
 class_CFutureInstrumentDetail: {
 id: 10102
 prop: ptr, proto
-base: CInstrumentDetailBase
+base: CInstrumentDetail
 fields: (
     m_nVolumeMultiple:#i | name=合约乘数 | isKey= ;       // 合约乘数
     m_nDeliveryYear:#i | name=交割年 | isKey= ;           // 交割年
@@ -105,8 +107,8 @@ fields: (
 ###################################################################################################################################################
 ########################################################     10200-10299: 价格类    #################################################################
 ###################################################################################################################################################
-# 合约价格基类 — 通用价格字段（最新价/涨跌幅/涨跌/开高低/量额/5档买卖）
-class_CInstrumentPriceBase: {
+# 合约价格 — 通用价格字段（最新价/涨跌幅/涨跌/开高低/量额/5档买卖）
+class_CInstrumentPrice: {
 id: 10200
 prop: ptr, proto
 fields: (
@@ -145,8 +147,7 @@ fields: (
 class_CStockInstrumentPrice: {
 id: 10201
 prop: ptr, proto
-base: CInstrumentPriceBase
-alias: CInstrumentPrice
+base: CInstrumentPrice
 fields: (
     m_dTurnoverRate:#d | name=换手率 | isKey= ;            // 换手率
     m_dCommRatio:#d | name=委比 | isKey= ;                 // 委比
@@ -158,7 +159,7 @@ fields: (
 class_CFutureInstrumentPrice: {
 id: 10202
 prop: ptr, proto
-base: CInstrumentPriceBase
+base: CInstrumentPrice
 fields: (
     m_dOpenInterest:#d | name=持仓量 | isKey= ;            // 持仓量
     m_dPreSettlementPrice:#d | name=前结算价 | isKey= ;    // 前结算价

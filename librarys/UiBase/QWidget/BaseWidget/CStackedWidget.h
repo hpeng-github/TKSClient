@@ -24,17 +24,17 @@ namespace tkb
         explicit CStackedWidget(QWidget* parent = nullptr);
         virtual ~CStackedWidget();
 
-        int addWidget(QWidget* pWidget);
-        int insertWidget(int nIndex, QWidget* pWidget);
+        r_int32 addWidget(QWidget* pWidget);
+        r_int32 insertWidget(r_int32 nIndex, QWidget* pWidget);
         void removeWidget(QWidget* pWidget);
 
         QWidget* currentWidget() const;
-        int currentIndex() const;
-        void setCurrentIndex(int nIndex);
+        r_int32 currentIndex() const;
+        void setCurrentIndex(r_int32 nIndex);
         void setCurrentWidget(QWidget* pWidget);
 
-        int count() const;
-        QWidget* widget(int nIndex) const;
+        r_int32 count() const;
+        QWidget* widget(r_int32 nIndex) const;
 
     private:
         QStackedLayout*                             m_pStackedLayout;

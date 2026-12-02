@@ -1,4 +1,4 @@
-/****************************************************************************
+﻿/****************************************************************************
  *  @brief  ：筛选标签栏 — 支持单选标签 + 下拉多选两种按钮类型
  *  @author  hxp
  *  @date   : 2026-11-12
@@ -45,7 +45,7 @@ namespace tkb
      *     setLayerVisible(200100, true)  → 只显示 2001xx (中金所品种)
      *   市场层操作不隐藏市场标签本身 (200100 等始终可见)。
      *   Dropdown/Separator 无 ID, 通过 nLayerID 参数归入某层。
-     *   用 selectTab(int) 设置默认选中的单选标签。
+     *   用 selectTab(r_int32) 设置默认选中的单选标签。
      */
     class DLL_TRANS_CUSTOMWIDGET CFilterTabBar : public CWidget
     {
@@ -60,26 +60,26 @@ namespace tkb
          *  @param bCompact  紧凑模式 (小字体/矮高度, 用于品种行)
          *  @param iconPath  图标 SVG 路径 (可选)
          */
-        void addTab(int nID, const QString& label, bool bCompact = false,
+        void addTab(r_int32 nID, const QString& label, bool bCompact = false,
                     const QString& iconPath = QString());
 
         /** 在最右侧添加单选标签按钮（stretch 之后，用于"自选股"等独立入口） */
-        void addTabRight(int nID, const QString& label,
+        void addTabRight(r_int32 nID, const QString& label,
                          const QString& iconPath = QString());
 
         /** 选中第 nIndex 个单选标签（0-based） */
-        void selectTab(int nIndex);
+        void selectTab(r_int32 nIndex);
 
         /** 按 ID 查找单选标签索引, 未找到返回 -1 */
-        int findTabIndex(int nTabID) const;
+        r_int32 findTabIndex(r_int32 nTabID) const;
 
         /** 设置指定 ID 的单选标签可见性 */
-        void setTabVisible(int nID, bool bVisible);
+        void setTabVisible(r_int32 nID, bool bVisible);
 
         /** 添加下拉多选标签按钮（弹出菜单，可勾选多项） */
         QToolButton* addDropdown(const QString& label, const QStringList& items,
                                  const QList<bool>& checked = {},
-                                 int nLayerID = 0,
+                                 r_int32 nLayerID = 0,
                                  const QString& iconPath = QString());
 
         /** 添加单选下拉标签按钮（QToolButton, 向上弹出, 底部栏场景）
@@ -93,11 +93,11 @@ namespace tkb
          *  @return QToolButton 指针, 用 menu()->triggered 连接回调
          */
         QToolButton* addSingleDropdown(const QString& label, const QStringList& items,
-                                       int nDefaultIndex = 0, int nLayerID = 0,
+                                       r_int32 nDefaultIndex = 0, r_int32 nLayerID = 0,
                                        const QString& iconPath = QString());
 
         /** 添加竖直分隔线 */
-        void addSeparator(int nLayerID = 0);
+        void addSeparator(r_int32 nLayerID = 0);
 
         /** 清空所有控件 (保留 stretch), 用于重建内容 */
         void clear();
@@ -106,19 +106,19 @@ namespace tkb
         void newRow();
 
         /** 设置某行的可见性 (整行 show/hide, QVBoxLayout 自动重算) */
-        void setRowVisible(int nRow, bool bVisible);
+        void setRowVisible(r_int32 nRow, bool bVisible);
 
         /** 按分层 ID 显隐整层控件
          *  Tab 按钮通过 ID 前缀匹配 (如 200000 匹配所有 2xxxxx)
          *  Dropdown/Separator 通过注册的 nLayerID 匹配
          */
-        void setLayerVisible(int nLayerID, bool bVisible);
+        void setLayerVisible(r_int32 nLayerID, bool bVisible);
 
         /** 获取下拉标签中已勾选的项列表 */
         QStringList checkedItems(QToolButton* btn) const;
 
     protected:
-        virtual bool handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam,
+        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam,
                                  QString qsParam, void* pParam) override;
     };
 } // namespace tkb

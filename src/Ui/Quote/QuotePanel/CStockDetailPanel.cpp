@@ -1,4 +1,4 @@
-#include "CStockDetailPanel.h"
+﻿#include "CStockDetailPanel.h"
 #include "CRelevanceWidget.h"
 #include "CInstantQuoteWidget.h"
 #include <UiResource/CThemeManager.h>
@@ -37,7 +37,7 @@ namespace tkc
 
     void CStockDetailPanel::setStock(r_uint64 uKey)
     {
-        tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+        tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
         TK_CALLFUNC(m_pKLineMainWidget, setInstrument, ptrIns);
         TK_CALLFUNC(m_pRelevanceWidget, setInstrument, ptrIns);
         TK_CALLFUNC(m_pInstantQuoteWidget, setInstrument, ptrIns);

@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtPackageCodec.h — Xt protocol encode/decode (compress + encrypt + header)
  *
  *  Compression support:
@@ -36,7 +36,7 @@ public:
 
     /// Set zstd compression level (1=fast .. 22=max, default=3)
     /// Only affects Zstd compression; ignored for other methods
-    void setZstdLevel(int level) { m_zstdLevel = level; }
+    void setZstdLevel(r_int32 level) { m_zstdLevel = level; }
 
     /// Load a pre-trained zstd dictionary for small message compression
     /// @param dictData Dictionary bytes (trained via ZDICT_trainFromBuffer)
@@ -47,10 +47,10 @@ public:
     bool hasZstdDictionary() const { return m_zstdCDict != nullptr; }
 
     /// Set sequence number seed (for outbound)
-    void setSeqStart(std::uint32_t start) { m_nextSeq = start; }
+    void setSeqStart(r_uint32 start) { m_nextSeq = start; }
 
     /// Generate next sequence number
-    std::uint32_t nextSeq() { return m_nextSeq++; }
+    r_uint32 nextSeq() { return m_nextSeq++; }
 
     // ── Encode (outbound) ─────────────────────────────────
 
@@ -58,7 +58,7 @@ public:
     /// @param cmd Command ID
     /// @param seq Sequence number (0 = automatically generated)
     /// @param payload Raw payload bytes
-    ByteVec encode(std::uint16_t cmd, std::uint32_t seq, ByteSpan payload);
+    ByteVec encode(r_uint16 cmd, r_uint32 seq, ByteSpan payload);
 
     /// Convenience: encode from OutboundMessage
     ByteVec encode(const OutboundMessage& msg) {
@@ -94,8 +94,8 @@ private:
 
     XtCompressMethod m_compress{XtCompressMethod::None};
     XtEncryptMethod  m_encrypt{XtEncryptMethod::None};
-    std::uint32_t    m_nextSeq{1};
-    int              m_zstdLevel{3};
+    r_uint32    m_nextSeq{1};
+    r_int32              m_zstdLevel{3};
 
     // Zstd dictionary (opaque pointer to ZSTD_CDict / ZSTD_DDict)
     // Stored as void* to avoid pulling zstd.h into the header

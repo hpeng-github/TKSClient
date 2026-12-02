@@ -20,7 +20,7 @@ namespace tkb
     class IBaseTableBody : public CWidget
     {
     public:
-        IBaseTableBody(int nTableID, QWidget* parent = nullptr)
+        IBaseTableBody(r_int32 nTableID, QWidget* parent = nullptr)
             : CWidget("i_base_table_body", parent)
             , m_pNumberColumn(nullptr)
             , m_pPlaceholderColumn(nullptr)

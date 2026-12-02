@@ -1,4 +1,4 @@
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "CWatchlistManager.h"
 #include <utils/Template/CAutoSingletonT.hpp>
 #include <utils/Func/STLHelper.h>
@@ -41,7 +41,7 @@ namespace tkd
     {
         {
             tku::WriteLock lk(m_mutex);
-            auto it = std::remove(m_keys.begin(), m_keys.end(), uKey);
+            std::vector<r_uint64>::iterator it = std::remove(m_keys.begin(), m_keys.end(), uKey);
             if (it == m_keys.end())
                 return; // 不存在
             m_keys.erase(it, m_keys.end());

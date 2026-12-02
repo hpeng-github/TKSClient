@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtRpcConfig.h — Xt RPC configuration
  *
  *  @since  2026-11-16
@@ -25,7 +25,7 @@ struct XtRpcConfig {
     // Protocol options
     XtCompressMethod                compress{XtCompressMethod::Zstd};
     XtEncryptMethod                 encrypt{XtEncryptMethod::None};
-    int                             zstdLevel{3};  ///< 1=fast .. 22=max
+    r_int32                             zstdLevel{3};  ///< 1=fast .. 22=max
 
     // Timing
     std::chrono::seconds            requestTimeout{30};

@@ -20,6 +20,7 @@
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <UiResource/CThemeManager.h>
 #include <QVariantAnimation>
+#include <functional>
 
 using namespace tkb;
 
@@ -30,7 +31,7 @@ namespace tkc
     /************************************************************************/
     struct MainMenuInfo
     {
-        const int   m_nID;
+        const r_int32   m_nID;
         const char* m_name;
         const char* m_iconPath;
     };
@@ -49,7 +50,7 @@ namespace tkc
 
     /** 构建 SVG 导航按钮图标（动态着色：baseColor 常态，hoverColor 悬停态） */
     static QIcon buildSvgIcon(const QString& svgPath,
-                              const QColor& baseColor, const QColor& hoverColor, int nSize)
+                              const QColor& baseColor, const QColor& hoverColor, r_int32 nSize)
     {
         QSvgRenderer renderer(svgPath);
         if (!renderer.isValid())
@@ -64,7 +65,7 @@ namespace tkc
         srcPainter.end();
 
         // 着色函数：用 CompositionMode_SourceIn 将非透明像素替换为目标颜色
-        auto tintPixmap = [&srcPixmap, nSize](const QColor& color) -> QPixmap {
+        std::function<QPixmap(const QColor&)> tintPixmap = [&srcPixmap, nSize](const QColor& color) -> QPixmap {
             QPixmap pixmap(nSize, nSize);
             pixmap.fill(Qt::transparent);
             QPainter painter(&pixmap);
@@ -104,13 +105,13 @@ namespace tkc
         tkb::CWidgetList*                                   m_pMainLayout;
         tkb::CWidgetList*                                   m_pButtonLayout;
         tkb::CWidgetList*                                   m_pBottomLayout;
-        QMap<int, QPushButton*>                             m_buttonMap;
-        QMap<int, QString>                                  m_iconPathMap;
+        QMap<r_int32, QPushButton*>                             m_buttonMap;
+        QMap<r_int32, QString>                                  m_iconPathMap;
         QPushButton*                                        m_pProfileButton;
         QPushButton*                                        m_pSettingsButton;
         QAbstractAnimation*                                 m_pFoldAnimation;
-        int                                                 m_nActiveMenuID;
-        int                                                 m_nIconSize;
+        r_int32                                                 m_nActiveMenuID;
+        r_int32                                                 m_nIconSize;
     };
 
 
@@ -128,7 +129,7 @@ namespace tkc
     {
     }
 
-    void CMainNavigationWidget::setBadgeCount(int nMenuID, int count)
+    void CMainNavigationWidget::setBadgeCount(r_int32 nMenuID, r_int32 count)
     {
         m_badgeMap[nMenuID] = count;
         if (impl->m_buttonMap.contains(nMenuID))
@@ -141,7 +142,7 @@ namespace tkc
         }
     }
 
-    int CMainNavigationWidget::badgeCount(int nMenuID) const
+    r_int32 CMainNavigationWidget::badgeCount(r_int32 nMenuID) const
     {
         return m_badgeMap.value(nMenuID, 0);
     }
@@ -151,7 +152,7 @@ namespace tkc
      * - setProperty("active") 让 QSS 属性选择器匹配选中态背景
      * - 选中项图标重新渲染为强调色（CLR_Nav_Indicator），取消项恢复常态色
      */
-    void CMainNavigationWidget::setActiveMenu(int nMenuID)
+    void CMainNavigationWidget::setActiveMenu(r_int32 nMenuID)
     {
         QColor normalColor = TK_CLR(CLR_TXT_Normal);
         QColor hoverColor  = TK_CLR(CLR_TXT_DetailsNormal);
@@ -213,9 +214,9 @@ namespace tkc
             if (pActiveBtn)
             {
                 QRect btnRect = pActiveBtn->geometry();
-                const int barH = 18;
-                const int barW = 3;
-                int barY = btnRect.center().y() - barH / 2;
+                const r_int32 barH = 18;
+                const r_int32 barW = 3;
+                r_int32 barY = btnRect.center().y() - barH / 2;
                 painter.setBrush(TK_CLR(CLR_Nav_Indicator));
                 painter.drawRoundedRect(QRect(0, barY, barW, barH), 1.5, 1.5);
             }
@@ -231,12 +232,12 @@ namespace tkc
     void CMainNavigationWidget::createUi()
     {
         // TODO: navWidth/spacing/btnSize 后续补充到 CThemeDef::EThemeMetrics
-        const int NAV_WIDTH_COLLAPSE = 64;
-        const int NAV_WIDTH_EXPAND   = 220;
-        const int NAV_BTN_SIZE       = 44;
-        const int ICON_SIZE          = 22;
-        const int SPACING_SM         = 8;
-        const int SPACING_XS         = 4;
+        const r_int32 NAV_WIDTH_COLLAPSE = 64;
+        const r_int32 NAV_WIDTH_EXPAND   = 220;
+        const r_int32 NAV_BTN_SIZE       = 44;
+        const r_int32 ICON_SIZE          = 22;
+        const r_int32 SPACING_SM         = 8;
+        const r_int32 SPACING_XS         = 4;
 
         QColor normalColor = TK_CLR(CLR_TXT_Normal);
         QColor hoverColor  = TK_CLR(CLR_TXT_DetailsNormal);
@@ -258,8 +259,8 @@ namespace tkc
         impl->m_pButtonLayout->setSpacing(SPACING_XS);
         impl->m_pButtonLayout->setMargin(0, 0, 0, 0);
 
-        int nMenuCount = _countof(s_menuInfos);
-        for (int nIndex = 0; nIndex < nMenuCount; ++nIndex)
+        r_int32 nMenuCount = _countof(s_menuInfos);
+        for (r_int32 nIndex = 0; nIndex < nMenuCount; ++nIndex)
         {
             MainMenuInfo& info = s_menuInfos[nIndex];
 
@@ -336,7 +337,7 @@ namespace tkc
      */
     void CMainNavigationWidget::toggleExpand()
     {
-        const int NAV_WIDTH_COLLAPSE = 64;
+        const r_int32 NAV_WIDTH_COLLAPSE = 64;
 
         if (impl->m_pFoldAnimation)
         {
@@ -345,8 +346,8 @@ namespace tkc
         }
 
         bool bVisible = isVisible();
-        int nStartWidth = bVisible ? width() : 0;
-        int nTargetWidth = bVisible ? 0 : NAV_WIDTH_COLLAPSE;
+        r_int32 nStartWidth = bVisible ? width() : 0;
+        r_int32 nTargetWidth = bVisible ? 0 : NAV_WIDTH_COLLAPSE;
         impl->m_mode = bVisible ? ID_MODE_FOLD : ID_MODE_UNFOLD;
 
         if (!bVisible)
@@ -358,16 +359,16 @@ namespace tkc
         setMinimumWidth(0);
         setMaximumWidth(QWIDGETSIZE_MAX);
 
-        auto* pAnim = new QVariantAnimation();
+        QVariantAnimation* pAnim = new QVariantAnimation();
         pAnim->setDuration(150);
         pAnim->setStartValue(nStartWidth);
         pAnim->setEndValue(nTargetWidth);
         pAnim->setEasingCurve(QEasingCurve::OutCubic);
 
         connect(pAnim, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
-            int nWidth = value.toInt();
+            r_int32 nWidth = value.toInt();
             setGeometry(0, y(), nWidth, height());
-            auto* pParentList = dynamic_cast<tkb::CWidgetList*>(parentWidget());
+            tkb::CWidgetList* pParentList = dynamic_cast<tkb::CWidgetList*>(parentWidget());
             if (pParentList)
             {
                 pParentList->updateWidgetLength(this);
@@ -386,7 +387,7 @@ namespace tkc
                 // 隐藏完成
                 hide();
             }
-            auto* pParentList = dynamic_cast<tkb::CWidgetList*>(parentWidget());
+            tkb::CWidgetList* pParentList = dynamic_cast<tkb::CWidgetList*>(parentWidget());
             if (pParentList)
             {
                 pParentList->updateWidgetLength(this);
@@ -397,12 +398,12 @@ namespace tkc
         pAnim->start(QAbstractAnimation::DeleteWhenStopped);
     }
 
-    int CMainNavigationWidget::navWidth() const
+    r_int32 CMainNavigationWidget::navWidth() const
     {
         return (impl->m_mode == ID_MODE_FOLD) ? 64 : 220;
     }
 
-    bool CMainNavigationWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CMainNavigationWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {

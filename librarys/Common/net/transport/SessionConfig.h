@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  SessionConfig.h — configuration structures for sessions, servers, clients
  *
  *  @since  2026-11-16
@@ -30,8 +30,8 @@ struct SessionConfig {
     std::chrono::seconds keepaliveInterval{5};
     std::chrono::seconds timeout{45};
     bool                 noDelay{true};
-    int                  sendBufferSize{-1};  ///< -1 = system default
-    int                  recvBufferSize{-1};
+    r_int32                  sendBufferSize{-1};  ///< -1 = system default
+    r_int32                  recvBufferSize{-1};
 
     // Backpressure
     SendPolicy           sendPolicy{SendPolicy::Block};
@@ -41,7 +41,7 @@ struct SessionConfig {
 
 /// Server configuration
 struct ServerConfig {
-    std::uint16_t       port{0};
+    r_uint16       port{0};
     std::size_t         backlog{128};
     bool                dualStack{true};     ///< IPv4 + IPv6
     std::string         bindAddress;         ///< empty = all interfaces
@@ -51,7 +51,7 @@ struct ServerConfig {
 /// Client endpoint for failover list
 struct ClientEndpoint {
     std::string         host;
-    std::uint16_t       port{0};
+    r_uint16       port{0};
 };
 
 /// Proxy configuration
@@ -60,7 +60,7 @@ enum class ProxyType { None, Http, Socks4, Socks5 };
 struct ProxyConfig {
     ProxyType           type{ProxyType::None};
     std::string         host;
-    std::uint16_t       port{0};
+    r_uint16       port{0};
     std::string         username;
     std::string         password;
 };

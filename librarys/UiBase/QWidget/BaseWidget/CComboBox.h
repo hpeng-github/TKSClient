@@ -7,13 +7,13 @@
 
 namespace tkb
 {
-    using IndexChangeCallback = boost::function<void(int, QString)>;
+    using IndexChangeCallback = boost::function<void(r_int32, QString)>;
 
     class DLL_TRANS_BASEWIDGET CComboBox : public CEventWidgetT<QComboBox>, public IUiResourceHandler
     {
         Q_OBJECT
     public:
-        CComboBox(int nID, QWidget* parent = nullptr);
+        CComboBox(r_int32 nID, QWidget* parent = nullptr);
         virtual ~CComboBox();
 
         void hidePopup();
@@ -22,7 +22,7 @@ namespace tkb
         void setFontKey(EThemeFont eThemeFont);
 
         void removeView();
-        void setViewWidth(int nWidth);
+        void setViewWidth(r_int32 nWidth);
         void adjustViewWidthToContents();
 
         void setEnableDeFocusOutWhenPop(bool bEnable);
@@ -51,7 +51,7 @@ namespace tkb
         void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd);
         void resetStyleSheet();
 
-        const int                c_nID;
+        const r_int32                c_nID;
         bool                     m_bDeliverFocusOut;
         bool                     m_bEnableDeFocusOutWhenPop;
         bool                     m_bPopupUpward;       // 向上弹出

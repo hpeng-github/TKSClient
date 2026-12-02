@@ -7,7 +7,7 @@ namespace tkb
     /************************************************************************/
     /* class CImageWidget                                                   */
     /************************************************************************/
-    CImageWidget::CImageWidget(int nID, const QString& qsImageName, QWidget* parent /*= nullptr*/)
+    CImageWidget::CImageWidget(r_int32 nID, const QString& qsImageName, QWidget* parent /*= nullptr*/)
     : CWidget("tk_imagewidget", parent)
         , c_nID(nID)
         , m_pImage(nullptr)
@@ -18,7 +18,7 @@ namespace tkb
         setBackgroundColor(CLR_NONE);  // 透明背景
     }
 
-    CImageWidget::CImageWidget(int nID, const QString& qsImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent /*= nullptr*/)
+    CImageWidget::CImageWidget(r_int32 nID, const QString& qsImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent /*= nullptr*/)
         : CWidget("tk_imagewidget", parent)
         , c_nID(nID)
         , m_pImage(nullptr)
@@ -48,7 +48,7 @@ namespace tkb
         }
     }
 
-    void CImageWidget::setImage(const QString& qsImageName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2)
+    void CImageWidget::setImage(const QString& qsImageName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2)
     {
         if (!qsImageName.isEmpty())
         {

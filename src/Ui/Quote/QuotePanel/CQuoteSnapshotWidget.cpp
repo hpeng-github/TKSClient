@@ -1,4 +1,4 @@
-#include "CQuoteSnapshotWidget.h"
+﻿#include "CQuoteSnapshotWidget.h"
 #include "CHpfStockListTable.h"
 #include "CHpfStockListTableModel.h"
 #include <quoter/QuoteFunc.h>
@@ -38,7 +38,7 @@ namespace tkc
         }
     }
 
-    void CQuoteSnapshotWidget::setFutureMarket(const QString& exchange, int nVarietyIndex)
+    void CQuoteSnapshotWidget::setFutureMarket(const QString& exchange, r_int32 nVarietyIndex)
     {
         if (m_pTable)
             m_pTable->loadFakeFutures(exchange, nVarietyIndex);
@@ -49,7 +49,7 @@ namespace tkc
         tkb::CWidget::paintEvent(e);
     }
 
-    bool CQuoteSnapshotWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteSnapshotWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {

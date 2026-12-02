@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @brief  主题管理中心实现（原 CThemeManager 重命名）
  *  @author hxp
  *  @date   2025.01.18
@@ -200,7 +200,7 @@ namespace tkb
     }
 
     // ========== 样式表 ==========
-    QString CThemeManager::getStyleSheet(int nStyle) const
+    QString CThemeManager::getStyleSheet(r_int32 nStyle) const
     {
         if (m_pStyleCenter)
         {

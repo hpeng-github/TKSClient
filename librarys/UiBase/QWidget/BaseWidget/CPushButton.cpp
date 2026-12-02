@@ -5,12 +5,12 @@
 
 namespace tkb
 {
-    const int MIN_CLICK_INTERVAL = 150;
+    const r_int32 MIN_CLICK_INTERVAL = 150;
 
     /************************************************************************/
     /* class CPushButton                                                    */
     /************************************************************************/
-    CPushButton::CPushButton(int nID, QWidget* parent /*= nullptr*/)
+    CPushButton::CPushButton(r_int32 nID, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QPushButton>(parent)
         , c_nID(nID)
         , m_iconAlign(PIA_INVALID)
@@ -18,14 +18,14 @@ namespace tkb
         init();
     }
 
-    CPushButton::CPushButton(int nID, EThemeImage eImage, QWidget* parent /*= nullptr*/)
+    CPushButton::CPushButton(r_int32 nID, EThemeImage eImage, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QPushButton>(parent)
         , c_nID(nID)
     {
         init();
     }
 
-    CPushButton::CPushButton(int nID, const QString& qsImgFile, QWidget* parent /*= nullptr*/)
+    CPushButton::CPushButton(r_int32 nID, const QString& qsImgFile, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QPushButton>(parent)
         , c_nID(nID)
         , m_iconAlign(PIA_INVALID)
@@ -34,14 +34,14 @@ namespace tkb
         setImage(qsImgFile);
     }
 
-    CPushButton::CPushButton(int nID, const QString& qsImgFile, const CButtonColor& color, QWidget* parent /*= nullptr*/)
+    CPushButton::CPushButton(r_int32 nID, const QString& qsImgFile, const CButtonColor& color, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QPushButton>(parent)
         , c_nID(nID)
     {
         init();
     }
 
-    CPushButton::CPushButton(int nID, const QString& qsImgFile, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent /*= nullptr*/)
+    CPushButton::CPushButton(r_int32 nID, const QString& qsImgFile, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent /*= nullptr*/)
         : CEventWidgetT<QPushButton>(parent)
         , c_nID(nID)
     {
@@ -102,32 +102,32 @@ namespace tkb
         bool bBold = ((TPS_HOVER == status || TPS_DOWN == status) && showUnderline());
         CSimpleText tx(text(), getTextColor(), m_fontKey);
         QSize size = tx.getSize(bBold);
-        int nWidth = 0;
-        int nHeight = 0;
+        r_int32 nWidth = 0;
+        r_int32 nHeight = 0;
         if (Qt::Horizontal == m_nTextDirection)
         {
             if (nullptr != m_pImgIcon && m_nTextIconSpace >= 0)
             {
                 nWidth += (m_pImgIcon->width() + m_nTextIconSpace);
-                nHeight = qMax<int>(nHeight, m_pImgIcon->height());
+                nHeight = qMax<r_int32>(nHeight, m_pImgIcon->height());
             }
             nWidth += size.width();
-            nHeight = qMax<int>(nHeight, size.height());
+            nHeight = qMax<r_int32>(nHeight, size.height());
         }
         else
         {
             if (nullptr != m_pImgIcon && m_nTextIconSpace >= 0)
             {
-                nWidth += qMax<int>(nWidth, m_pImgIcon->width());
+                nWidth += qMax<r_int32>(nWidth, m_pImgIcon->width());
                 nHeight += (m_pImgIcon->height() + m_nTextIconSpace);
             }
-            nWidth += qMax<int>(nWidth, size.width());
+            nWidth += qMax<r_int32>(nWidth, size.width());
             nHeight += size.height();
         }
         return QSize(nWidth, nHeight);
     }
 
-    int CPushButton::id() const
+    r_int32 CPushButton::id() const
     {
         return c_nID;
     }
@@ -139,7 +139,7 @@ namespace tkb
         update();
     }
 
-    void CPushButton::setIcon(const QString& qsIconFile, EIconAlign align/* = PIA_BEFORE_TEXT*/, int nTextIconSpace/* = 5*/)
+    void CPushButton::setIcon(const QString& qsIconFile, EIconAlign align/* = PIA_BEFORE_TEXT*/, r_int32 nTextIconSpace/* = 5*/)
     {
         tku::safeDeletePtr(m_pImgIcon);
         m_pImgIcon = new CNStateImage(qsIconFile, _C_BII_COUNT);
@@ -179,7 +179,7 @@ namespace tkb
         }
     }
 
-    void CPushButton::setJiuGongImageImpl(const QString& qsImgFile, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2)
+    void CPushButton::setJiuGongImageImpl(const QString& qsImgFile, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2)
     {
         m_qsImagFile = qsImgFile;
         tku::safeDeletePtr(m_pBackgroungImg);
@@ -187,13 +187,13 @@ namespace tkb
         update();
     }
 
-    void CPushButton::setJiuGongImageImpl(const QString& qsImgFile, const QList<int>& XSplitList, const QList<int>& YSplitList)
+    void CPushButton::setJiuGongImageImpl(const QString& qsImgFile, const QList<r_int32>& XSplitList, const QList<r_int32>& YSplitList)
     {
         m_qsImagFile = qsImgFile;
         tku::safeDeletePtr(m_pBackgroungImg);
-        int* aryXSplits = (int*)malloc(sizeof(int) * XSplitList.size());
-        int* aryYSplits = (int*)malloc(sizeof(int) * YSplitList.size());
-        for (int i = 0; i < XSplitList.size(); ++i)
+        r_int32* aryXSplits = (r_int32*)malloc(sizeof(r_int32) * XSplitList.size());
+        r_int32* aryYSplits = (r_int32*)malloc(sizeof(r_int32) * YSplitList.size());
+        for (r_int32 i = 0; i < XSplitList.size(); ++i)
         {
             aryXSplits[i] = XSplitList[i];
             aryYSplits[i] = YSplitList[i];
@@ -215,7 +215,7 @@ namespace tkb
         update();
     }
 
-    void CPushButton::setRadius(int nRadius)
+    void CPushButton::setRadius(r_int32 nRadius)
     {
         m_nRadius = nRadius;
         update();
@@ -236,12 +236,12 @@ namespace tkb
         setCheckable(BDS_NORMAL != eDownStyle);
     }
 
-    int CPushButton::getMinWidth() const
+    r_int32 CPushButton::getMinWidth() const
     {
         CSimpleText tx(text(), getTextColor(), m_fontKey);
         if (Qt::Horizontal == m_nTextDirection)
         {
-            int nWidth = tx.getSize().width();
+            r_int32 nWidth = tx.getSize().width();
             if (nullptr != m_pImgIcon)
             {
                 nWidth += (m_nTextIconSpace + m_pImgIcon->width());
@@ -250,8 +250,8 @@ namespace tkb
         }
         else
         {
-            int nHeight = 0;
-            for (int i = 0; i < text().size(); i++)
+            r_int32 nHeight = 0;
+            for (r_int32 i = 0; i < text().size(); i++)
             {
                 CSimpleText txTemp(text().mid(i, 1), getTextColor(), m_fontKey);
                 QSize tempSize = txTemp.getSize();
@@ -470,27 +470,27 @@ namespace tkb
             );
 
             QSize size(0, 0);
-            for (int i = 0; i < text().size(); i++)
+            for (r_int32 i = 0; i < text().size(); i++)
             {
                 CSimpleText txTemp(text().mid(i, 1), getTextColor(), m_fontKey);
-                size.setWidth(qMax<int>(size.width(), txTemp.getSize().width()));
+                size.setWidth(qMax<r_int32>(size.width(), txTemp.getSize().width()));
                 size.setHeight(size.height() + txTemp.getSize().height());
             }
 
-            int nIconTop = -1;
-            int nTextTop = rtInner.top() + (rtInner.height() - size.height()) / 2;
+            r_int32 nIconTop = -1;
+            r_int32 nTextTop = rtInner.top() + (rtInner.height() - size.height()) / 2;
 
             if (nullptr != m_pImgIcon)
             {
                 if (PIA_BEFORE_TEXT == m_iconAlign)
                 {
-                    int nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height();
+                    r_int32 nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height();
                     nIconTop = rtInner.top() + (rtInner.height() - nTotalHeight) / 2;
                     nTextTop = nIconTop + m_nTextIconSpace + m_pImgIcon->height();
                 }
                 else if (PIA_AFTER_TEXT == m_iconAlign)
                 {
-                    int nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height();
+                    r_int32 nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height();
                     nTextTop = rtInner.top() + (rtInner.height() - nTotalHeight) / 2;
                     nIconTop = nTextTop + m_nTextIconSpace + size.height();
                 }
@@ -505,9 +505,9 @@ namespace tkb
 
             }
 
-            int nTempTextTop = nTextTop;
+            r_int32 nTempTextTop = nTextTop;
 
-            for (int i = 0; i < text().size(); i++)
+            for (r_int32 i = 0; i < text().size(); i++)
             {
                 CSimpleText txTemp(text().mid(i, 1), getTextColor(), m_fontKey);
                 QSize tempSize = txTemp.getSize();
@@ -531,14 +531,14 @@ namespace tkb
 
             CSimpleText tx(text(), getTextColor(), m_fontKey);
             QSize size = tx.getSize();
-            int nIconLeft = -1;
-            int nIconTop = -1;
-            int nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
+            r_int32 nIconLeft = -1;
+            r_int32 nIconTop = -1;
+            r_int32 nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
 
-            int nLineLeft = nTextLeft;
-            int nLineRight = nTextLeft + size.width();
-            int nInnerHeight = text().isEmpty() ? m_marginInfo.top() : size.height();
-            int nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
+            r_int32 nLineLeft = nTextLeft;
+            r_int32 nLineRight = nTextLeft + size.width();
+            r_int32 nInnerHeight = text().isEmpty() ? m_marginInfo.top() : size.height();
+            r_int32 nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
 
             m_iconOrTextStartPoint = QPoint(nTextLeft, nTextTop);
 
@@ -546,7 +546,7 @@ namespace tkb
             {
                 if (PIA_BEFORE_TEXT == m_iconAlign)
                 {
-                    int nTotalWidth = size.width() + m_nTextIconSpace + m_pImgIcon->width();
+                    r_int32 nTotalWidth = size.width() + m_nTextIconSpace + m_pImgIcon->width();
                     nIconLeft = rtInner.left() + (rtInner.width() - nTotalWidth) / 2;
                     nIconTop = rtInner.top() + (rtInner.height() - m_pImgIcon->height()) / 2;
 
@@ -558,7 +558,7 @@ namespace tkb
                 }
                 else if (PIA_AFTER_TEXT == m_iconAlign)
                 {
-                    int nTotalWidth = size.width() + m_nTextIconSpace + m_pImgIcon->width();
+                    r_int32 nTotalWidth = size.width() + m_nTextIconSpace + m_pImgIcon->width();
                     nTextLeft = rtInner.left() + (rtInner.width() - nTotalWidth) / 2;
                     nIconLeft = nTextLeft + m_nTextIconSpace + size.width();
                     nIconTop = rtInner.top() + (rtInner.height() - m_pImgIcon->height()) / 2;
@@ -570,8 +570,8 @@ namespace tkb
                 }
                 else if (PIA_ABOVE_TEXT == m_iconAlign)
                 {
-                    int nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height() + m_nLineTextSpace + m_nLineWidth;;
-                    int nTotalWidth = (size.width() > m_pImgIcon->width()) ? size.width() : m_pImgIcon->width();
+                    r_int32 nTotalHeight = size.height() + m_nTextIconSpace + m_pImgIcon->height() + m_nLineTextSpace + m_nLineWidth;;
+                    r_int32 nTotalWidth = (size.width() > m_pImgIcon->width()) ? size.width() : m_pImgIcon->width();
 
                     nIconLeft = rtInner.left() + (rtInner.width() - m_pImgIcon->width()) / 2;
                     nIconTop = rtInner.top() + (rtInner.height() - nTotalHeight) / 2;

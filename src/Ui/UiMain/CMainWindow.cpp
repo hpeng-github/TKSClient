@@ -66,7 +66,7 @@ namespace tkc
         IDockWindow::showInRect(rt);
     }
 
-    void CMainWindow::showInScreen(int nScreenID)
+    void CMainWindow::showInScreen(r_int32 nScreenID)
     {
         IDockWindow::showInScreen(nScreenID);
     }
@@ -155,7 +155,7 @@ namespace tkc
         }
     }
 
-    int CMainWindow::borderMargin() const
+    r_int32 CMainWindow::borderMargin() const
     {
         return 0;
     }
@@ -186,7 +186,7 @@ namespace tkc
         tkb::IDockWindow::paintEvent(e);
     }
 
-    bool CMainWindow::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CMainWindow::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -211,7 +211,7 @@ namespace tkc
         case tkb::EVT_STATUSBAR_INDEX_CLICK:
             mainMenuChange(tkb::G_ID_QUOTE);
             QTimer::singleShot(50, this, [this]() {
-                auto it = m_mapPanelManager.find(tkb::G_ID_QUOTE);
+                std::map<r_int32, tkb::IDockManager*>::iterator it = m_mapPanelManager.find(tkb::G_ID_QUOTE);
                 if (it != m_mapPanelManager.end())
                 {
                     CQuotePanelManager* pQuoteMgr = dynamic_cast<CQuotePanelManager*>(it->second);
@@ -223,7 +223,7 @@ namespace tkc
         case tkb::EVT_STATUSBAR_WATCHLIST_CLICK:
             mainMenuChange(tkb::G_ID_QUOTE);
             QTimer::singleShot(50, this, [this]() {
-                auto it = m_mapPanelManager.find(tkb::G_ID_QUOTE);
+                std::map<r_int32, tkb::IDockManager*>::iterator it = m_mapPanelManager.find(tkb::G_ID_QUOTE);
                 if (it != m_mapPanelManager.end())
                 {
                     CQuotePanelManager* pQuoteMgr = dynamic_cast<CQuotePanelManager*>(it->second);
@@ -237,7 +237,7 @@ namespace tkc
         }
     }
 
-    bool CMainWindow::handleButtonClicked(int nSenderID, int uIntParam, QString qsParam, void* pParam)
+    bool CMainWindow::handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam)
     {
         return false;
     }
@@ -262,7 +262,7 @@ namespace tkc
         if (pKeyEvent->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))
             return false;
 
-        int key = pKeyEvent->key();
+        r_int32 key = pKeyEvent->key();
         QString qsText = pKeyEvent->text();
 
         // 只拦截可打印字符 (字母/数字)
@@ -309,7 +309,7 @@ namespace tkc
         // 定位: 右边贴主窗口右边缘, 下面贴状态栏上边缘
         QRect rtGeo = geometry();
         QPoint ptGlobal = mapToGlobal(QPoint(rtGeo.x(), rtGeo.y()));
-        int nStatusH = (m_pStatusBar) ? m_pStatusBar->height() : 0;
+        r_int32 nStatusH = (m_pStatusBar) ? m_pStatusBar->height() : 0;
         QPoint ptBottomRight(ptGlobal.x() + rtGeo.width(),
                              ptGlobal.y() + rtGeo.height() - nStatusH);
         s_pDialog->positionAt(ptBottomRight);
@@ -323,14 +323,14 @@ namespace tkc
                 if (pQuotePanel)
                     pQuotePanel->showDetail(s_pDialog->selectedStockKey());
             }
-            else if (s_pDialog->selectedMenuId() > 0)
+            else if (s_pDialog->selectedMenuID() > 0)
             {
-                mainMenuChange(s_pDialog->selectedMenuId());
+                mainMenuChange(s_pDialog->selectedMenuID());
             }
         }
     }
 
-    void CMainWindow::mainMenuChange(int nID)
+    void CMainWindow::mainMenuChange(r_int32 nID)
     {
         m_nMainMenuID = nID;
 
@@ -342,7 +342,7 @@ namespace tkc
 
         if (m_pCentralLayout)
         {
-            map<int, tkb::IDockManager*>::iterator iter = m_mapPanelManager.find(nID);
+            map<r_int32, tkb::IDockManager*>::iterator iter = m_mapPanelManager.find(nID);
             if (m_mapPanelManager.end() != iter)
             {
                 m_pCurrentDockPanel = iter->second;
@@ -362,7 +362,7 @@ namespace tkc
         }
     }
 
-    tkb::IDockManager* CMainWindow::createDockPanel(int nID)
+    tkb::IDockManager* CMainWindow::createDockPanel(r_int32 nID)
     {
         tkb::IDockManager* pDockPanelManager = nullptr;
         switch (nID)

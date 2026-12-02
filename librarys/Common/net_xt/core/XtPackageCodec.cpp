@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx_3rd.h"
 /**
  *  XtPackageCodec.cpp — encode/decode with Zstd, LZ4, Zlib support
  *
@@ -104,7 +104,7 @@ ByteVec XtPackageCodec::decompress(XtCompressMethod method, ByteSpan data)
 // Encode (outbound)
 // ────────────────────────────────────────────────────────
 
-ByteVec XtPackageCodec::encode(std::uint16_t cmd, std::uint32_t seq, ByteSpan payload)
+ByteVec XtPackageCodec::encode(r_uint16 cmd, r_uint32 seq, ByteSpan payload)
 {
     if (seq == 0)
         seq = nextSeq();
@@ -124,7 +124,7 @@ ByteVec XtPackageCodec::encode(std::uint16_t cmd, std::uint32_t seq, ByteSpan pa
 
     // Step 3: Build header + payload
     XtPackageHeader header;
-    header.length = static_cast<std::uint32_t>(kXtHeaderLength + processed.size());
+    header.length = static_cast<r_uint32>(kXtHeaderLength + processed.size());
     header.seq    = seq;
     header.cmd    = cmd;
     header.flags  = 0;
@@ -182,7 +182,7 @@ ByteVec XtPackageCodec::compressZlib(ByteSpan data)
     ByteVec out(bound);
 
     uLongf outLen = bound;
-    int ret = compress2(
+    r_int32 ret = compress2(
         reinterpret_cast<Bytef*>(out.data()),
         &outLen,
         reinterpret_cast<const Bytef*>(data.data()),
@@ -209,7 +209,7 @@ ByteVec XtPackageCodec::decompressZlib(ByteSpan data)
     if (outLen < 256) outLen = 256;
 
     ByteVec out;
-    int ret = Z_BUF_ERROR;
+    r_int32 ret = Z_BUF_ERROR;
 
     while (ret == Z_BUF_ERROR) {
         out.resize(outLen);
@@ -285,7 +285,7 @@ ByteVec XtPackageCodec::decompressZstd(ByteSpan data)
         return {};
 
     // Get decompressed size from frame header
-    unsigned long long frameContentSize = ZSTD_getFrameContentSize(data.data(), data.size());
+    r_uint64 frameContentSize = ZSTD_getFrameContentSize(data.data(), data.size());
 
     size_t outLen;
     if (frameContentSize != ZSTD_CONTENTSIZE_UNKNOWN &&
@@ -345,15 +345,15 @@ ByteVec XtPackageCodec::compressLz4(ByteSpan data)
     if (data.empty())
         return {};
 
-    int bound = LZ4_compressBound(static_cast<int>(data.size()));
-    ByteVec out(bound);
+    r_int32 nBound = LZ4_compressBound(static_cast<r_int32>(data.size()));
+    ByteVec out(nBound);
 
     // LZ4_compress_default returns compressed size, or 0 on failure
-    int outLen = LZ4_compress_default(
+    r_int32 outLen = LZ4_compress_default(
         reinterpret_cast<const char*>(data.data()),
         reinterpret_cast<char*>(out.data()),
-        static_cast<int>(data.size()),
-        bound);
+        static_cast<r_int32>(data.size()),
+        nBound);
 
     if (outLen <= 0)
         return ByteVec(data.begin(), data.end()); // fallback: uncompressed
@@ -373,7 +373,7 @@ ByteVec XtPackageCodec::decompressLz4(ByteSpan data)
 
     // LZ4 doesn't store original size in the frame — we need to guess.
     // Strategy: try increasingly larger buffers.
-    int outLen = static_cast<int>(data.size()) * 4;
+    r_int32 outLen = static_cast<r_int32>(data.size()) * 4;
     if (outLen < 256) outLen = 256;
 
     ByteVec out;
@@ -382,10 +382,10 @@ ByteVec XtPackageCodec::decompressLz4(ByteSpan data)
         out.resize(outLen);
 
         // LZ4_decompress_safe returns decompressed size, or negative on error
-        int ret = LZ4_decompress_safe(
+        r_int32 ret = LZ4_decompress_safe(
             reinterpret_cast<const char*>(data.data()),
             reinterpret_cast<char*>(out.data()),
-            static_cast<int>(data.size()),
+            static_cast<r_int32>(data.size()),
             outLen);
 
         if (ret >= 0) {

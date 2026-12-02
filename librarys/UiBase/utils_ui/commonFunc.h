@@ -34,20 +34,20 @@ namespace tkb
 
 
     // int精度转EFormatFlag精度位
-    DLL_TRANS_UIUTILS tku::EFormatFlag precisionToFlag(int nPrecision);
+    DLL_TRANS_UIUTILS tku::EFormatFlag precisionToFlag(r_int32 nPrecision);
 
     // format
-    DLL_TRANS_UIUTILS QString formatInt(int nValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
+    DLL_TRANS_UIUTILS QString formatInt(r_int32 nValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
     DLL_TRANS_UIUTILS QString formatDouble(double dValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
     DLL_TRANS_UIUTILS QString formatDoubleSF(double dValue, tku::EFormatFlag flag = tku::FNF_SEGMENTED_FOUR);
-    DLL_TRANS_UIUTILS QString formatLonglong(long long llValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
+    DLL_TRANS_UIUTILS QString formatLonglong(r_int64 llValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
     // 大数格式化: >=1亿显示"X.XX亿", >=1万显示"X.XX万", 否则原值
     DLL_TRANS_UIUTILS QString formatLargeNumber(double dValue, tku::EFormatFlag flag = tku::FNF_NONE, const QString& qsDefault = "-");
 
     // ui
-    DLL_TRANS_UIUTILS QRect centerRect(const QRect& rt, int nWidth, int nHeight);
+    DLL_TRANS_UIUTILS QRect centerRect(const QRect& rt, r_int32 nWidth, r_int32 nHeight);
     DLL_TRANS_UIUTILS double distance(QPoint p1, QPoint p2);
-    DLL_TRANS_UIUTILS void limitWidth(QString& qsText, const QFont& fnt, int nWidth, const QString& qsPostFix);
-    DLL_TRANS_UIUTILS QSize limitWidth(QVector<QStaticTextQtr>& texts, int nWidth, const QVector<QStaticTextQtr>& postfix);
+    DLL_TRANS_UIUTILS void limitWidth(QString& qsText, const QFont& fnt, r_int32 nWidth, const QString& qsPostFix);
+    DLL_TRANS_UIUTILS QSize limitWidth(QVector<QStaticTextQtr>& texts, r_int32 nWidth, const QVector<QStaticTextQtr>& postfix);
 }
 #endif

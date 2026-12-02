@@ -83,7 +83,7 @@ namespace tkc
 
         // Logo 右侧竖分隔线（高16px居中）
         // 位置 = leftMargin(14) + menuBtn(32) + spacing(8) + logo(22) + spacing/2(4) = 80
-        int logoRightX = 80;
+        r_int32 logoRightX = 80;
         QColor sepColor = TK_CLR(CLR_LINE_SPILTTER);
         sepColor.setAlpha(120);
         painter.setPen(QPen(sepColor, 1));
@@ -103,7 +103,7 @@ namespace tkc
         tkb::CWidget::resetLayout(sz);
     }
 
-    bool CMainTitleBar::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CMainTitleBar::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return tkb::CWidget::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
@@ -111,15 +111,15 @@ namespace tkc
     void CMainTitleBar::createUi()
     {
         // TODO: 尺寸后续补充到 CThemeDef::EThemeMetrics
-        const int TITLE_BAR_HEIGHT = 48;
-        const int TITLE_BTN_SIZE   = 32;
-        const int WIN_BTN_WIDTH    = 40;   // 窗口控制按钮
-        const int WIN_BTN_HEIGHT   = 32;   // 不占满标题栏高度
-        const int ICON_SIZE        = 18;
-        const int ICON_SIZE_WIN    = 12;   // 窗口控制图标
-        const int LOGO_SIZE        = 22;
-        const int SPACING_MD       = 14;
-        const int SPACING_SM       = 8;
+        const r_int32 TITLE_BAR_HEIGHT = 48;
+        const r_int32 TITLE_BTN_SIZE   = 32;
+        const r_int32 WIN_BTN_WIDTH    = 40;   // 窗口控制按钮
+        const r_int32 WIN_BTN_HEIGHT   = 32;   // 不占满标题栏高度
+        const r_int32 ICON_SIZE        = 18;
+        const r_int32 ICON_SIZE_WIN    = 12;   // 窗口控制图标
+        const r_int32 LOGO_SIZE        = 22;
+        const r_int32 SPACING_MD       = 14;
+        const r_int32 SPACING_SM       = 8;
 
         QColor normalColor = TK_CLR(CLR_TXT_Normal);
         QColor hoverColor  = TK_CLR(CLR_TXT_DetailsNormal);
@@ -180,12 +180,12 @@ namespace tkc
         pTitleLayout->addStretchSpace(1);
 
         // === 右侧：窗口控制按钮（贴边，上对齐） ===
-        QString winBtnStyle = QStringLiteral(
+        QString qsWinBtnStyle = QStringLiteral(
             "QPushButton { border: none; border-radius: 4px; background: transparent; }"
             "QPushButton:hover { background: rgba(128,128,128,120); }"
             "QPushButton:pressed { background: rgba(128,128,128,80); }"
         );
-        QString closeBtnStyle = QStringLiteral(
+        QString qsCloseBtnStyle = QStringLiteral(
             "QPushButton { border: none; border-radius: 4px; background: transparent; }"
             "QPushButton:hover { background: #E04040; }"
             "QPushButton:pressed { background: #C03030; }"
@@ -202,7 +202,7 @@ namespace tkc
         }));
         impl->m_pMinButton->setIconSize(QSize(ICON_SIZE_WIN, ICON_SIZE_WIN));
         impl->m_pMinButton->setAttribute(Qt::WA_StyledBackground, true);
-        impl->m_pMinButton->setStyleSheet(winBtnStyle);
+        impl->m_pMinButton->setStyleSheet(qsWinBtnStyle);
         pTitleLayout->addFixedWidget(impl->m_pMinButton, tkb::WAC_FORWARD);
 
         impl->m_pMaxButton = new QPushButton(pTitleLayout);
@@ -216,7 +216,7 @@ namespace tkc
         }));
         impl->m_pMaxButton->setIconSize(QSize(ICON_SIZE_WIN, ICON_SIZE_WIN));
         impl->m_pMaxButton->setAttribute(Qt::WA_StyledBackground, true);
-        impl->m_pMaxButton->setStyleSheet(winBtnStyle);
+        impl->m_pMaxButton->setStyleSheet(qsWinBtnStyle);
         pTitleLayout->addFixedWidget(impl->m_pMaxButton, tkb::WAC_FORWARD);
 
         impl->m_pCloseButton = new QPushButton(pTitleLayout);
@@ -230,13 +230,13 @@ namespace tkc
         }));
         impl->m_pCloseButton->setIconSize(QSize(ICON_SIZE_WIN, ICON_SIZE_WIN));
         impl->m_pCloseButton->setAttribute(Qt::WA_StyledBackground, true);
-        impl->m_pCloseButton->setStyleSheet(closeBtnStyle);
+        impl->m_pCloseButton->setStyleSheet(qsCloseBtnStyle);
         pTitleLayout->addFixedWidget(impl->m_pCloseButton, tkb::WAC_FORWARD);
 
         setInnerStretchWidget(pTitleLayout);
 
         // 菜单按钮 hover
         impl->m_pMenuButton->setAttribute(Qt::WA_StyledBackground, true);
-        impl->m_pMenuButton->setStyleSheet(winBtnStyle);
+        impl->m_pMenuButton->setStyleSheet(qsWinBtnStyle);
     }
 }

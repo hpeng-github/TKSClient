@@ -1,4 +1,4 @@
-#include "CDockArea.h"
+﻿#include "CDockArea.h"
 
 #include "CAutoHidePanel.h"
 #include "CAutoHideTab.h"
@@ -39,15 +39,15 @@ namespace tkb
 
         }
 
-        int count() const { return m_Widgets.count(); }
-        int indexOf(QWidget* w) const { return m_Widgets.indexOf(w); }
-        int currentIndex() const{ return m_nCurrentIndex; }
+        r_int32 count() const { return m_Widgets.count(); }
+        r_int32 indexOf(QWidget* w) const { return m_Widgets.indexOf(w); }
+        r_int32 currentIndex() const{ return m_nCurrentIndex; }
         bool isEmpty() const { return m_Widgets.empty(); }
         QRect geometry() const { return m_Widgets.empty() ? QRect() : currentWidget()->geometry(); }
-        QWidget* widget(int nIndex) const { return (nIndex < m_Widgets.size()) ? m_Widgets.at(nIndex) : nullptr; }
+        QWidget* widget(r_int32 nIndex) const { return (nIndex < m_Widgets.size()) ? m_Widgets.at(nIndex) : nullptr; }
         QWidget* currentWidget() const { return m_pCurrentWidget; }
 
-        void insertWidget(int nIndex, QWidget* pWidget)
+        void insertWidget(r_int32 nIndex, QWidget* pWidget)
         {
             pWidget->setParent(nullptr);
             if (nIndex < 0)
@@ -88,7 +88,7 @@ namespace tkb
             m_Widgets.removeOne(pWidget);
         }
 
-        void slotSetCurrentIndex(int nIndex)
+        void slotSetCurrentIndex(r_int32 nIndex)
         {
             QWidget* prev = currentWidget();
             QWidget* next = widget(nIndex);
@@ -129,7 +129,7 @@ namespace tkb
         }
 
     private:
-        int                                     m_nCurrentIndex;
+        r_int32                                     m_nCurrentIndex;
         QWidget*                                m_pCurrentWidget;
         QBoxLayout*                             m_pParentLayout;
         QList<QWidget*>                         m_Widgets;
@@ -157,11 +157,11 @@ namespace tkb
         }
 
 
-        int dockWidgetIndex(IDockableWidget* pDockWidget) const { return pDockWidget->property(INDEX_PROPERTY).toInt(); }
+        r_int32 dockWidgetIndex(IDockableWidget* pDockWidget) const { return pDockWidget->property(INDEX_PROPERTY).toInt(); }
         QAction* dockWidgetTabAction(IDockableWidget* pDockWidget) const { return qvariant_cast<QAction*>(pDockWidget->property(ACTION_PROPERTY)); }
-        IDockableWidget* dockWidgetAt(int nIndex) { return qobject_cast<IDockableWidget*>(m_pContentsLayout->widget(nIndex)); }
+        IDockableWidget* dockWidgetAt(r_int32 nIndex) { return qobject_cast<IDockableWidget*>(m_pContentsLayout->widget(nIndex)); }
         CDockTabBar* tabBar() const { return m_pTitleBar->tabBar(); }
-        CDockTabPage* tabWidgetAt(int nIndex) { return dockWidgetAt(nIndex)->tabWidget(); }
+        CDockTabPage* tabWidgetAt(r_int32 nIndex) { return dockWidgetAt(nIndex)->tabWidget(); }
 
         void createTitleBar()
         {
@@ -218,9 +218,9 @@ namespace tkb
         void updateMinimumSizeHint()
         {
             m_minSizeHint = QSize();
-            for (int i = 0; i < m_pContentsLayout->count(); ++i)
+            for (r_int32 i = 0; i < m_pContentsLayout->count(); ++i)
             {
-                auto pWidget = m_pContentsLayout->widget(i);
+                QWidget* pWidget = m_pContentsLayout->widget(i);
                 m_minSizeHint.setHeight(qMax(m_minSizeHint.height(), pWidget->minimumSizeHint().height()));
                 m_minSizeHint.setWidth(qMax(m_minSizeHint.width(), pWidget->minimumSizeHint().width()));
             }
@@ -298,7 +298,7 @@ namespace tkb
         insertDockWidget(impl->m_pContentsLayout->count(), pDockWidget);
     }
 
-    void CDockArea::insertDockWidget(int nIndex, IDockableWidget* pDockWidget, bool bActivate)
+    void CDockArea::insertDockWidget(r_int32 nIndex, IDockableWidget* pDockWidget, bool bActivate)
     {
         if (nIndex < 0 || nIndex > impl->m_pContentsLayout->count())
         {
@@ -435,14 +435,14 @@ namespace tkb
         }
     }
 
-    void CDockArea::slotTabCloseRequested(int nIndex)
+    void CDockArea::slotTabCloseRequested(r_int32 nIndex)
     {
         dockWidget(nIndex)->slotRequestCloseDockWidget();
     }
 
     IDockableWidget* CDockArea::currentDockWidget() const
     {
-        int m_nCurrentIndex = currentIndex();
+        r_int32 m_nCurrentIndex = currentIndex();
         if (m_nCurrentIndex < 0)
         {
             return nullptr;
@@ -463,7 +463,7 @@ namespace tkb
 
     void CDockArea::internalSetCurrentDockWidget(IDockableWidget* pDockWidget)
     {
-        int nIndex = index(pDockWidget);
+        r_int32 nIndex = index(pDockWidget);
         if (nIndex < 0)
         {
             return;
@@ -473,7 +473,7 @@ namespace tkb
         pDockWidget->setClosedState(false); // Set current index can show the widget without changing the close state, added to keep the close state consistent
     }
 
-    void CDockArea::slotSetCurrentIndex(int nIndex)
+    void CDockArea::slotSetCurrentIndex(r_int32 nIndex)
     {
         CDockTabBar* pTabBar = impl->tabBar();
         if (nIndex < 0 || nIndex >(pTabBar->count() - 1))
@@ -481,8 +481,8 @@ namespace tkb
             return;
         }
 
-        auto cw = impl->m_pContentsLayout->currentWidget();
-        auto nw = impl->m_pContentsLayout->widget(nIndex);
+        QWidget* cw = impl->m_pContentsLayout->currentWidget();
+        QWidget* nw = impl->m_pContentsLayout->widget(nIndex);
         if (cw == nw && !nw->isHidden())
         {
             return;
@@ -496,7 +496,7 @@ namespace tkb
     }
 
 
-    int CDockArea::currentIndex() const
+    r_int32 CDockArea::currentIndex() const
     {
         return impl->m_pContentsLayout->currentIndex();
     }
@@ -511,7 +511,7 @@ namespace tkb
         return impl->m_pContentsLayout->geometry();
     }
 
-    int CDockArea::index(IDockableWidget* pDockWidget)
+    r_int32 CDockArea::index(IDockableWidget* pDockWidget)
     {
         return impl->m_pContentsLayout->indexOf(pDockWidget);
     }
@@ -519,7 +519,7 @@ namespace tkb
     QList<IDockableWidget*> CDockArea::dockWidgets() const
     {
         QList<IDockableWidget*> dockWidgetList;
-        for (int i = 0; i < impl->m_pContentsLayout->count(); ++i)
+        for (r_int32 i = 0; i < impl->m_pContentsLayout->count(); ++i)
         {
             dockWidgetList.append(dockWidget(i));
         }
@@ -527,10 +527,10 @@ namespace tkb
     }
 
 
-    int CDockArea::openDockWidgetsCount() const
+    r_int32 CDockArea::openDockWidgetsCount() const
     {
-        int nCount = 0;
-        for (int i = 0; i < impl->m_pContentsLayout->count(); ++i)
+        r_int32 nCount = 0;
+        for (r_int32 i = 0; i < impl->m_pContentsLayout->count(); ++i)
         {
             if (!dockWidget(i)->isClosed())
             {
@@ -544,7 +544,7 @@ namespace tkb
     QList<IDockableWidget*> CDockArea::openedDockWidgets() const
     {
         QList<IDockableWidget*> dockWidgetList;
-        for (int i = 0; i < impl->m_pContentsLayout->count(); ++i)
+        for (r_int32 i = 0; i < impl->m_pContentsLayout->count(); ++i)
         {
             IDockableWidget* pDockWidget = dockWidget(i);
             if (!pDockWidget->isClosed())
@@ -555,9 +555,9 @@ namespace tkb
         return dockWidgetList;
     }
 
-    int CDockArea::indexOfFirstOpenDockWidget() const
+    r_int32 CDockArea::indexOfFirstOpenDockWidget() const
     {
-        for (int i = 0; i < impl->m_pContentsLayout->count(); ++i)
+        for (r_int32 i = 0; i < impl->m_pContentsLayout->count(); ++i)
         {
             if (!dockWidget(i)->isClosed())
             {
@@ -567,18 +567,18 @@ namespace tkb
         return -1;
     }
 
-    int CDockArea::dockWidgetsCount() const
+    r_int32 CDockArea::dockWidgetsCount() const
     {
         return impl->m_pContentsLayout->count();
     }
 
-    IDockableWidget* CDockArea::dockWidget(int nIndex) const
+    IDockableWidget* CDockArea::dockWidget(r_int32 nIndex) const
     {
         return qobject_cast<IDockableWidget*>(impl->m_pContentsLayout->widget(nIndex));
     }
 
 
-    void CDockArea::slotReorderDockWidget(int nFromIndex, int nToIndex)
+    void CDockArea::slotReorderDockWidget(r_int32 nFromIndex, r_int32 nToIndex)
     {
         if (nFromIndex >= impl->m_pContentsLayout->count() || nFromIndex < 0
             || nToIndex >= impl->m_pContentsLayout->count() || nToIndex < 0 || nFromIndex == nToIndex)
@@ -625,7 +625,7 @@ namespace tkb
 
         if (isAutoHideFeatureEnabled())
         {
-            auto tabBar = impl->m_pTitleBar->tabBar();
+            CDockTabBar* tabBar = impl->m_pTitleBar->tabBar();
             tabBar->setVisible(!bAutoHide);  // Never show tab bar when auto hidden
             impl->m_pTitleBar->autoHideTitleLabel()->setVisible(bAutoHide);  // Always show when auto hidden, never otherwise
             updateTitleBarButtonVisibility(pPanel->topLevelDockArea() == this);
@@ -682,7 +682,7 @@ namespace tkb
 
         TK_PRINT("CDockArea::saveState TabCount: " << impl->m_pContentsLayout->count()
             << " Current: " << qsName);
-        for (int i = 0; i < impl->m_pContentsLayout->count(); ++i)
+        for (r_int32 i = 0; i < impl->m_pContentsLayout->count(); ++i)
         {
             dockWidget(i)->saveState(s);
         }
@@ -694,7 +694,7 @@ namespace tkb
     {
         bool bOk;
 #ifdef ADS_DEBUG_PRINT
-        int nTabs = s.attributes().value("Tabs").toInt(&bOk);
+        r_int32 nTabs = s.attributes().value("Tabs").toInt(&bOk);
         if (!bOk)
         {
             return false;
@@ -755,7 +755,7 @@ namespace tkb
                 pDockWidget->autoHidePanel()->cleanupAndDelete();
             }
 
-            // We hide the m_pDockArea here to prevent the short display (the flashing)
+            // We hide the m_pDockArea here to prevent the r_int16 display (the flashing)
             // of the dock areas during application startup
             m_pDockArea->hide();
             m_pDockArea->addDockWidget(pDockWidget);
@@ -792,7 +792,7 @@ namespace tkb
             {
                 IDockableWidget* pNextDockWidget = openDockWidgets[openDockWidgets.count() - 2];
                 // search backwards for widget with tab
-                for (int i = openDockWidgets.count() - 2; i >= 0; --i)
+                for (r_int32 i = openDockWidgets.count() - 2; i >= 0; --i)
                 {
                     IDockableWidget* dw = openDockWidgets[i];
                     if (!dw->features().testFlag(Feat_NoTab))
@@ -806,10 +806,10 @@ namespace tkb
             }
             else
             {
-                int nIndexOfDockWidget = openDockWidgets.indexOf(pDockWidget);
+                r_int32 nIndexOfDockWidget = openDockWidgets.indexOf(pDockWidget);
                 IDockableWidget* pNextDockWidget = openDockWidgets[nIndexOfDockWidget + 1];
                 // search forwards for widget with tab
-                for (int i = nIndexOfDockWidget + 1; i < openDockWidgets.count(); ++i)
+                for (r_int32 i = nIndexOfDockWidget + 1; i < openDockWidgets.count(); ++i)
                 {
                     IDockableWidget* dw = openDockWidgets[i];
                     if (!dw->features().testFlag(Feat_NoTab))
@@ -819,9 +819,9 @@ namespace tkb
                 }
 
                 // search backwards for widget with tab
-                for (int i = nIndexOfDockWidget - 1; i >= 0; --i)
+                for (r_int32 i = nIndexOfDockWidget - 1; i >= 0; --i)
                 {
-                    auto dw = openDockWidgets[i];
+                    IDockableWidget* dw = openDockWidgets[i];
                     if (!dw->features().testFlag(Feat_NoTab))
                     {
                         return dw;
@@ -843,7 +843,7 @@ namespace tkb
         if (OP_And == eMode)
         {
             EDockFeatures features(Feat_All);
-            for (const auto pDockWidget : dockWidgets())
+            for (IDockableWidget* const pDockWidget : dockWidgets())
             {
                 features &= pDockWidget->features();
             }
@@ -852,7 +852,7 @@ namespace tkb
         else
         {
             EDockFeatures features(Feat_None);
-            for (const auto pDockWidget : dockWidgets())
+            for (IDockableWidget* const pDockWidget : dockWidgets())
             {
                 features |= pDockWidget->features();
             }
@@ -974,20 +974,20 @@ namespace tkb
         IDockPanel* pPanel = dockPanel();
         QRect rtContent = pPanel->contentRect();
 
-        int nBorders = BorderNone; // contains all borders that are touched by the dock ware
+        r_int32 nBorders = BorderNone; // contains all borders that are touched by the dock ware
         QPoint ptDockAreaTopLeft = mapTo(pPanel, rect().topLeft());
         QRect rtDockArea = rect();
         rtDockArea.moveTo(ptDockAreaTopLeft);
         const qreal aspectRatio = rtDockArea.width() / (qMax(1, rtDockArea.height()) * 1.0);
         const qreal sizeRatio = (qreal)rtContent.width() / rtDockArea.width();
-        static const int nMinBorderDistance = 16;
+        static const r_int32 nMinBorderDistance = 16;
         bool bHorizontalOrientation = (aspectRatio > 1.0) && (sizeRatio < 3.0);
 
         // measure border distances - a distance less than 16 px means we touch the
         // border
-        int borderDistance[4];
+        r_int32 borderDistance[4];
 
-        int nDistance = qAbs(rtContent.topLeft().y() - rtDockArea.topLeft().y());
+        r_int32 nDistance = qAbs(rtContent.topLeft().y() - rtDockArea.topLeft().y());
         borderDistance[ESideBarLocation::SB_Top] = (nDistance < nMinBorderDistance) ? 0 : nDistance;
         if (!borderDistance[ESideBarLocation::SB_Top])
         {
@@ -1047,7 +1047,7 @@ namespace tkb
         return pSideTab;
     }
 
-    void CDockArea::slotSetAutoHide(bool bEnable, ESideBarLocation location, int nIndex)
+    void CDockArea::slotSetAutoHide(bool bEnable, ESideBarLocation location, r_int32 nIndex)
     {
         if (!isAutoHideFeatureEnabled())
         {
@@ -1071,7 +1071,7 @@ namespace tkb
         }
 
         ESideBarLocation area = (SB_None == location) ? slotCalculateSideTabBarArea() : location;
-        for (const auto pDockWidget : openedDockWidgets())
+        for (IDockableWidget* const pDockWidget : openedDockWidgets())
         {
             if (bEnable == isAutoHide())
             {
@@ -1119,8 +1119,8 @@ namespace tkb
 
     bool CDockArea::containsCentralWidget() const
     {
-        auto centralWidget = dockManager()->centralWidget();
-        for (const auto& dockWidget : dockWidgets())
+        IDockableWidget* centralWidget = dockManager()->centralWidget();
+        for (IDockableWidget* const & dockWidget : dockWidgets())
         {
             if (dockWidget == centralWidget)
             {

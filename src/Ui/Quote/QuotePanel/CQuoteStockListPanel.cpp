@@ -1,4 +1,4 @@
-#include "CQuoteStockListPanel.h"
+﻿#include "CQuoteStockListPanel.h"
 #include "CQuoteSnapshotWidget.h"
 #include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
@@ -6,6 +6,8 @@
 #include <UiResource/CThemeManager.h>
 #include <UiResource/CThemeDef.h>
 #include <quoter/SecurityCategory.h>
+#include <quoter/QuoteMeta.h>
+#include <Env/CUserSettings.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Quote/tks_QuoteStructs.h>
 #include <QtWidgets/QPushButton>
@@ -25,6 +27,8 @@ namespace tkc
         , m_pSnapshotWidget(nullptr)
         , m_pCategoryBar(nullptr)
         , m_pMktBtn(nullptr)
+        , m_nSingleTabCount(0)
+        , m_pContainer(nullptr)
     {
         setBackgroundColor(tkb::CLR_WIDGET_Quote);
         createUi();
@@ -46,7 +50,7 @@ namespace tkc
             m_pSnapshotWidget->setWatchlistMode(bWatchlist);
     }
 
-    bool CQuoteStockListPanel::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CQuoteStockListPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         // 加入/移除自选
         if (nEventID == tkb::EVT_QUOTE_FAVORITE_TOGGLE)
@@ -89,7 +93,7 @@ namespace tkc
             }
             if (nSenderID > ID_VARIETY_ALL)
             {
-                auto it = m_varietyTabMap.find(nSenderID);
+                QMap<r_int32, QPair<QString,r_int32> >::iterator it = m_varietyTabMap.find(nSenderID);
                 if (it != m_varietyTabMap.end() && m_pSnapshotWidget)
                     m_pSnapshotWidget->setFutureMarket(it.value().first, it.value().second);
                 return true;
@@ -113,6 +117,26 @@ namespace tkc
         m_pContainer = pContainer;
 
         setWidget(pContainer, tkb::IDockableWidget::Insert_NoScroll);
+
+        // 根据用户订阅的市场设置默认市场: 股票→0, 期货→1, 期权→2
+        std::vector<tksc::MarketSelectionItem> markets = tksc::CUserSettings::instance()->getMarketSelection();
+        bool bHasStock = false, bHasFuture = false, bHasOption = false;
+        for (const tksc::MarketSelectionItem& m : markets)
+        {
+            if (!m.bSelected) continue;
+            if (isStockMarket(m.strMarket))
+                bHasStock = true;
+            else if (isOptionMarket(m.strMarket))
+                bHasOption = true;
+            else if (isFutureMarket(m.strMarket))
+                bHasFuture = true;
+        }
+        EMarketDropdown eDefault = MARKET_DROPDOWN_STOCK;
+        if (!bHasStock && bHasFuture)
+            eDefault = MARKET_DROPDOWN_FUTURE;
+        else if (!bHasStock && !bHasFuture && bHasOption)
+            eDefault = MARKET_DROPDOWN_OPTION;
+        setMarketDropdownIndex(eDefault);
     }
 
     // 品种定义 (按交易所)
@@ -146,22 +170,22 @@ namespace tkc
         // ── 第一行: 品种行 (仅期货模式可见) ──
         pBar->addTab(ID_VARIETY_ALL, QStringLiteral("全部"), true);
 
-        struct VarSet { const VarietyDef* items; int count; const char* exchange; };
+        struct VarSet { const VarietyDef* items; r_int32 count; const char* exchange; };
         static const VarSet s_varSets[] = {
-            { s_cffexVar, (int)(sizeof(s_cffexVar)/sizeof(s_cffexVar[0])),    "IF"  },
-            { s_shfeVar,  (int)(sizeof(s_shfeVar)/sizeof(s_shfeVar[0])),      "SF"  },
-            { s_dceVar,   (int)(sizeof(s_dceVar)/sizeof(s_dceVar[0])),        "DF"  },
-            { s_czceVar,  (int)(sizeof(s_czceVar)/sizeof(s_czceVar[0])),      "ZF"  },
-            { s_ineVar,   (int)(sizeof(s_ineVar)/sizeof(s_ineVar[0])),        "INE" },
-            { s_gfexVar,  (int)(sizeof(s_gfexVar)/sizeof(s_gfexVar[0])),      "GF"  },
+            { s_cffexVar, (r_int32)(sizeof(s_cffexVar)/sizeof(s_cffexVar[0])),    "IF"  },
+            { s_shfeVar,  (r_int32)(sizeof(s_shfeVar)/sizeof(s_shfeVar[0])),      "SF"  },
+            { s_dceVar,   (r_int32)(sizeof(s_dceVar)/sizeof(s_dceVar[0])),        "DF"  },
+            { s_czceVar,  (r_int32)(sizeof(s_czceVar)/sizeof(s_czceVar[0])),      "ZF"  },
+            { s_ineVar,   (r_int32)(sizeof(s_ineVar)/sizeof(s_ineVar[0])),        "INE" },
+            { s_gfexVar,  (r_int32)(sizeof(s_gfexVar)/sizeof(s_gfexVar[0])),      "GF"  },
         };
-        static const int s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-        for (int i = 0; i < 6; ++i)
+        static const r_int32 s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+        for (r_int32 i = 0; i < 6; ++i)
         {
-            int nLayerBase = s_varietyLayers[i];
-            for (int j = 0; j < s_varSets[i].count; ++j)
+            r_int32 nLayerBase = s_varietyLayers[i];
+            for (r_int32 j = 0; j < s_varSets[i].count; ++j)
             {
-                int nTabID = nLayerBase + 1 + j;
+                r_int32 nTabID = nLayerBase + 1 + j;
                 QString qsLabel = QString::fromLatin1(s_varSets[i].items[j].code) +
                     QStringLiteral(" ") + QString::fromUtf8(s_varSets[i].items[j].name);
                 pBar->addTab(nTabID, qsLabel, true);
@@ -184,7 +208,7 @@ namespace tkc
         if (pMktMenu)
         {
             QObject::connect(pMktMenu, &QMenu::triggered, this, [this, pMktMenu](QAction* act) {
-                int nIndex = pMktMenu->actions().indexOf(act);
+                r_int32 nIndex = pMktMenu->actions().indexOf(act);
                 if (nIndex >= 0)
                     onMarketDropdownChanged(nIndex);
             });
@@ -248,7 +272,7 @@ namespace tkc
         }
 
         // 期货控件组: 6 个交易所标签
-        struct FutureMarketDef { int id; const char* name; };
+        struct FutureMarketDef { r_int32 id; const char* name; };
         static const FutureMarketDef s_futureMarkets[] = {
             { ID_TAB_FUTURE_CFFEX, "中金所" },
             { ID_TAB_FUTURE_SHFE,  "上期所" },
@@ -257,7 +281,7 @@ namespace tkc
             { ID_TAB_FUTURE_INE,   "能源中心" },
             { ID_TAB_FUTURE_GFEX,  "广期所" },
         };
-        for (const auto& fm : s_futureMarkets)
+        for (const FutureMarketDef& fm : s_futureMarkets)
             pBar->addTab(fm.id, QString::fromUtf8(fm.name));
         pBar->setLayerVisible(200000, false);
 
@@ -269,39 +293,39 @@ namespace tkc
         return pBar;
     }
 
-    void CQuoteStockListPanel::applySingleTabFilter(int nTabIndex)
+    void CQuoteStockListPanel::applySingleTabFilter(r_int32 nTabIndex)
     {
         if (nTabIndex < 0 || nTabIndex >= m_nSingleTabCount)
             return;
         setCategoryFilter(m_singleTabFilters[nTabIndex]);
     }
 
-    void CQuoteStockListPanel::onMarketDropdownChanged(int nIndex)
+    void CQuoteStockListPanel::onMarketDropdownChanged(r_int32 nIndex)
     {
-        // nIndex: 0=股票 1=期货 2=期权
+        // nIndex: 0=股票 1=期货 2=期权 (EMarketDropdown)
         // 市场行: 股票层/期货层
-        m_pCategoryBar->setLayerVisible(100000, nIndex == 0);
-        m_pCategoryBar->setLayerVisible(200000, nIndex == 1);
+        m_pCategoryBar->setLayerVisible(100000, nIndex == MARKET_DROPDOWN_STOCK);
+        m_pCategoryBar->setLayerVisible(200000, nIndex == MARKET_DROPDOWN_FUTURE);
 
         // 品种行: show/hide 整行
-        bool bShowVariety = (nIndex == 1);
+        bool bShowVariety = (nIndex == MARKET_DROPDOWN_FUTURE);
         m_pCategoryBar->setRowVisible(0, bShowVariety);
-        static const int s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-        for (int layer : s_vLayers)
+        static const r_int32 s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+        for (r_int32 layer : s_vLayers)
             m_pCategoryBar->setLayerVisible(layer, false);
 
         // 高度: 期货模式双排
-        int nBarHeight = bShowVariety ? 68 : 40;
+        r_int32 nBarHeight = bShowVariety ? 68 : 40;
         m_pCategoryBar->setFixedHeight(nBarHeight);
         m_pCategoryBar->resize(m_pCategoryBar->width(), nBarHeight);
         if (m_pContainer)
             m_pContainer->updateWidgetLength(m_pCategoryBar);
 
-        if (nIndex == 0)
+        if (nIndex == MARKET_DROPDOWN_STOCK)
             applySingleTabFilter(0);
-        else if (nIndex == 1)
+        else if (nIndex == MARKET_DROPDOWN_FUTURE)
             applyFutureMarketFilter(0);
-        else if (nIndex == 2)
+        else if (nIndex == MARKET_DROPDOWN_OPTION)
         {
             tkq::SecurityType t;
             t.setMajorKind(tkq::SecurityType::MAJOR_KIND_OPTION);
@@ -309,9 +333,9 @@ namespace tkc
         }
     }
 
-    void CQuoteStockListPanel::applyFutureMarketFilter(int nTabIndex)
+    void CQuoteStockListPanel::applyFutureMarketFilter(r_int32 nTabIndex)
     {
-        static const int s_tabIDs[] = {
+        static const r_int32 s_tabIDs[] = {
             ID_TAB_FUTURE_CFFEX, ID_TAB_FUTURE_SHFE, ID_TAB_FUTURE_DCE,
             ID_TAB_FUTURE_CZCE, ID_TAB_FUTURE_INE, ID_TAB_FUTURE_GFEX
         };
@@ -322,13 +346,13 @@ namespace tkc
         m_strCurrentExchange = QString::fromLatin1(s_exchanges[nTabIndex]);
 
         // 选中对应市场标签
-        int nBtnIdx = m_pCategoryBar->findTabIndex(s_tabIDs[nTabIndex]);
+        r_int32 nBtnIdx = m_pCategoryBar->findTabIndex(s_tabIDs[nTabIndex]);
         if (nBtnIdx >= 0)
             m_pCategoryBar->selectTab(nBtnIdx);
 
         // 联动品种行: 隐藏所有品种层, 只显示当前交易所的
-        static const int s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
-        for (int i = 0; i < 6; ++i)
+        static const r_int32 s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+        for (r_int32 i = 0; i < 6; ++i)
             m_pCategoryBar->setLayerVisible(s_vLayers[i], i == nTabIndex);
 
         // 重置到"全部"
@@ -336,6 +360,24 @@ namespace tkc
 
         if (m_pSnapshotWidget)
             m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange);
+    }
+
+    void CQuoteStockListPanel::setMarketDropdownIndex(r_int32 nIndex)
+    {
+        if (!m_pMktBtn)
+            return;
+
+        QMenu* pMenu = m_pMktBtn->menu();
+        if (pMenu)
+        {
+            const QList<QAction*>& acts = pMenu->actions();
+            for (r_int32 i = 0; i < acts.size(); ++i)
+                acts[i]->setChecked(i == nIndex);
+            if (nIndex >= 0 && nIndex < acts.size())
+                m_pMktBtn->setText(acts[nIndex]->text());
+        }
+
+        onMarketDropdownChanged(nIndex);
     }
 
 }

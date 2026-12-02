@@ -28,16 +28,16 @@ namespace tkc
         raiseAllWindow();
     }
 
-    CPanelGroup* CUiManager::newPanelGroup(int nGroupID)
+    CPanelGroup* CUiManager::newPanelGroup(r_int32 nGroupID)
     {
         CPanelGroup* pGroup = new CPanelGroup(nGroupID);
         m_allPanelGroups[nGroupID] = pGroup;
         return pGroup;
     }
 
-    CPanelGroup* CUiManager::getPanelGroup(int nGroupID)
+    CPanelGroup* CUiManager::getPanelGroup(r_int32 nGroupID)
     {
-        QMap<int, CPanelGroup*>::const_iterator cIter = m_allPanelGroups.find(nGroupID);
+        QMap<r_int32, CPanelGroup*>::const_iterator cIter = m_allPanelGroups.find(nGroupID);
         if (m_allPanelGroups.end() != cIter)
         {
             return cIter.value();
@@ -47,7 +47,7 @@ namespace tkc
 
     void CUiManager::raiseAllWindow()
     {
-        QMap<int, CPanelGroup*>::const_iterator cIter = m_allPanelGroups.begin();
+        QMap<r_int32, CPanelGroup*>::const_iterator cIter = m_allPanelGroups.begin();
         for (; m_allPanelGroups.end() != cIter; ++cIter)
         {
             CPanelGroup* pGroup = cIter.value();

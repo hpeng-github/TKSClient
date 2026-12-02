@@ -38,13 +38,6 @@ namespace tksc
     {
         TK_CLS_IMPL_DECL(CClientManagerPrivate, CClientManager)
     public:
-        /// 市场类型 (全局切换, 影响合约列表/主页概览等)
-        enum EMarketType
-        {
-            MT_STOCK  = 0,  // 股票 (SH/SZ)
-            MT_FUTURE = 1,  // 期货+期货期权 (IF/IFO/SF/SFO/DF/DFO/ZF/INE/GF)
-            MT_OPTION = 2,  // 股票期权 (SHO/SZO)
-        };
 
         CClientManager();
         virtual ~CClientManager();
@@ -92,26 +85,26 @@ namespace tksc
         const std::vector<QuoteSourceItem>& quoteSources() const;
 
         /// 当前激活的服务商索引
-        int activeProvider() const;
-        void setActiveProvider(int nProvider);
+        r_int32 activeProvider() const;
+        void setActiveProvider(r_int32 nProvider);
 
         /// 当前激活的普通行情源索引（-1 表示无）
-        int activeNormalIndex() const;
+        r_int32 activeNormalIndex() const;
 
         /// 设置激活的普通行情源索引（会同步更新 quoteConfig）
-        void setActiveNormalIndex(int nIndex);
+        void setActiveNormalIndex(r_int32 nIndex);
 
         /// 当前激活的集中行情源索引（-1 表示无）
-        int activeCentralizedIndex() const;
+        r_int32 activeCentralizedIndex() const;
 
         /// 设置激活的集中行情源索引
-        void setActiveCentralizedIndex(int nIndex);
+        void setActiveCentralizedIndex(r_int32 nIndex);
 
         /// 兼容旧接口：返回 activeNormalIndex
-        int activeQuoteSourceIndex() const;
+        r_int32 activeQuoteSourceIndex() const;
 
         /// 兼容旧接口：映射到 setActiveNormalIndex
-        void setActiveQuoteSourceIndex(int nIndex);
+        void setActiveQuoteSourceIndex(r_int32 nIndex);
 
         /// 从 QSettings 加载行情源配置
         void loadQuoteSourcesFromSettings();
@@ -119,20 +112,20 @@ namespace tksc
         /// 保存行情源配置到 QSettings
         void saveQuoteSourcesToSettings();
 
-        // ── 市场类型切换 ──
-        EMarketType getMarketType() const;
-        void setMarketType(EMarketType eType);
-        boost::signals2::connection connectMarketTypeChanged(std::function<void()> slot);
+        // ── 证券领域切换 ──
+        tkq::ESecurityDomain getSecurityDomain() const;
+        void setSecurityDomain(tkq::ESecurityDomain ESecurityDomain);
+        boost::signals2::connection connectSecurityDomainChanged(std::function<void()> slot);
 
     private:
         /// 初始化行情客户端（双路）
         void _initQuoteClient();
 
         /// 按 subMode 从 m_quoteSources 取激活项配置连接指定客户端
-        void _connectByMode(XunTouQuoteMode eMode, int nIndex);
+        void _connectByMode(XunTouQuoteMode eMode, r_int32 nIndex);
 
-        EMarketType m_eMarketType = MT_STOCK;
-        boost::signals2::signal<void()> m_sigMarketTypeChanged;
+        tkq::ESecurityDomain                 m_eSecurityDomain;
+        boost::signals2::signal<void()> m_sigSecurityDomainChanged;
     };
 }
 

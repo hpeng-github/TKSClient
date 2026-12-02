@@ -28,7 +28,7 @@ namespace tkb
     public:
         enum TablePart { TP_HEADER, TP_BODY, TP_COUNT };
 
-        explicit IBaseTable(int nID, QWidget* parent = nullptr, ETableFlags flags = TF_HPF_DEFAULT)
+        explicit IBaseTable(r_int32 nID, QWidget* parent = nullptr, ETableFlags flags = TF_HPF_DEFAULT)
             : CWidget("i_base_table", parent)
             , m_nID(nID)
             , m_flags(flags)

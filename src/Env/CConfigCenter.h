@@ -1,4 +1,4 @@
-#ifndef __TKSC_ENV_CCONFIGCENTER_H__
+﻿#ifndef __TKSC_ENV_CCONFIGCENTER_H__
 #define __TKSC_ENV_CCONFIGCENTER_H__
 
 #include <utils/Template/CAutoSingletonT.h>
@@ -24,23 +24,23 @@ namespace tksc
         {
             std::string strDir;
             std::string strLevel;
-            int         nMaxSizeMB;
-            int         nMaxFiles;
+            r_int32         nMaxSizeMB;
+            r_int32         nMaxFiles;
             LogConfig() : strDir("_runtime/userdata/log"), strLevel("info"), nMaxSizeMB(500), nMaxFiles(10) {}
         };
 
         struct QuoteConfig
         {
             std::string strHost;
-            int         nPort;
-            int         nReconnectIntervalMs;
+            r_int32         nPort;
+            r_int32         nReconnectIntervalMs;
             QuoteConfig() : strHost("127.0.0.1"), nPort(9999), nReconnectIntervalMs(3000) {}
         };
 
         struct TradeConfig
         {
             std::string strHost;
-            int         nPort;
+            r_int32         nPort;
             TradeConfig() : strHost("127.0.0.1"), nPort(8888) {}
         };
 

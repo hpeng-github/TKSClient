@@ -1,4 +1,4 @@
-#include "CDataInitializer.h"
+﻿#include "CDataInitializer.h"
 #include "CClientManager.h"
 #include <Client/XtQuoteClient/CXtQuoteClient.h>
 #include <DataCenter/CInstrumentCenter.h>
@@ -19,6 +19,11 @@ IMPL_AUTOSINGLETONT(tksc::CDataInitializer);
 
 namespace tksc
 {
+    /// 合约列表缓存版本 (格式变更时递增, 旧缓存自动失效)
+    static constexpr r_uint16 STOCK_LIST_CACHE_VERSION = 3;
+    /// ETF 清单缓存版本
+    static constexpr r_uint16 ETF_LIST_CACHE_VERSION = 1;
+
     /************************************************************************/
     /* class CDataInitializer                                              */
     /************************************************************************/
@@ -126,7 +131,7 @@ namespace tksc
                              (bool)pProxy, pProxy ? pProxy->isLogined() : false);
                         return;
                     }
-                    tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+                    tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
                     if (!ptrIns)
                         return;
                     const string& strMarket = ptrIns->m_stock.m_strExchangeID;
@@ -148,7 +153,7 @@ namespace tksc
                              (bool)pQuoteClient, pQuoteClient ? pQuoteClient->isLogined() : false);
                         return;
                     }
-                    tks::CInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+                    tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
                     if (!ptrIns)
                     {
                         LOGW("[INIT] subscribeTimeShare: instrument not found uKey={}", uKey);
@@ -163,8 +168,8 @@ namespace tksc
                 }).detach();
             });
 
-        const int nTotalSteps = 5;
-        int nStep = 0;
+        const r_int32 nTotalSteps = 5;
+        r_int32 nStep = 0;
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
 
         // Step 1: 交易日历
@@ -172,16 +177,16 @@ namespace tksc
         reportProgress(++nStep, nTotalSteps, "trade_dates", "trade dates...");
         LOGI("[INIT] {}/{} trade dates requesting...", nStep, nTotalSteps);
         {
-            auto t0 = std::chrono::steady_clock::now();
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
             if (!pQuoteClient->requestTradeDates(MARKET_SHANGHAI.str))
             {
                 reportComplete(false, "requestTradeDates failed");
                 return false;
             }
-            auto t1 = std::chrono::steady_clock::now();
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            auto dates = pCenter->getTradeDates();
-            pCenter->recordRequestStat("交易日历", static_cast<int>(dates.size()), ms);
+            std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+            r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+            std::set<r_int64> dates = pCenter->getTradeDates();
+            pCenter->recordRequestStat("交易日历", static_cast<r_int32>(dates.size()), ms);
             LOGI("[INIT] trade dates done, entries={} ms={}", dates.size(), ms);
         }
 
@@ -197,27 +202,24 @@ namespace tksc
         reportProgress(++nStep, nTotalSteps, "stock_list_sh", "SH stock list + L1 quotes...");
         LOGI("[INIT] {}/{} SH stock list requesting...", nStep, nTotalSteps);
         {
-            auto t0 = std::chrono::steady_clock::now();
-            // 先尝试本地缓存, 最大交易日不变则跳过网络请求
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+            // 先尝试本地缓存, 交易日+版本不变则直接用缓存
+            r_int32 nBefore = pCenter->getInstrumentCount();
             bool bFromCache = loadStockListCache(MARKET_SHANGHAI.str, nMaxDate);
-            // 始终向服务器请求股票列表 — 触发服务器推送全量L1快照
-            if (!pQuoteClient->requestStockList(MARKET_SHANGHAI.str, nMaxDate))
+            if (!bFromCache)
             {
-                if (!bFromCache)
+                if (!pQuoteClient->requestStockList(MARKET_SHANGHAI.str, nMaxDate))
                 {
                     reportComplete(false, "requestStockList SH failed");
                     return false;
                 }
-                LOGW("[INIT] requestStockList SH failed, using cached data");
-            }
-            else
-            {
                 saveStockListCache(MARKET_SHANGHAI.str, nMaxDate);
             }
-            auto t1 = std::chrono::steady_clock::now();
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            pCenter->recordRequestStat("沪市合约列表", pCenter->getInstrumentCount(), ms);
-            LOGI("[INIT] SH stock list done, instruments={} ms={} source={}", pCenter->getInstrumentCount(), ms, bFromCache ? "cache" : "server");
+            std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+            r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+            r_int32 nLoaded = pCenter->getInstrumentCount() - nBefore;
+            pCenter->recordRequestStat("沪市合约列表", nLoaded, ms);
+            LOGI("[INIT] SH stock list done, instruments={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
 
             // 合约列表已加载, 立刻订阅 SH L1 全推
             if (!pQuoteClient->subscribeMirrorQuoter(MARKET_SHANGHAI.str))
@@ -231,26 +233,23 @@ namespace tksc
         reportProgress(++nStep, nTotalSteps, "stock_list_sz", "SZ stock list + L1 quotes...");
         LOGI("[INIT] {}/{} SZ stock list requesting...", nStep, nTotalSteps);
         {
-            auto t0 = std::chrono::steady_clock::now();
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+            r_int32 nBefore = pCenter->getInstrumentCount();
             bool bFromCache = loadStockListCache(MARKET_SHENZHEN.str, nMaxDate);
-            // 始终向服务器请求股票列表 — 触发服务器推送全量L1快照
-            if (!pQuoteClient->requestStockList(MARKET_SHENZHEN.str, nMaxDate))
+            if (!bFromCache)
             {
-                if (!bFromCache)
+                if (!pQuoteClient->requestStockList(MARKET_SHENZHEN.str, nMaxDate))
                 {
                     reportComplete(false, "requestStockList SZ failed");
                     return false;
                 }
-                LOGW("[INIT] requestStockList SZ failed, using cached data");
-            }
-            else
-            {
                 saveStockListCache(MARKET_SHENZHEN.str, nMaxDate);
             }
-            auto t1 = std::chrono::steady_clock::now();
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            pCenter->recordRequestStat("深市合约列表", pCenter->getInstrumentCount(), ms);
-            LOGI("[INIT] SZ stock list done, instruments={} ms={} source={}", pCenter->getInstrumentCount(), ms, bFromCache ? "cache" : "server");
+            std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+            r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+            r_int32 nLoaded = pCenter->getInstrumentCount() - nBefore;
+            pCenter->recordRequestStat("深市合约列表", nLoaded, ms);
+            LOGI("[INIT] SZ stock list done, instruments={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
 
             // 合约列表已加载, 立刻订阅 SZ L1 全推
             if (!pQuoteClient->subscribeMirrorQuoter(MARKET_SHENZHEN.str))
@@ -264,13 +263,22 @@ namespace tksc
         reportProgress(++nStep, nTotalSteps, "etf_list_sh", "SH ETF list...");
         LOGI("[INIT] {}/{} SH ETF list requesting...", nStep, nTotalSteps);
         {
-            auto t0 = std::chrono::steady_clock::now();
-            if (!pQuoteClient->requestETFList(MARKET_SHANGHAI.str, nMaxDate))
-                LOGW("[INIT] requestETFList SH failed, skipping");
-            auto t1 = std::chrono::steady_clock::now();
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            pCenter->recordRequestStat("沪市ETF清单", pCenter->getETFCount(), ms);
-            LOGI("[INIT] SH ETF list done, etfs={} ms={}", pCenter->getETFCount(), ms);
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+            // 先尝试本地缓存, 交易日+版本不变则直接用缓存
+            r_int32 nBefore = pCenter->getETFCount();
+            bool bFromCache = loadETFListCache(MARKET_SHANGHAI.str, nMaxDate);
+            if (!bFromCache)
+            {
+                if (!pQuoteClient->requestETFList(MARKET_SHANGHAI.str, nMaxDate))
+                    LOGW("[INIT] requestETFList SH failed, skipping");
+                else
+                    saveETFListCache(MARKET_SHANGHAI.str, nMaxDate);
+            }
+            std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+            r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+            r_int32 nLoaded = pCenter->getETFCount() - nBefore;
+            pCenter->recordRequestStat("沪市ETF清单", nLoaded, ms);
+            LOGI("[INIT] SH ETF list done, etfs={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
         }
 
         // Step 5: 深圳 ETF 列表 (非致命: 失败则跳过)
@@ -278,13 +286,21 @@ namespace tksc
         reportProgress(++nStep, nTotalSteps, "etf_list_sz", "SZ ETF list...");
         LOGI("[INIT] {}/{} SZ ETF list requesting...", nStep, nTotalSteps);
         {
-            auto t0 = std::chrono::steady_clock::now();
-            if (!pQuoteClient->requestETFList(MARKET_SHENZHEN.str, nMaxDate))
-                LOGW("[INIT] requestETFList SZ failed, skipping");
-            auto t1 = std::chrono::steady_clock::now();
-            auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            pCenter->recordRequestStat("深市ETF清单", pCenter->getETFCount(), ms);
-            LOGI("[INIT] SZ ETF list done, etfs={} ms={}", pCenter->getETFCount(), ms);
+            std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+            r_int32 nBefore = pCenter->getETFCount();
+            bool bFromCache = loadETFListCache(MARKET_SHENZHEN.str, nMaxDate);
+            if (!bFromCache)
+            {
+                if (!pQuoteClient->requestETFList(MARKET_SHENZHEN.str, nMaxDate))
+                    LOGW("[INIT] requestETFList SZ failed, skipping");
+                else
+                    saveETFListCache(MARKET_SHENZHEN.str, nMaxDate);
+            }
+            std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+            r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+            r_int32 nLoaded = pCenter->getETFCount() - nBefore;
+            pCenter->recordRequestStat("深市ETF清单", nLoaded, ms);
+            LOGI("[INIT] SZ ETF list done, etfs={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
         }
 
         LOGI("[INIT] All steps completed");
@@ -304,6 +320,11 @@ namespace tksc
                     pQuoteClient->requestStockList(MARKET_SHENZHEN.str, nDate);
                     pQuoteClient->requestETFList(MARKET_SHANGHAI.str, nDate);
                     pQuoteClient->requestETFList(MARKET_SHENZHEN.str, nDate);
+                    // 保存新交易日缓存
+                    CDataInitializer::instance()->saveStockListCache(MARKET_SHANGHAI.str, nDate);
+                    CDataInitializer::instance()->saveStockListCache(MARKET_SHENZHEN.str, nDate);
+                    CDataInitializer::instance()->saveETFListCache(MARKET_SHANGHAI.str, nDate);
+                    CDataInitializer::instance()->saveETFListCache(MARKET_SHENZHEN.str, nDate);
                 }).detach();
             });
 
@@ -362,7 +383,7 @@ namespace tksc
 
             ++nStep;
             string strStage = "market_" + item.strMarket;
-            reportProgress(static_cast<int>(nStep), static_cast<int>(nTotalSteps),
+            reportProgress(static_cast<r_int32>(nStep), static_cast<r_int32>(nTotalSteps),
                            strStage, item.strDisplayName + " initializing...");
             LOGI("[INIT] {}/{} market {} ({}) initializing...",
                  nStep, nTotalSteps, item.strMarket, item.strDisplayName);
@@ -443,7 +464,7 @@ namespace tksc
             const string& strMarket = markets[i];
             ++nStep;
             string strStage = "market_" + strMarket;
-            reportProgress(static_cast<int>(nStep), static_cast<int>(nTotalSteps),
+            reportProgress(static_cast<r_int32>(nStep), static_cast<r_int32>(nTotalSteps),
                            strStage, strMarket + " initializing...");
             LOGI("[INIT] {}/{} market {} initializing...", nStep, nTotalSteps, strMarket);
 
@@ -518,7 +539,7 @@ namespace tksc
         LOGI("[INIT] markMarketInitialized: {} marked as initialized", strMarket);
     }
 
-    void CDataInitializer::reportProgress(int nStep, int nTotalSteps,
+    void CDataInitializer::reportProgress(r_int32 nStep, r_int32 nTotalSteps,
                                            const string& strStage, const string& strMessage)
     {
         if (m_onProgress)
@@ -540,146 +561,323 @@ namespace tksc
 
     // ── 合约列表本地缓存 ──────────────────────────────────────────
 
-    string CDataInitializer::cacheFilePath(const string& strMarket, r_int64 nDate) const
+    string CDataInitializer::cacheFilePath(const string& strMarket, r_int64 nDate, const string& strType) const
     {
         namespace fs = std::filesystem;
-        fs::path dir = tkc::userdataDir().toStdString() + "/cache";
+        fs::path dir = tkc::userdataDir().toStdString() + "/cache/" + strMarket;
         fs::create_directories(dir);
-        return (dir / fmt::format("stock_list_{}_{}.bin", strMarket, nDate)).string();
+        return (dir / fmt::format("{}_{}.bin", strType, nDate)).string();
+    }
+
+    void CDataInitializer::cleanOldCacheFiles(const string& strMarket, r_int64 nDate) const
+    {
+        namespace fs = std::filesystem;
+        fs::path dir = tkc::userdataDir().toStdString() + "/cache/" + strMarket;
+        if (!fs::exists(dir))
+            return;
+        std::string strDateTag = fmt::format("_{}.bin", nDate);
+        std::error_code ec;
+        for (const fs::directory_entry& entry : fs::directory_iterator(dir, ec))
+        {
+            if (ec)
+                break;
+            if (!entry.is_regular_file())
+                continue;
+            std::string strName = entry.path().filename().string();
+            // 只清理 .bin 文件, 且文件名不含当前日期
+            if (strName.size() > 4 &&
+                strName.compare(strName.size() - 4, 4, ".bin") == 0 &&
+                strName.find(strDateTag) == std::string::npos)
+            {
+                fs::remove(entry.path(), ec);
+            }
+        }
     }
 
     bool CDataInitializer::saveStockListCache(const string& strMarket, r_int64 nDate)
     {
-        string strPath = cacheFilePath(strMarket, nDate);
+        string strPath = cacheFilePath(strMarket, nDate, "stock_list");
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
-        auto pInstruments = pCenter->getInstruments();
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > pInstruments = pCenter->getInstruments();
         if (!pInstruments || pInstruments->empty())
             return false;
 
         // 筛选当前市场的合约
-        std::vector<tks::CInstrumentDetailPtr> vMarketInsts;
-        for (const auto& pair : *pInstruments)
+        std::vector<tks::CStockInstrumentDetailPtr> vMarketInsts;
+        for (const std::pair<const r_uint64, tks::CStockInstrumentDetailPtr>& pair : *pInstruments)
         {
             if (pair.second && pair.second->m_stock.m_strExchangeID == strMarket)
                 vMarketInsts.push_back(pair.second);
         }
 
+        // 构建二进制数据
+        tku::ByteBuffer buf;
+
+        // File Header
+        buf.writeRaw("TKSB", 4);
+        buf.writeUInt16(STOCK_LIST_CACHE_VERSION);
+        buf.writeUInt32(tks::TKS_CStockInstrumentDetail);
+        buf.writeInt64(nDate);
+        buf.writeUInt32(static_cast<r_uint32>(vMarketInsts.size()));
+
+        // Schema Header
+        tks::CStockInstrumentDetail::writeSchemaHeader(buf);
+
+        // Records
+        for (const tks::CStockInstrumentDetailPtr& ptr : vMarketInsts)
+            ptr->serialize(buf);
+
+        // 写入文件
         std::ofstream ofs(strPath, std::ios::binary);
         if (!ofs.is_open())
         {
-            LOGE("[INIT] saveStockListCache: cannot open {}", strPath);
+            LOGE("[INIT] saveStockListCache[{}]: cannot open {}", strMarket, strPath);
             return false;
         }
-
-        // Header
-        const char szMagic[4] = {'T', 'K', 'S', 'L'};
-        r_int32 nVersion = 1;
-        r_int32 nCount = static_cast<r_int32>(vMarketInsts.size());
-        ofs.write(szMagic, 4);
-        ofs.write(reinterpret_cast<const char*>(&nVersion), sizeof(nVersion));
-        ofs.write(reinterpret_cast<const char*>(&nDate), sizeof(nDate));
-        ofs.write(reinterpret_cast<const char*>(&nCount), sizeof(nCount));
-
-        // Records
-        for (const auto& ptr : vMarketInsts)
-        {
-            // string: length(u16) + data
-            auto writeStr = [&](const string& s)
-            {
-                r_uint16 nLen = static_cast<r_uint16>(s.size());
-                ofs.write(reinterpret_cast<const char*>(&nLen), sizeof(nLen));
-                if (nLen > 0)
-                    ofs.write(s.data(), nLen);
-            };
-            writeStr(ptr->m_stock.m_strExchangeID);
-            writeStr(ptr->m_stock.m_strInstrumentID);
-            writeStr(ptr->m_stock.m_strInstrumentName);
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_stock.m_uSecurityID), sizeof(r_uint64));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_dPrevClosePrice), sizeof(double));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_dLimitUpPrice), sizeof(double));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_dLimitDownPrice), sizeof(double));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_dTotalVolume), sizeof(double));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_dFloatVolume), sizeof(double));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_nIpoDate), sizeof(r_int32));
-            ofs.write(reinterpret_cast<const char*>(&ptr->m_nSuspend), sizeof(r_int32));
-        }
-
+        ofs.write(buf.data(), static_cast<std::streamsize>(buf.size()));
         ofs.close();
-        LOGI("[INIT] saveStockListCache: count={} path={}", nCount, strPath);
         return true;
     }
 
     bool CDataInitializer::loadStockListCache(const string& strMarket, r_int64 nDate)
     {
-        string strPath = cacheFilePath(strMarket, nDate);
+        // 清理旧日期缓存, 只保留当前交易日
+        cleanOldCacheFiles(strMarket, nDate);
+
+        string strPath = cacheFilePath(strMarket, nDate, "stock_list");
+
+        // 读取整个文件到内存
         std::ifstream ifs(strPath, std::ios::binary);
         if (!ifs.is_open())
             return false;
+        std::string strFileData((std::istreambuf_iterator<char>(ifs)),
+                              std::istreambuf_iterator<char>());
+        ifs.close();
 
-        // Header
+        tku::ByteBuffer buf(strFileData.data(), strFileData.size());
+
+        // File Header
         char szMagic[4] = {0};
-        r_int32 nVersion = 0;
-        r_int64 nFileDate = 0;
-        r_int32 nCount = 0;
-        ifs.read(szMagic, 4);
-        if (memcmp(szMagic, "TKSL", 4) != 0)
+        buf.readRaw(szMagic, 4);
+        if (memcmp(szMagic, "TKSB", 4) != 0)
         {
-            LOGW("[INIT] loadStockListCache: bad magic in {}", strPath);
+            LOGW("[INIT] loadStockListCache[{}]: bad magic in {}", strMarket, strPath);
             return false;
         }
-        ifs.read(reinterpret_cast<char*>(&nVersion), sizeof(nVersion));
-        ifs.read(reinterpret_cast<char*>(&nFileDate), sizeof(nFileDate));
-        ifs.read(reinterpret_cast<char*>(&nCount), sizeof(nCount));
-        if (nFileDate != nDate || nCount <= 0)
+        r_uint16 nVersion = buf.readUInt16();
+        if (nVersion != STOCK_LIST_CACHE_VERSION)
         {
-            LOGW("[INIT] loadStockListCache: date mismatch or empty (file={} expected={})", nFileDate, nDate);
+            LOGW("[INIT] loadStockListCache[{}]: version mismatch (file={} expected={})", strMarket, nVersion, STOCK_LIST_CACHE_VERSION);
             return false;
         }
+        /* r_uint32 classID = */ buf.readUInt32();
+        r_int64 nFileDate = buf.readInt64();
+        r_uint32 nCount = buf.readUInt32();
+        if (nFileDate != nDate || nCount == 0)
+        {
+            LOGW("[INIT] loadStockListCache[{}]: date mismatch or empty (file={} expected={})", strMarket, nFileDate, nDate);
+            return false;
+        }
+
+        // Schema Header
+        tku::SchemaContext ctx = tks::CStockInstrumentDetail::readSchemaHeader(buf);
 
         // Records
-        unordered_map<r_uint64, tks::CInstrumentDetailPtr> instruments;
-        auto readStr = [&](string& s) -> bool
+        unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> instruments;
+        for (r_uint32 i = 0; i < nCount && buf.good(); ++i)
         {
-            r_uint16 nLen = 0;
-            ifs.read(reinterpret_cast<char*>(&nLen), sizeof(nLen));
-            if (nLen > 0)
-            {
-                s.resize(nLen);
-                ifs.read(&s[0], nLen);
-            }
-            else
-                s.clear();
-            return ifs.good();
-        };
-
-        for (r_int32 i = 0; i < nCount; ++i)
-        {
-            tks::CInstrumentDetailPtr ptr = boost::make_shared<tks::CInstrumentDetail>();
-            if (!readStr(ptr->m_stock.m_strExchangeID)) break;
-            if (!readStr(ptr->m_stock.m_strInstrumentID)) break;
-            if (!readStr(ptr->m_stock.m_strInstrumentName)) break;
-            ifs.read(reinterpret_cast<char*>(&ptr->m_stock.m_uSecurityID), sizeof(r_uint64));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_dPrevClosePrice), sizeof(double));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_dLimitUpPrice), sizeof(double));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_dLimitDownPrice), sizeof(double));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_dTotalVolume), sizeof(double));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_dFloatVolume), sizeof(double));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_nIpoDate), sizeof(r_int32));
-            ifs.read(reinterpret_cast<char*>(&ptr->m_nSuspend), sizeof(r_int32));
-            if (!ifs.good()) break;
+            tks::CStockInstrumentDetailPtr ptr = boost::make_shared<tks::CStockInstrumentDetail>();
+            ctx.m_nCurLevel = 0;  // 每条记录重置层级计数器
+            ptr->deserialize(buf, ctx);
+            if (!buf.good()) break;
             r_uint64 uKey = tkq::stockHash(ptr->m_stock.m_strExchangeID, ptr->m_stock.m_strInstrumentID);
             instruments[uKey] = ptr;
         }
 
         if (instruments.empty())
         {
-            LOGW("[INIT] loadStockListCache: no instruments loaded from {}", strPath);
+            LOGW("[INIT] loadStockListCache[{}]: no instruments loaded from {}", strMarket, strPath);
             return false;
         }
 
         // 按市场独立存储, 无需手动合并 (setInstruments 内部按市场分桶)
         tkd::CInstrumentCenter::instance()->setInstruments(instruments);
-        LOGI("[INIT] loadStockListCache: instruments={} date={}", instruments.size(), nDate);
+        return true;
+    }
+
+    // ── ETF 清单本地缓存 ──────────────────────────────────────────
+
+    bool CDataInitializer::saveETFListCache(const string& strMarket, r_int64 nDate)
+    {
+        string strPath = cacheFilePath(strMarket, nDate, "etf_list");
+        tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
+
+        // 获取全部 ETF, 筛选当前市场
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CETFDetailPtr> > pETFs = pCenter->getETFDetails();
+        if (!pETFs || pETFs->empty())
+            return false;
+
+        std::vector<tks::CETFDetailPtr> vMarketETFs;
+        for (const std::pair<const r_uint64, tks::CETFDetailPtr>& pair : *pETFs)
+        {
+            if (pair.second && pair.second->m_etfExchID == strMarket)
+                vMarketETFs.push_back(pair.second);
+        }
+
+        if (vMarketETFs.empty())
+            return false;
+
+        // 获取成分股快照
+        boost::shared_ptr<const unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock> > > pAllComps =
+            pCenter->getAllETFComponents();
+
+        // 构建二进制数据
+        tku::ByteBuffer buf;
+
+        // File Header
+        buf.writeRaw("TKSB", 4);
+        buf.writeUInt16(ETF_LIST_CACHE_VERSION);
+        buf.writeUInt32(tks::TKS_CETFDetail);
+        buf.writeInt64(nDate);
+        buf.writeUInt32(static_cast<r_uint32>(vMarketETFs.size()));
+
+        // Schema Header
+        tks::CETFDetail::writeSchemaHeader(buf);
+
+        // ETF Records
+        for (const tks::CETFDetailPtr& ptr : vMarketETFs)
+            ptr->serialize(buf);
+
+        // Component Section
+        r_uint32 nCompGroups = 0;
+        tku::ByteBuffer compBuf;  // 先写成分股到临时 buffer, 再统计组数
+        for (const tks::CETFDetailPtr& ptr : vMarketETFs)
+        {
+            r_uint64 uKey = tks::CETFDetail::genHashKey(ptr->m_etfExchID, ptr->m_etfCode);
+            if (!pAllComps)
+                continue;
+            unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock> >::const_iterator it =
+                pAllComps->find(uKey);
+            if (it == pAllComps->end() || it->second.empty())
+                continue;
+            compBuf.writeUInt64(uKey);
+            compBuf.writeUInt32(static_cast<r_uint32>(it->second.size()));
+            for (const tkd::CInstrumentCenter::SETFComponentStock& cs : it->second)
+            {
+                compBuf.writeString(cs.strCode);
+                compBuf.writeString(cs.strName);
+                compBuf.writeString(cs.strMarket);
+                compBuf.writeInt32(cs.nVolume);
+                compBuf.writeInt32(cs.nCashSubFlag);
+            }
+            ++nCompGroups;
+        }
+        buf.writeUInt32(nCompGroups);
+        if (nCompGroups > 0)
+            buf.writeRaw(compBuf.data(), compBuf.size());
+
+        // 写入文件
+        std::ofstream ofs(strPath, std::ios::binary);
+        if (!ofs.is_open())
+        {
+            LOGE("[INIT] saveETFListCache[{}]: cannot open {}", strMarket, strPath);
+            return false;
+        }
+        ofs.write(buf.data(), static_cast<std::streamsize>(buf.size()));
+        ofs.close();
+        return true;
+    }
+
+    bool CDataInitializer::loadETFListCache(const string& strMarket, r_int64 nDate)
+    {
+        // 清理旧日期缓存
+        cleanOldCacheFiles(strMarket, nDate);
+
+        string strPath = cacheFilePath(strMarket, nDate, "etf_list");
+
+        std::ifstream ifs(strPath, std::ios::binary);
+        if (!ifs.is_open())
+            return false;
+        std::string strFileData((std::istreambuf_iterator<char>(ifs)),
+                              std::istreambuf_iterator<char>());
+        ifs.close();
+
+        tku::ByteBuffer buf(strFileData.data(), strFileData.size());
+
+        // File Header
+        char szMagic[4] = {0};
+        buf.readRaw(szMagic, 4);
+        if (memcmp(szMagic, "TKSB", 4) != 0)
+        {
+            LOGW("[INIT] loadETFListCache[{}]: bad magic in {}", strMarket, strPath);
+            return false;
+        }
+        r_uint16 nVersion = buf.readUInt16();
+        if (nVersion != ETF_LIST_CACHE_VERSION)
+        {
+            LOGW("[INIT] loadETFListCache[{}]: version mismatch (file={} expected={})", strMarket, nVersion, ETF_LIST_CACHE_VERSION);
+            return false;
+        }
+        /* r_uint32 classID = */ buf.readUInt32();
+        r_int64 nFileDate = buf.readInt64();
+        r_uint32 nCount = buf.readUInt32();
+        if (nFileDate != nDate || nCount == 0)
+        {
+            LOGW("[INIT] loadETFListCache[{}]: date mismatch or empty (file={} expected={})", strMarket, nFileDate, nDate);
+            return false;
+        }
+
+        // Schema Header
+        tku::SchemaContext ctx = tks::CETFDetail::readSchemaHeader(buf);
+
+        // ETF Records
+        unordered_map<r_uint64, tks::CETFDetailPtr> etfList;
+        for (r_uint32 i = 0; i < nCount && buf.good(); ++i)
+        {
+            tks::CETFDetailPtr ptr = boost::make_shared<tks::CETFDetail>();
+            ctx.m_nCurLevel = 0;
+            ptr->deserialize(buf, ctx);
+            if (!buf.good()) break;
+            r_uint64 uKey = tks::CETFDetail::genHashKey(ptr->m_etfExchID, ptr->m_etfCode);
+            etfList[uKey] = ptr;
+        }
+
+        if (etfList.empty())
+        {
+            LOGW("[INIT] loadETFListCache[{}]: no ETFs loaded from {}", strMarket, strPath);
+            return false;
+        }
+
+        // Component Section
+        unordered_map<r_uint64, vector<tkd::CInstrumentCenter::SETFComponentStock> > allComponents;
+        if (buf.good())
+        {
+            r_uint32 nCompGroups = buf.readUInt32();
+            for (r_uint32 g = 0; g < nCompGroups && buf.good(); ++g)
+            {
+                r_uint64 uKey = buf.readUInt64();
+                r_uint32 nComp = buf.readUInt32();
+                vector<tkd::CInstrumentCenter::SETFComponentStock> components;
+                components.reserve(nComp);
+                for (r_uint32 c = 0; c < nComp && buf.good(); ++c)
+                {
+                    tkd::CInstrumentCenter::SETFComponentStock cs;
+                    cs.strCode       = buf.readString();
+                    cs.strName       = buf.readString();
+                    cs.strMarket     = buf.readString();
+                    cs.nVolume       = buf.readInt32();
+                    cs.nCashSubFlag  = buf.readInt32();
+                    components.push_back(std::move(cs));
+                }
+                allComponents[uKey] = std::move(components);
+            }
+        }
+
+        // 写入 CInstrumentCenter
+        tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
+        pCenter->setETFList(strMarket, etfList);
+        pCenter->setETFComponentsBatch(allComponents);
+        pCenter->notifyETFDataChanged();
         return true;
     }
 }

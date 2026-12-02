@@ -3,10 +3,10 @@
 
 namespace tkb
 {
-    const int KEY_ID_BACKSPACE = 0;
-    const int KEY_ID_SHIFT = 1;
-    const int KEY_ID_CAPSLOCK = 2;
-    const int KEY_ID_DIGIT = 3;
+    const r_int32 KEY_ID_BACKSPACE = 0;
+    const r_int32 KEY_ID_SHIFT = 1;
+    const r_int32 KEY_ID_CAPSLOCK = 2;
+    const r_int32 KEY_ID_DIGIT = 3;
 
     /************************************************************************/
     /* class CSoftKeyboardWidget                                            */
@@ -42,21 +42,21 @@ namespace tkb
         }
     }
 
-    bool CSoftKeyboardWidget::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CSoftKeyboardWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         return ISoftKeyboardWidget::handleEvent(nEventID, nSenderID, uIntParam, qsParam, pParam);
     }
 
     void CSoftKeyboardWidget::createUi()
     {
-        int nHSpace = 6;
-        int nVSpace = 5;
-        int nMargin = 10;
-        int nKeyHeight = 30;
-        int nKeyDefaultWidth = 30;
-        int nKeyShiftWidth = 45;
-        int nKeyCapsWidth = 75;
-        int nKeyBackWidth = 75;
+        r_int32 nHSpace = 6;
+        r_int32 nVSpace = 5;
+        r_int32 nMargin = 10;
+        r_int32 nKeyHeight = 30;
+        r_int32 nKeyDefaultWidth = 30;
+        r_int32 nKeyShiftWidth = 45;
+        r_int32 nKeyCapsWidth = 75;
+        r_int32 nKeyBackWidth = 75;
 
         const char KEYBOARD_DIGITS[11][2] =
         {
@@ -77,7 +77,7 @@ namespace tkb
             QHBoxLayout* pLayout = new QHBoxLayout(nullptr);
             m_vLayouts.append(pLayout);
 
-            for (int i = 0; i < 11; ++i)
+            for (r_int32 i = 0; i < 11; ++i)
             {
                 CSoftKeyboardButton* pBtn = new CSoftKeyboardButton(KEY_ID_DIGIT, KEYBOARD_DIGITS[i][0], KEYBOARD_DIGITS[i][1], CSoftKeyboardButton::SOFT_KEY_STYLE_DIGIT, this);
                 pBtn->setFixedSize(nKeyDefaultWidth, nKeyHeight);
@@ -107,7 +107,7 @@ namespace tkb
                 m_vKeys.append(pBtn);
             }
 
-            for (int i = 0; i < 10; i++)
+            for (r_int32 i = 0; i < 10; i++)
             {
                 CSoftKeyboardButton* pBtn = new CSoftKeyboardButton(KEY_ID_DIGIT, KEYBOARD_SYMBOLS[i][0], KEYBOARD_SYMBOLS[i][1], CSoftKeyboardButton::SOFT_KEY_STYLE_SYMBOL, this);
                 pBtn->setFixedSize(nKeyDefaultWidth, nKeyHeight);
@@ -131,7 +131,7 @@ namespace tkb
         {
             QHBoxLayout* pLayout = new QHBoxLayout(nullptr);
             m_vLayouts.append(pLayout);
-            for (int i = 0; i < 13; i++)
+            for (r_int32 i = 0; i < 13; i++)
             {
                 CSoftKeyboardButton* pBtn = new CSoftKeyboardButton(KEY_ID_DIGIT, 'a' + i, 'A' + i, CSoftKeyboardButton::SOFT_KEY_STYLE_LETTER, this);
                 pBtn->setFixedSize(nKeyDefaultWidth + 2, nKeyHeight);
@@ -149,7 +149,7 @@ namespace tkb
         {
             QHBoxLayout* pLayout = new QHBoxLayout(nullptr);
             m_vLayouts.append(pLayout);
-            for (int i = 0; i < 13; i++)
+            for (r_int32 i = 0; i < 13; i++)
             {
                 CSoftKeyboardButton* pBtn = new CSoftKeyboardButton(KEY_ID_DIGIT, 'a' + i, 'A' + i, CSoftKeyboardButton::SOFT_KEY_STYLE_LETTER, this);
                 pBtn->setFixedSize(nKeyDefaultWidth + 2, nKeyHeight);

@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx_3rd.h"
 /**
  *  XtRpcDispatcher.cpp
  *
@@ -10,13 +10,13 @@
 
 namespace tkn::xt {
 
-void XtRpcDispatcher::registerHandler(std::uint16_t cmd, Handler handler)
+void XtRpcDispatcher::registerHandler(r_uint16 cmd, Handler handler)
 {
     std::unique_lock<std::shared_mutex> lk(m_mutex);
     m_handlers[cmd] = std::move(handler);
 }
 
-void XtRpcDispatcher::unregisterHandler(std::uint16_t cmd)
+void XtRpcDispatcher::unregisterHandler(r_uint16 cmd)
 {
     std::unique_lock<std::shared_mutex> lk(m_mutex);
     m_handlers.erase(cmd);
@@ -27,7 +27,7 @@ void XtRpcDispatcher::dispatch(const DecodedMessage& msg, TcpSessionPtr session)
     Handler handler;
     {
         std::shared_lock<std::shared_mutex> lk(m_mutex);
-        std::unordered_map<std::uint16_t, Handler>::iterator it = m_handlers.find(msg.cmd);
+        std::unordered_map<r_uint16, Handler>::iterator it = m_handlers.find(msg.cmd);
         if (it != m_handlers.end())
             handler = it->second;
     }

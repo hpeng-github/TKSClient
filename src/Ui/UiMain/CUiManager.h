@@ -24,15 +24,15 @@ namespace tkc
         void init();
         void raiseAllWindow();
 
-        CPanelGroup* newPanelGroup(int nGroupID);
-        CPanelGroup* getPanelGroup(int nGroupID);
+        CPanelGroup* newPanelGroup(r_int32 nGroupID);
+        CPanelGroup* getPanelGroup(r_int32 nGroupID);
 
     protected:
         void initAllWindow();
 
     private:
 
-        QMap<int, CPanelGroup*>                            m_allPanelGroups;
+        QMap<r_int32, CPanelGroup*>                            m_allPanelGroups;
     };
 }
 

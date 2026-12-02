@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  XtRpcDispatcher.h — Xt RPC request dispatcher (implements IRpcDispatcher)
  *
  *  @since  2026-11-16
@@ -23,22 +23,22 @@ public:
 
     // ── IRpcDispatcher ────────────────────────────────────
 
-    void registerHandler(std::uint16_t cmd, Handler handler) override;
-    void unregisterHandler(std::uint16_t cmd) override;
+    void registerHandler(r_uint16 cmd, Handler handler) override;
+    void unregisterHandler(r_uint16 cmd) override;
     void dispatch(const DecodedMessage& msg, TcpSessionPtr session) override;
 
     // ── Xt-specific ───────────────────────────────────────
 
     /// Register using XtCmd type-safe enum
     void registerHandler(XtCmd cmd, Handler handler) {
-        registerHandler(static_cast<std::uint16_t>(cmd), std::move(handler));
+        registerHandler(static_cast<r_uint16>(cmd), std::move(handler));
     }
 
     /// Get registered command count
     std::size_t handlerCount() const;
 
 private:
-    std::unordered_map<std::uint16_t, Handler> m_handlers;
+    std::unordered_map<r_uint16, Handler> m_handlers;
     mutable std::shared_mutex                  m_mutex;
 };
 

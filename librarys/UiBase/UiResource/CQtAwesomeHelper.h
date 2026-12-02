@@ -1,4 +1,4 @@
-/**
+﻿/**
  *  @brief  QtAwesome 图标包装（跨 DLL 导出）
  *  @author hxp
  *  @date   2026.11.24
@@ -27,7 +27,7 @@ public:
     void init();
 
     /// 按枚举值获取图标（style: fa::fa_solid 等, character: fa::fa_star 等）
-    QIcon icon(int style, int character, const QVariantMap& options = QVariantMap());
+    QIcon icon(r_int32 style, r_int32 character, const QVariantMap& options = QVariantMap());
 
     /// 按名称获取图标（name: "star", "xmark", "chart-line" 等）
     QIcon icon(const QString& name, const QVariantMap& options = QVariantMap());

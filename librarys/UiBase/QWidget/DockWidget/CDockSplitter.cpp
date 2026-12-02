@@ -1,4 +1,4 @@
-#include "CDockSplitter.h"
+﻿#include "CDockSplitter.h"
 
 #include <QDebug>
 #include <QChildEvent>
@@ -21,7 +21,7 @@ namespace tkb
         }
 
         CDockSplitter*                          impl;
-        int                                     m_nVisibleContentCount;
+        r_int32                                     m_nVisibleContentCount;
     };
 
 
@@ -54,7 +54,7 @@ namespace tkb
     bool CDockSplitter::hasVisibleContent() const
     {
         // TODO Cache or precalculate this to speed up
-        for (int i = 0; i < count(); ++i)
+        for (r_int32 i = 0; i < count(); ++i)
         {
             if (!widget(i)->isHidden())
             {

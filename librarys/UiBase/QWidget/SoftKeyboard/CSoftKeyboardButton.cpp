@@ -7,7 +7,7 @@ namespace tkb
     /************************************************************************/
     /* class CSoftKeyboardButton                                            */
     /************************************************************************/
-    CSoftKeyboardButton::CSoftKeyboardButton(int nID, const QString& qsText, QWidget* parent /*= nullptr*/)
+    CSoftKeyboardButton::CSoftKeyboardButton(r_int32 nID, const QString& qsText, QWidget* parent /*= nullptr*/)
         : CPushButton(nID, "img_softkeyboard_btn", 3, 29, 3, 27, parent)
         , m_eStyle(SOFT_KEY_STYLE_NORMAL)
         , m_bShifted(false)
@@ -19,7 +19,7 @@ namespace tkb
         setFocusPolicy(Qt::NoFocus);
     }
 
-    CSoftKeyboardButton::CSoftKeyboardButton(int nID, char c1st, char c2nd, ESoftButtonStyle eStyle, QWidget* parent /*= nullptr*/)
+    CSoftKeyboardButton::CSoftKeyboardButton(r_int32 nID, char c1st, char c2nd, ESoftButtonStyle eStyle, QWidget* parent /*= nullptr*/)
         : CPushButton(nID, "img_btn_key", 3, 29, 3, 27, parent)
         , m_eStyle(eStyle)
         , m_bShifted(false)
@@ -63,7 +63,7 @@ namespace tkb
         QPainter painter(this);
         if (nullptr != m_pBackgroungImg)
         {
-            m_pBackgroungImg->drawImage(&painter, (int)m_eStatus, rect());
+            m_pBackgroungImg->drawImage(&painter, (r_int32)m_eStatus, rect());
         }
 
         QRect rtInner(
@@ -92,8 +92,8 @@ namespace tkb
                     size = metrics.size(0, m_qs1stKey);
                 }
 
-                int nTextLeft = rtInner.left() + (rect().width() * 2 / 3 - size.width()) / 2 + size.width() / 6;
-                int nTextTop = rtInner.top() + rtInner.height() / 8 + (rtInner.height() - size.height()) / 2;
+                r_int32 nTextLeft = rtInner.left() + (rect().width() * 2 / 3 - size.width()) / 2 + size.width() / 6;
+                r_int32 nTextTop = rtInner.top() + rtInner.height() / 8 + (rtInner.height() - size.height()) / 2;
                 painter.setPen(TK_CLR(CLR_TXT_Normal));
                 painter.setFont(font);
 
@@ -118,8 +118,8 @@ namespace tkb
                 {
                     size = metrics.size(0, m_qs1stKey);
                 }
-                int nTextLeft = rtInner.left() + rect().width() / 2 + (rect().width() - size.width()) / 4;
-                int nTextTop = rtInner.top() + (rtInner.height() - size.height()) / 4;
+                r_int32 nTextLeft = rtInner.left() + rect().width() / 2 + (rect().width() - size.width()) / 4;
+                r_int32 nTextTop = rtInner.top() + (rtInner.height() - size.height()) / 4;
                 painter.setPen(TK_CLR(CLR_BasicBase));
                 painter.setFont(m_fntSmall);
                 if (m_bShifted)
@@ -142,9 +142,9 @@ namespace tkb
             QFontMetrics metrics(font);
             QSize size;
             size = metrics.size(0, text());
-            int nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
-            int nInnerHeight = size.height();
-            int nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
+            r_int32 nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
+            r_int32 nInnerHeight = size.height();
+            r_int32 nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
             painter.setPen(TK_CLR(CLR_BasicBase));
             painter.setFont(font);
 
@@ -160,9 +160,9 @@ namespace tkb
             QFontMetrics metrics(font);
             QSize size = metrics.size(0, text());
 
-            int nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
-            int nInnerHeight = size.height()/* + m_nLineTextSpace + m_nLineWidth*/;
-            int nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
+            r_int32 nTextLeft = rtInner.left() + (rtInner.width() - size.width()) / 2;
+            r_int32 nInnerHeight = size.height()/* + m_nLineTextSpace + m_nLineWidth*/;
+            r_int32 nTextTop = rtInner.top() + (rtInner.height() - nInnerHeight) / 2;
 
             if (m_bShifted)
             {

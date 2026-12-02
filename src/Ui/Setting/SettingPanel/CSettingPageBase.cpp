@@ -1,4 +1,4 @@
-#include "CSettingPageBase.h"
+﻿#include "CSettingPageBase.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
 #include <UiResource/CThemeManager.h>
@@ -58,7 +58,7 @@ namespace tkc
         m_pLayout->addFixedSpace(8);
     }
 
-    void CSettingPageBase::addSpacing(int nSpace)
+    void CSettingPageBase::addSpacing(r_int32 nSpace)
     {
         m_pLayout->addFixedSpace(nSpace);
     }

@@ -1,16 +1,16 @@
-/**
+﻿/**
  *  TimerQueue.cpp
  *
  *  @since  2026-11-16
  */
-#include "stdafx.h"
+#include "stdafx_3rd.h"
 #include "declspec_3rd.hpp"
 #include "core/TimerQueue.h"
 
 namespace tkn {
 
-TimerQueue::TimerId TimerQueue::addTimer(std::chrono::milliseconds delay, Callback cb) {
-    TimerId id = m_nextId.fetch_add(1);
+TimerQueue::TimerID TimerQueue::addTimer(std::chrono::milliseconds delay, Callback cb) {
+    TimerID nID = m_nextID.fetch_add(1);
     std::chrono::steady_clock::time_point expiry = std::chrono::steady_clock::now() + delay;
 
     bool needReschedule = false;
@@ -18,20 +18,20 @@ TimerQueue::TimerId TimerQueue::addTimer(std::chrono::milliseconds delay, Callba
         std::lock_guard<std::mutex> lk(m_mutex);
         if (m_entries.empty() || expiry < m_entries.begin()->first)
             needReschedule = true;
-        m_entries[expiry].push_back({id, std::move(cb)});
+        m_entries[expiry].push_back({nID, std::move(cb)});
     }
 
     if (needReschedule)
         scheduleNext();
-    return id;
+    return nID;
 }
 
-bool TimerQueue::cancel(TimerId id) {
+bool TimerQueue::cancel(TimerID nID) {
     std::lock_guard<std::mutex> lk(m_mutex);
-    for (std::map<std::chrono::steady_clock::time_point, std::vector<Entry>>::iterator it = m_entries.begin(); it != m_entries.end(); ++it) {
+    for (std::map<std::chrono::steady_clock::time_point, std::vector<Entry> >::iterator it = m_entries.begin(); it != m_entries.end(); ++it) {
         std::vector<Entry>& vec = it->second;
         for (std::vector<Entry>::iterator vit = vec.begin(); vit != vec.end(); ++vit) {
-            if (vit->id == id) {
+            if (vit->id == nID) {
                 vec.erase(vit);
                 if (vec.empty())
                     m_entries.erase(it);
@@ -68,7 +68,7 @@ void TimerQueue::scheduleNext() {
         std::vector<Entry> toFire;
         {
             std::lock_guard<std::mutex> lk(m_mutex);
-            std::map<std::chrono::steady_clock::time_point, std::vector<Entry>>::iterator it = m_entries.begin();
+            std::map<std::chrono::steady_clock::time_point, std::vector<Entry> >::iterator it = m_entries.begin();
             if (it != m_entries.end()) {
                 toFire = std::move(it->second);
                 m_entries.erase(it);

@@ -16,7 +16,7 @@ namespace tkb
 
     }
 
-    CWidgetList::CWidgetList(Qt::Orientation ott, const char* const qsImageFileName, int nXSplit1, int nXSplit2, int nYSplit1, int nYSplit2, QWidget* parent/* = nullptr*/)
+    CWidgetList::CWidgetList(Qt::Orientation ott, const char* const qsImageFileName, r_int32 nXSplit1, r_int32 nXSplit2, r_int32 nYSplit1, r_int32 nYSplit2, QWidget* parent/* = nullptr*/)
         : CWidget("tk_widgetlist", parent)
         , m_orientation(ott)
         , m_marginInfo(4, 4, 4, 4)
@@ -41,7 +41,7 @@ namespace tkb
         m_orientation = ott;
     }
 
-    int CWidgetList::count() const
+    r_int32 CWidgetList::count() const
     {
         return m_vItems.size();
     }
@@ -65,9 +65,9 @@ namespace tkb
 
     QSize CWidgetList::getSize(bool bWidgetVisible) const
     {
-        int nWidth = 0;
-        int nHeight = 0;
-        int nWidgetCount = 0;
+        r_int32 nWidth = 0;
+        r_int32 nHeight = 0;
+        r_int32 nWidgetCount = 0;
         for (const CWidgetItem* pItem : m_vItems)
         {
             bool bWidgetVisible = true;
@@ -85,7 +85,7 @@ namespace tkb
                         nWidth += pItem->m_nFixedLength;
                         if (nullptr != pItem->m_pWidget)
                         {
-                            nHeight = qMax<int>(nHeight, pItem->m_pWidget->height());
+                            nHeight = qMax<r_int32>(nHeight, pItem->m_pWidget->height());
                         }
                     }
                     else if (Qt::Vertical == m_orientation)
@@ -93,7 +93,7 @@ namespace tkb
                         nHeight += pItem->m_nFixedLength;
                         if (nullptr != pItem->m_pWidget)
                         {
-                            nWidth = qMax<int>(nWidth, pItem->m_pWidget->width());
+                            nWidth = qMax<r_int32>(nWidth, pItem->m_pWidget->width());
                         }
                     }
                 }
@@ -116,13 +116,13 @@ namespace tkb
         return QSize(nWidth, nHeight);
     }
 
-    void CWidgetList::setSpacing(int nSpacing)
+    void CWidgetList::setSpacing(r_int32 nSpacing)
     {
         m_nSpacing = nSpacing;
         resetLayout(size());
     }
 
-    void CWidgetList::setMargin(int nLeftMargin, int nTopMargin, int nRightMargin, int nBottomMargin)
+    void CWidgetList::setMargin(r_int32 nLeftMargin, r_int32 nTopMargin, r_int32 nRightMargin, r_int32 nBottomMargin)
     {
         m_marginInfo.m_nLeft = nLeftMargin;
         m_marginInfo.m_nTop = nTopMargin;
@@ -131,7 +131,7 @@ namespace tkb
         resetLayout(size());
     }
 
-    int CWidgetList::getSpacing() const
+    r_int32 CWidgetList::getSpacing() const
     {
         return m_nSpacing;
     }
@@ -141,12 +141,12 @@ namespace tkb
         return m_marginInfo;
     }
 
-    int CWidgetList::addFixedWidget(QWidget* pWidget, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
+    r_int32 CWidgetList::addFixedWidget(QWidget* pWidget, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
     {
         return insertFixedWidget(m_vItems.size(), pWidget, anchor, bForceVisible);
     }
 
-    int CWidgetList::insertFixedWidget(int idx, QWidget* pWidget, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
+    r_int32 CWidgetList::insertFixedWidget(r_int32 idx, QWidget* pWidget, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
     {
         if (nullptr != pWidget)
         {
@@ -175,7 +175,7 @@ namespace tkb
         return idx;
     }
 
-    void CWidgetList::addFixedSpace(int nFixedSpace)
+    void CWidgetList::addFixedSpace(r_int32 nFixedSpace)
     {
         CWidgetItem* pItem = new CWidgetItem();
         if (nullptr != pItem)
@@ -186,12 +186,12 @@ namespace tkb
         }
     }
 
-    int CWidgetList::addStretchWidget(QWidget* pWidget, int nStretchFactor, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
+    r_int32 CWidgetList::addStretchWidget(QWidget* pWidget, r_int32 nStretchFactor, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
     {
         return insertStretchWidget(m_vItems.size(), pWidget, nStretchFactor, anchor, bForceVisible);
     }
 
-    int CWidgetList::insertStretchWidget(int idx, QWidget* pWidget, int nStretchFactor, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
+    r_int32 CWidgetList::insertStretchWidget(r_int32 idx, QWidget* pWidget, r_int32 nStretchFactor, EWidgetAnchor anchor /*= WAC_MIDDLE*/, bool bForceVisible /*= false*/)
     {
         if (nullptr != pWidget)
         {
@@ -219,7 +219,7 @@ namespace tkb
         return idx;
     }
 
-    void CWidgetList::addStretchSpace(int nStretchFactor)
+    void CWidgetList::addStretchSpace(r_int32 nStretchFactor)
     {
         CWidgetItem* pItem = new CWidgetItem();
         if (nullptr != pItem)
@@ -230,7 +230,7 @@ namespace tkb
         }
     }
 
-    void CWidgetList::changeStretch(QWidget* pWidget, int nStretchFactor)
+    void CWidgetList::changeStretch(QWidget* pWidget, r_int32 nStretchFactor)
     {
         for (CWidgetItem* pItem : m_vItems)
         {
@@ -318,7 +318,7 @@ namespace tkb
         updateWidgetLength();
     }
 
-    const CWidgetList::CWidgetItem* CWidgetList::getItem(int nIndex) const
+    const CWidgetList::CWidgetItem* CWidgetList::getItem(r_int32 nIndex) const
     {
         if (nIndex >= 0 && nIndex < m_vItems.size())
         {
@@ -339,7 +339,7 @@ namespace tkb
         return nullptr;
     }
 
-    QWidget* CWidgetList::widgetAt(int nIndex)
+    QWidget* CWidgetList::widgetAt(r_int32 nIndex)
     {
         if (nIndex >= 0 && nIndex < m_vItems.size())
         {
@@ -348,7 +348,7 @@ namespace tkb
         return nullptr;
     }
 
-    const QWidget* CWidgetList::widgetAtConst(int nIndex) const
+    const QWidget* CWidgetList::widgetAtConst(r_int32 nIndex) const
     {
         if (nIndex >= 0 && nIndex < m_vItems.size())
         {
@@ -357,7 +357,7 @@ namespace tkb
         return nullptr;
     }
 
-    QWidget* CWidgetList::popWidgetAt(int nIndex)
+    QWidget* CWidgetList::popWidgetAt(r_int32 nIndex)
     {
         if (nIndex >= 0 && nIndex < m_vItems.size())
         {
@@ -377,7 +377,7 @@ namespace tkb
     QVector<QWidget*> CWidgetList::popAll()
     {
         QVector<QWidget*> vec;
-        for (int nIndex = m_vItems.size() - 1; nIndex >= 0; nIndex--)
+        for (r_int32 nIndex = m_vItems.size() - 1; nIndex >= 0; nIndex--)
         {
             if (nullptr == m_vItems[nIndex])
             {
@@ -394,9 +394,9 @@ namespace tkb
         return vec;
     }
 
-    int CWidgetList::removeWidget(QWidget* pWidget)
+    r_int32 CWidgetList::removeWidget(QWidget* pWidget)
     {
-        for (int nIndex = 0; nIndex < m_vItems.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < m_vItems.size(); ++nIndex)
         {
             if (nullptr == m_vItems[nIndex])
             {
@@ -412,11 +412,11 @@ namespace tkb
         return -1;
     }
 
-    int CWidgetList::setWidgetVisible(QWidget* pWidget, bool bVisible)
+    r_int32 CWidgetList::setWidgetVisible(QWidget* pWidget, bool bVisible)
     {
         if (nullptr != pWidget)
         {
-            for (int i = 0; i < m_vItems.size(); ++i)
+            for (r_int32 i = 0; i < m_vItems.size(); ++i)
             {
                 if (nullptr != m_vItems[i]
                     && pWidget == m_vItems[i]->m_pWidget)
@@ -430,7 +430,7 @@ namespace tkb
         return -1;
     }
 
-    void CWidgetList::removeWidgetAt(int nIndex)
+    void CWidgetList::removeWidgetAt(r_int32 nIndex)
     {
         if (nIndex >= 0
             && nIndex < m_vItems.size()
@@ -445,7 +445,7 @@ namespace tkb
 
     void CWidgetList::removeAllWidgets()
     {
-        for (int nIndex = 0; nIndex < m_vItems.size(); ++nIndex)
+        for (r_int32 nIndex = 0; nIndex < m_vItems.size(); ++nIndex)
         {
             if (nullptr != m_vItems[nIndex]
                 && nullptr != m_vItems[nIndex]->m_pWidget)
@@ -554,7 +554,7 @@ namespace tkb
         return false;
     }
 
-    bool CWidgetList::handleEvent(int nEventID, int nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
+    bool CWidgetList::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         switch (nEventID)
         {
@@ -584,9 +584,9 @@ namespace tkb
 
     void CWidgetList::resetLayout(QSize size)
     {
-        int nItemTotal = 0;
-        int nFixedSizeTotal = 0;
-        int nStretchFactorTotal = 0;
+        r_int32 nItemTotal = 0;
+        r_int32 nFixedSizeTotal = 0;
+        r_int32 nStretchFactorTotal = 0;
         for (const CWidgetItem* pWidget : m_vItems)
         {
             if (nullptr != pWidget && pWidget->m_bVisible)
@@ -603,14 +603,14 @@ namespace tkb
             }
         }
 
-        int nChangableSizeTotal = (Qt::Horizontal == m_orientation)
+        r_int32 nChangableSizeTotal = (Qt::Horizontal == m_orientation)
             ? (size.width() - m_marginInfo.left() - m_marginInfo.right() - nFixedSizeTotal - m_nSpacing * (nItemTotal - 1))
             : (size.height() - m_marginInfo.top() - m_marginInfo.bottom() - nFixedSizeTotal - m_nSpacing * (nItemTotal - 1));
 
         if (Qt::Horizontal == m_orientation)
         {
-            int nLeft = m_marginInfo.left();
-            int nInnerHeight = size.height() - m_marginInfo.top() - m_marginInfo.bottom();
+            r_int32 nLeft = m_marginInfo.left();
+            r_int32 nInnerHeight = size.height() - m_marginInfo.top() - m_marginInfo.bottom();
             for ( const CWidgetItem* pWidget : m_vItems)
             {
                 if (nullptr != pWidget && pWidget->m_bVisible)
@@ -625,7 +625,7 @@ namespace tkb
                             }
                             else
                             {
-                                int nY = m_marginInfo.top() + (nInnerHeight - pWidget->m_pWidget->height()) / 2;    // WAC_MIDDLE
+                                r_int32 nY = m_marginInfo.top() + (nInnerHeight - pWidget->m_pWidget->height()) / 2;    // WAC_MIDDLE
                                 if (WAC_MIDDLE != pWidget->m_perpAnchor)
                                 {
                                     nY = (WAC_FORWARD == pWidget->m_perpAnchor) ? m_marginInfo.top() : (size.height() - m_marginInfo.bottom() - pWidget->m_pWidget->height());
@@ -637,12 +637,12 @@ namespace tkb
                     }
                     else
                     {
-                        int nWidth = nChangableSizeTotal * pWidget->m_nStretchFactor / nStretchFactorTotal;
+                        r_int32 nWidth = nChangableSizeTotal * pWidget->m_nStretchFactor / nStretchFactorTotal;
                         if (nullptr != pWidget->m_pWidget)
                         {
-                            nWidth = qMax<int>(nWidth, pWidget->m_pWidget->minimumWidth());
-                            int nY = m_marginInfo.top();
-                            int nHeight = nInnerHeight;
+                            nWidth = qMax<r_int32>(nWidth, pWidget->m_pWidget->minimumWidth());
+                            r_int32 nY = m_marginInfo.top();
+                            r_int32 nHeight = nInnerHeight;
                             if (WAC_FILL != pWidget->m_perpAnchor)
                             {
                                 nHeight = pWidget->m_pWidget->height();
@@ -663,8 +663,8 @@ namespace tkb
         }
         else
         {
-            int nTop = m_marginInfo.top();
-            int nInnerWidth = size.width() - m_marginInfo.left() - m_marginInfo.right();
+            r_int32 nTop = m_marginInfo.top();
+            r_int32 nInnerWidth = size.width() - m_marginInfo.left() - m_marginInfo.right();
             for (const CWidgetItem* pWidget : m_vItems)
             {
                 if (nullptr != pWidget && pWidget->m_bVisible)
@@ -679,7 +679,7 @@ namespace tkb
                             }
                             else
                             {
-                                int nX = m_marginInfo.left() + (nInnerWidth - pWidget->m_pWidget->width()) / 2;     // WAC_MIDDLE
+                                r_int32 nX = m_marginInfo.left() + (nInnerWidth - pWidget->m_pWidget->width()) / 2;     // WAC_MIDDLE
                                 if (WAC_MIDDLE != pWidget->m_perpAnchor)
                                 {
                                     nX = (WAC_FORWARD == pWidget->m_perpAnchor) ? m_marginInfo.left() : (size.width() - m_marginInfo.right() - pWidget->m_pWidget->width());
@@ -691,12 +691,12 @@ namespace tkb
                     }
                     else
                     {
-                        int nHeight = nChangableSizeTotal * pWidget->m_nStretchFactor / nStretchFactorTotal;
+                        r_int32 nHeight = nChangableSizeTotal * pWidget->m_nStretchFactor / nStretchFactorTotal;
                         if (nullptr != pWidget->m_pWidget)
                         {
-                            nHeight = qMax<int>(nHeight, pWidget->m_pWidget->minimumHeight());
-                            int nX = m_marginInfo.left();
-                            int nWidth = nInnerWidth;
+                            nHeight = qMax<r_int32>(nHeight, pWidget->m_pWidget->minimumHeight());
+                            r_int32 nX = m_marginInfo.left();
+                            r_int32 nWidth = nInnerWidth;
                             if (WAC_FILL != pWidget->m_perpAnchor)
                             {
                                 nWidth = pWidget->m_pWidget->width();

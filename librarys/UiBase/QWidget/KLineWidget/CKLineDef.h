@@ -10,6 +10,6 @@
 #define __TKB_LIBRARY_KLINEWIDGET_CKLINEDEF_H__
 
 const r_int16 c_nKLineYAxisWidth = 50;
-const int    c_nKLineDefaultVisibleBars = 120;  // 日线默认可见根数
+const r_int32    c_nKLineDefaultVisibleBars = 120;  // 日线默认可见根数
 
 #endif // __TKB_LIBRARY_KLINEWIDGET_CKLINEDEF_H__

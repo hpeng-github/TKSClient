@@ -49,6 +49,9 @@
     <Filter Include="Source Files\Log">
       <UniqueIdentifier>{a1b2c3d4-0004-4000-8000-000000000004}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\Serialize">
+      <UniqueIdentifier>{a1b2c3d4-0005-4000-8000-000000000005}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="IPrivate.h">
@@ -89,6 +92,12 @@
     </ClInclude>
     <ClInclude Include="Func\strings.h">
       <Filter>Header Files\Func</Filter>
+    </ClInclude>
+    <ClInclude Include="Serialize\ByteBuffer.h">
+      <Filter>Header Files\Serialize</Filter>
+    </ClInclude>
+    <ClInclude Include="Serialize\SchemaContext.h">
+      <Filter>Header Files\Serialize</Filter>
     </ClInclude>
     <ClInclude Include="Template\CAutoSingletonT.hpp">
       <Filter>Source Files\Template</Filter>
