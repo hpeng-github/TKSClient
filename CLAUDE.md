@@ -8,15 +8,67 @@
 
 ### 目录结构
 
-| 目录 | 职责 |
-|---|---|
-| `librarys/Common/` | 底层工具库：类型定义、数学、线程、序列化、日志、网络 |
-| `librarys/UiBase/` | Qt UI 基础组件库：基础控件、表格、停靠、K线、主题 |
-| `src/` | 应用层代码：行情/交易/策略/工具面板、客户端、环境配置 |
-| `protocol/` | 数据协议定义：IData 接口、Quote 结构体（部分代码生成） |
-| `bufferix/` | 数据中心：合约管理、行情缓存、自选股、统计 |
-| `external/` | 第三方依赖：fmt、jsoncons、spdlog、QtAwesome |
-| `TradeKScopeClient/` | 程序入口：main.cpp、启动引导、资源文件 |
+```
+TKS/
+├── librarys/                      # 底层库
+│   ├── Common/                    # 通用工具 + 网络 + 行情元数据
+│   │   ├── utils/
+│   │   │   ├── Func/              # CTypes.h, CMathex.h, commonDef.h, STLHelper.h, strings.h ...
+│   │   │   ├── Concurrency/       # CThreadPool, CExecutorHub, CStrand
+│   │   │   ├── Serialize/         # ByteBuffer, SchemaContext
+│   │   │   ├── Log/               # CLogCenter (spdlog 封装)
+│   │   │   ├── Template/          # CAutoSingletonT, CManualSingletonT
+│   │   │   ├── Algorithm/         # SortAlgorithm (二分查找)
+│   │   │   └── Auxiliary/         # IncSumContainer (增量求和)
+│   │   ├── quoter/                # QuoteMeta.h, SecurityCategory.h, QuoteFunc.h
+│   │   ├── net/                   # 通用网络工厂
+│   │   └── net_xt/                # Xt 协议网络层
+│   └── UiBase/                    # Qt UI 组件库
+│       ├── QWidget/
+│       │   ├── BaseWidget/        # CWidget, CWidgetList, CPushButton, CLineEdit, CComboBox ...
+│       │   ├── BaseTable/         # CHpfTable, CHpfTableModel, IBaseTableDelegate, DualValue
+│       │   ├── CustomWidget/      # CFilterTabBar, CCustomWindow, CSplitContainer ...
+│       │   ├── DockWidget/        # IDockableWidget, CDockManager, CDockSplitter
+│       │   ├── KLineWidget/       # CKLineMainWidget, CKLineGraphWidget, CKLinePainter
+│       │   ├── BaseDialog/        # IBaseDialog, CCustomDialog
+│       │   └── SoftKeyboard/      # CSoftKeyboardWidget
+│       ├── UiResource/            # CThemeManager, CColorCenter, CImageCenter, CStyleSheetCenter
+│       ├── UiEvent/               # CEventDeliverer 事件分发
+│       └── utils_ui/              # UI 工具函数
+├── src/                           # 应用层
+│   ├── Client/
+│   │   ├── ClientManager/         # CClientManager, CDataInitializer, QuoteSourceTypes
+│   │   └── XtQuoteClient/         # CXtQuoteClient, CMirrorDecoder, XtDataDecoder
+│   ├── Env/                       # CUserSettings 用户配置
+│   ├── Ui/
+│   │   ├── UiMain/                # CMainWindow, CMainTitleBar, CMainNavigationWidget
+│   │   ├── BasePanel/             # IBasePanelManager 面板基类
+│   │   ├── Quote/QuotePanel/      # CQuotePanelManager, CQuoteStockListPanel, CQuoteChartPanel
+│   │   ├── Home/HomePanel/        # 主页面板
+│   │   ├── Trade/TradePanel/      # 交易面板
+│   │   ├── Strategy/StrategyPanel/# 策略面板
+│   │   ├── Tools/ToolsPanel/      # 工具面板
+│   │   ├── Setting/SettingPanel/  # 设置面板
+│   │   ├── Profile/ProfilePanel/  # 个人中心
+│   │   └── StatusBar/             # 状态栏
+│   └── UiComponent/
+│       └── LoginDialog/           # 登录对话框
+├── protocol/                      # 数据协议
+│   ├── IData/                     # IData 抽象接口
+│   └── Quote/                     # Quote 结构体 (部分代码生成)
+├── bufferix/                      # 数据中心
+│   ├── CInstrumentCenter          # 合约注册中心
+│   ├── CQuotePriceCenter          # 行情价格中心
+│   ├── CWatchlistManager          # 自选股管理
+│   └── CMarketStatsCollector      # 市场统计
+├── external/                      # 第三方依赖
+│   └── include/                   # fmt, jsoncons, spdlog, QtAwesome
+├── TradeKScopeClient/             # 程序入口
+│   ├── main.cpp                   # 入口
+│   ├── CBootstrap.cpp             # 启动引导
+│   └── Resource/                  # QSS 样式、SVG 图标、QRC 资源
+└── scripts/                       # Python 代码生成器
+```
 
 ### 依赖关系
 
