@@ -13,6 +13,7 @@
 #include <QWidget/BaseWidget/CWidget.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include "CKLineGraphWidget.h"
+#include "CTradingSession.h"
 
 namespace tkb
 {
@@ -27,11 +28,10 @@ namespace tkb
         CKLineWidget(QWidget* parent = nullptr);
         virtual ~CKLineWidget();
 
-        void setStockKey(r_uint64 uKey);
-        void setExchangeName(const QString& strExchange);
-        void setInstrumentName(const QString& strName);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
         void setKLineMode(EKLineMode mode);
         void setVisibleBars(r_int32 n);
+        void setTradingSession(const CTradingSessionPtr& ptrSession);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;

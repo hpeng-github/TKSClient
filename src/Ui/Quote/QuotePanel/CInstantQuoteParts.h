@@ -26,8 +26,9 @@ namespace tkc
         CContractBasicWidget(QWidget* parent = nullptr);
         virtual ~CContractBasicWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
         void refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice);
+        void refreshFuturePrice(const tks::CFutureInstrumentPricePtr& ptrPrice);
 
         bool isDirty() const;
         void clearDirty();
@@ -53,8 +54,8 @@ namespace tkc
         CPriceTierWidget(QWidget* parent = nullptr);
         virtual ~CPriceTierWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
-        void refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns, const std::string& strMarket);
+        void refresh();       // 刷新价格数据 (策略内部按品种取价)
 
         bool isDirty() const;
         void clearDirty();

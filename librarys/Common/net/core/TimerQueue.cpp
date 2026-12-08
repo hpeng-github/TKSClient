@@ -19,6 +19,7 @@ TimerQueue::TimerID TimerQueue::addTimer(std::chrono::milliseconds delay, Callba
         if (m_entries.empty() || expiry < m_entries.begin()->first)
             needReschedule = true;
         m_entries[expiry].push_back({nID, std::move(cb)});
+        m_index[nID] = expiry;
     }
 
     if (needReschedule)
@@ -28,17 +29,25 @@ TimerQueue::TimerID TimerQueue::addTimer(std::chrono::milliseconds delay, Callba
 
 bool TimerQueue::cancel(TimerID nID) {
     std::lock_guard<std::mutex> lk(m_mutex);
-    for (std::map<std::chrono::steady_clock::time_point, std::vector<Entry> >::iterator it = m_entries.begin(); it != m_entries.end(); ++it) {
+    std::unordered_map<TimerID, std::chrono::steady_clock::time_point>::iterator idxIt = m_index.find(nID);
+    if (idxIt == m_index.end())
+        return false;
+
+    std::chrono::steady_clock::time_point expiry = idxIt->second;
+    std::map<std::chrono::steady_clock::time_point, std::vector<Entry> >::iterator it = m_entries.find(expiry);
+    if (it != m_entries.end()) {
         std::vector<Entry>& vec = it->second;
         for (std::vector<Entry>::iterator vit = vec.begin(); vit != vec.end(); ++vit) {
             if (vit->id == nID) {
                 vec.erase(vit);
                 if (vec.empty())
                     m_entries.erase(it);
+                m_index.erase(idxIt);
                 return true;
             }
         }
     }
+    m_index.erase(idxIt);
     return false;
 }
 
@@ -46,6 +55,7 @@ void TimerQueue::cancelAll() {
     {
         std::lock_guard<std::mutex> lk(m_mutex);
         m_entries.clear();
+        m_index.clear();
     }
     boost::system::error_code ec;
     m_timer.cancel(ec);
@@ -72,6 +82,8 @@ void TimerQueue::scheduleNext() {
             if (it != m_entries.end()) {
                 toFire = std::move(it->second);
                 m_entries.erase(it);
+                for (const Entry& e : toFire)
+                    m_index.erase(e.id);
             }
         }
 

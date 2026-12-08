@@ -6,6 +6,7 @@
 #include <Quote/tks_QuoteStructs.h>
 #include <quoter/QuoteFunc.h>
 #include <quoter/SecurityCategory.h>
+#include <quoter/QuoteMeta.h>
 #include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeManager.h>
 #include <UiResource/CThemeDef.h>
@@ -99,30 +100,6 @@ public:
 namespace tkc
 {
     /************************************************************************/
-    /* file-local helpers                                                   */
-    /************************************************************************/
-    namespace
-    {
-        bool isEtf(const tks::CStockInstrumentDetailPtr& ptrIns)
-        {
-            if (!ptrIns)
-                return false;
-
-            const QString qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
-            if (qsName.contains(QStringLiteral("ETF"), Qt::CaseInsensitive))
-                return true;
-
-            const QString qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
-            if (qsCode.startsWith(QStringLiteral("15")) ||
-                qsCode.startsWith(QStringLiteral("51")) ||
-                qsCode.startsWith(QStringLiteral("52")))
-                return true;
-
-            return false;
-        }
-    } // anonymous namespace
-
-    /************************************************************************/
     /* class CQuoteRelatedListPanel                                         */
     /************************************************************************/
     CQuoteRelatedListPanel::CQuoteRelatedListPanel(QWidget* parent /*= nullptr*/)
@@ -135,16 +112,17 @@ namespace tkc
         , m_pContractEtfsModel(nullptr)
         , m_pStackedLayout(nullptr)
         , m_uCurrentKey(0)
+        , m_bPendingFill(false)
     {
         createUi();
 
         // ETF 数据加载完成后刷新表格 (信号在网络线程触发, 转到 UI 线程执行)
         m_etfDataConn = tkd::CInstrumentCenter::instance()->connectETFDataChanged([this]() {
             QMetaObject::invokeMethod(this, [this]() {
-                if (m_uCurrentKey != 0 && m_pStackedLayout)
-                {
-                    fillTable(m_pStackedLayout->currentIndex());
-                }
+                if (!isVisible() || m_uCurrentKey == 0 || !m_pStackedLayout)
+                    return;
+                m_bPendingFill = true;
+                fillTable(m_pStackedLayout->currentIndex());
             }, Qt::QueuedConnection);
         });
     }
@@ -154,8 +132,20 @@ namespace tkc
         m_etfDataConn.disconnect();
     }
 
+    void CQuoteRelatedListPanel::showEvent(QShowEvent* e)
+    {
+        // 变为可见时如果有待刷新数据则立即填充
+        if (m_bPendingFill && m_uCurrentKey != 0 && m_pStackedLayout)
+        {
+            m_bPendingFill = false;
+            fillTable(m_pStackedLayout->currentIndex());
+        }
+        QWidget::showEvent(e);
+    }
+
     void CQuoteRelatedListPanel::setStock(r_uint64 uKey)
     {
+        setVisible(true);  // 恢复面板可见 (期货模式下被 hideForNonStock 隐藏)
         m_uCurrentKey = uKey;
 
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
@@ -167,7 +157,7 @@ namespace tkc
         }
 
         tks::CStockInstrumentDetailPtr ptrIns = pCenter->getInstrument(uKey);
-        bool bIsEtf = isEtf(ptrIns);
+        bool bIsEtf = ptrIns && tkq::isETF(ptrIns->m_stock.m_uSecurityID);
 
         if (bIsEtf)
         {
@@ -211,6 +201,25 @@ namespace tkc
         }
     }
 
+    void CQuoteRelatedListPanel::hideForNonStock()
+    {
+        // 期货/期权没有关联ETF和成分股, 隐藏整个面板并清空数据
+        m_uCurrentKey = 0;
+
+        setVisible(false);  // 隐藏整个面板
+
+        if (m_pBtnEtfContracts)
+            m_pBtnEtfContracts->setVisible(false);
+        if (m_pBtnContractEtfs)
+            m_pBtnContractEtfs->setVisible(false);
+
+        // 清空表格数据
+        if (m_pEtfContractsModel)
+            m_pEtfContractsModel->clearData();
+        if (m_pContractEtfsModel)
+            m_pContractEtfsModel->clearData();
+    }
+
     bool CQuoteRelatedListPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         if (nEventID == tkb::EVT_PUSH_BUTTON_CLICKED)
@@ -242,18 +251,20 @@ namespace tkc
                 if (qData)
                 {
                     r_uint64 uKey = 0;
+                    string strMarket;
                     if (nSenderID == ID_TABLE_ETF_CONTRACTS)
                     {
                         CHpfComponentData* pData = static_cast<CHpfComponentData*>(qData.data());
-                        if (pData) uKey = pData->m_uKey;
+                        if (pData) { uKey = pData->m_uKey; strMarket = pData->m_strMarket; }
                     }
                     else if (nSenderID == ID_TABLE_CONTRACT_ETFS)
                     {
                         CHpfRelEtfData* pData = static_cast<CHpfRelEtfData*>(qData.data());
-                        if (pData) uKey = pData->m_uKey;
+                        if (pData) { uKey = pData->m_uKey; strMarket = pData->m_strMarket; }
                     }
                     if (uKey != 0)
-                        deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uKey);
+                        deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uKey,
+                            QString::fromStdString(strMarket));
                 }
             }
             return true;
@@ -405,6 +416,7 @@ namespace tkc
                 {
                     qData->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
                     qData->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+                    qData->m_nPriceDecimals = priceDecimals(ptrIns->m_stock.m_uSecurityID);
                 }
                 else
                 {
@@ -412,6 +424,7 @@ namespace tkc
                     qData->m_qsName = tkb::sToQs(cs.strName);
                 }
                 qData->m_uKey = uCompKey;
+                qData->m_strMarket = cs.strMarket;
                 if (ptrPrice)
                 {
                     qData->m_dLastPrice = ptrPrice->m_dLastPrice;
@@ -449,6 +462,7 @@ namespace tkc
                 {
                     qData->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
                     qData->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+                    qData->m_nPriceDecimals = priceDecimals(ptrIns->m_stock.m_uSecurityID);
                 }
                 else
                 {
@@ -456,6 +470,7 @@ namespace tkc
                     qData->m_qsName = tkb::sToQs(ptrETF->m_etfName);
                 }
                 qData->m_uKey = uStockKey;
+                qData->m_strMarket = ptrETF->m_etfExchID;
                 if (ptrPrice)
                 {
                     qData->m_dLastPrice = ptrPrice->m_dLastPrice;

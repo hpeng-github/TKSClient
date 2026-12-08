@@ -13,6 +13,7 @@
 #include <chrono>
 #include <random>
 #include <atomic>
+#include <mutex>
 
 namespace tkn {
 
@@ -26,6 +27,7 @@ public:
         : m_initialDelay(initialDelay)
         , m_maxDelay(maxDelay)
         , m_failureThreshold(failureThreshold)
+        , m_rng(std::random_device{}())
     {}
 
     /// Next reconnect delay (exponential backoff + random jitter)
@@ -42,10 +44,8 @@ public:
             base = m_maxDelay.count();
 
         // Add random jitter [0, base/4)
-        std::random_device rd;
-        std::mt19937 gen(rd());
         std::uniform_int_distribution<r_int64> dist(0, base / 4);
-        r_int64 jitter = dist(gen);
+        r_int64 jitter = dist(m_rng);
 
         return std::chrono::milliseconds(base + jitter);
     }
@@ -63,10 +63,12 @@ public:
         std::size_t n = m_consecutiveFailures.fetch_add(1) + 1;
         if (n >= m_failureThreshold) {
             m_state.store(static_cast<r_int32>(State::Open));
+            std::lock_guard<std::mutex> lk(m_failureMutex);
             m_lastFailure = std::chrono::steady_clock::now();
         } else if (m_state.load() == static_cast<r_int32>(State::HalfOpen)) {
             // Half-open probe failed, go back to Open
             m_state.store(static_cast<r_int32>(State::Open));
+            std::lock_guard<std::mutex> lk(m_failureMutex);
             m_lastFailure = std::chrono::steady_clock::now();
         }
     }
@@ -77,7 +79,12 @@ public:
         if (static_cast<State>(m_state.load()) != State::Open)
             return false;
 
-        std::chrono::steady_clock::duration elapsed = std::chrono::steady_clock::now() - m_lastFailure;
+        std::chrono::steady_clock::time_point lastFailure;
+        {
+            std::lock_guard<std::mutex> lk(m_failureMutex);
+            lastFailure = m_lastFailure;
+        }
+        std::chrono::steady_clock::duration elapsed = std::chrono::steady_clock::now() - lastFailure;
         if (elapsed >= openDuration) {
             m_state.store(static_cast<r_int32>(State::HalfOpen));
             return true;
@@ -94,8 +101,10 @@ private:
     std::chrono::milliseconds              m_maxDelay;
     std::size_t                            m_failureThreshold;
     std::atomic<std::size_t>               m_consecutiveFailures{0};
-    std::atomic<r_int32>                       m_state{static_cast<r_int32>(State::Closed)};
+    std::atomic<r_int32>                   m_state{static_cast<r_int32>(State::Closed)};
     std::chrono::steady_clock::time_point  m_lastFailure;
+    std::mt19937                            m_rng;
+    std::mutex                              m_failureMutex;
 };
 
 } // namespace tkn

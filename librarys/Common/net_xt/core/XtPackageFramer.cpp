@@ -18,8 +18,9 @@ void XtPackageFramer::feed(ByteSpan data)
     if (data.empty())
         return;
 
-    // Compact buffer: move unconsumed data to front
-    if (m_consumePos > 0) {
+    // Compact buffer: move unconsumed data to front.
+    // Only compact when consumed portion is significant to avoid O(n^2) on small feeds.
+    if (m_consumePos > 0 && (m_consumePos >= 1024 || m_consumePos * 2 >= m_buffer.size())) {
         if (m_consumePos < m_buffer.size()) {
             std::memmove(m_buffer.data(),
                          m_buffer.data() + m_consumePos,

@@ -61,6 +61,15 @@ namespace tkd
         /// 价格总数
         r_int32 getPriceCount() const;
 
+        /// 清除全部价格数据 (交易日切换时调用, UI 会收到空价格推送)
+        void clearAllPrices();
+
+        /// 仅清除股票价格 (股票交易日切换时调用, 不影响期货)
+        void clearStockPrices();
+
+        /// 仅清除期货价格 (期货交易日切换时调用, 不影响股票)
+        void clearFuturePrices();
+
         // ── 期货价格存储 (独立于股票) ────────────────────────────────
         void updateFuturePrices(const unordered_map<r_uint64, tks::CFutureInstrumentPricePtr>& changedPrices);
         tks::CFutureInstrumentPricePtr getFuturePrice(r_uint64 uKey) const;

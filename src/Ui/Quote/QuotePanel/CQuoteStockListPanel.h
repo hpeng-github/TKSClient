@@ -51,13 +51,16 @@ namespace tkc
         ID_TAB_WATCHLIST  = 900001,  // 自选股（不归层）
 
         // 期货层 (20xxxx)
-        ID_VARIETY_ALL      = 200000,  // 品种行"全部"
+        ID_VARIETY_ALL_FUTURE = 200000,  // 品种行"全部期货"
+        ID_VARIETY_ALL_OPTION = 200001,  // 品种行"全部期权"
+        ID_VARIETY_SPREAD     = 200002,  // 品种行"套利合约"
         ID_TAB_FUTURE_CFFEX = 200100,  // 中金所
         ID_TAB_FUTURE_SHFE  = 200200,  // 上期所
         ID_TAB_FUTURE_DCE   = 200300,  // 大商所
         ID_TAB_FUTURE_CZCE  = 200400,  // 郑商所
         ID_TAB_FUTURE_INE   = 200500,  // 能源中心
         ID_TAB_FUTURE_GFEX  = 200600,  // 广期所
+        ID_VARIETY_SPREAD_BASE = 200700, // 套利品种标签起始 (200700+xx)
     };
 
     class DLL_TRANS_QUOTEPANEL CQuoteStockListPanel : public tkb::IDockableWidget
@@ -68,6 +71,8 @@ namespace tkc
 
         void setCategoryFilter(tkq::TKSecuClass id);
         void setWatchlistMode(bool bWatchlist);
+        /// 获取当前市场下拉索引 (0=股票 1=期货 2=期权)
+        r_int32 getMarketDropdownIndex() const;
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
@@ -88,7 +93,9 @@ namespace tkc
         tkq::TKSecuClass                        m_singleTabFilters[8];
         r_int32                                 m_nSingleTabCount;
         QMap<r_int32, QPair<QString,r_int32> >    m_varietyTabMap;
+        QMap<r_int32, QPair<QString,QString> >    m_spreadTabMap;  // tabID → (exchange, varietyCode)
         QString                                 m_strCurrentExchange;
+        bool                                    m_bOptionMode = false;  // 期权模式 (市场下拉选"期权"时为true)
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTE_CQUOTESTOCKLISTPANEL_H__

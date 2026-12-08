@@ -12,6 +12,7 @@
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <utils/Func/CTypes.h>
 #include "CKLineGraphWidget.h"
+#include "CTradingSession.h"
 
 namespace tkb
 {
@@ -27,6 +28,7 @@ namespace tkb
         // 分时图绘制: 价格线+均价线+昨收虚线+填充
         static void drawTimeShare(QPainter* painter, const QRect& rt,
                                   const vector<tks::CTimeShareKLinePtr>& klines,
+                                  const CTradingSessionPtr& ptrSession,
                                   double dPreClose = 0.0, double dHalfRange = 0.0);
 
     private:

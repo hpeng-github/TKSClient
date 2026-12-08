@@ -7,9 +7,11 @@
 #include <QList>
 #include <QDateTime>
 #include <QFontMetrics>
+#include <unordered_set>
 #include <boost/signals2.hpp>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <UiResource/CThemeDef.h>
+#include <Client/ClientManager/CClientManager.h>
 
 namespace tkc
 {
@@ -49,6 +51,7 @@ namespace tkc
         QString     text;
         QDateTime   time;
         r_int32     severity;
+        r_int32     category;
     };
 
     class DLL_TRANS_STATUSBAR CStatusBarManager : public tkb::CWidget
@@ -71,7 +74,7 @@ namespace tkc
         void updateQuoteConnState();
 
         // 消息通知
-        void addMessage(const QString& text, r_int32 severity);
+        void addMessage(const QString& text, r_int32 severity, r_int32 category);
         void markAllRead();
         void clearMessages();
 
@@ -146,6 +149,18 @@ namespace tkc
         boost::signals2::scoped_connection         m_indexPriceConn;
         boost::signals2::scoped_connection         m_watchlistChangedConn;
         boost::signals2::scoped_connection         m_watchlistPriceConn;
+
+        // 期货指数 (域切换到 TKSD_FUTURE 时显示)
+        void refreshFutureIndices();
+        void rebuildFutureIndexKeys();             // 从 CInstrumentCenter 找主力合约
+        QList<IndexItem>                           m_stockIndices;      // 股票指数备份
+        QList<IndexItem>                           m_futureIndices;     // 期货指数
+        std::vector<r_uint64>                      m_futureIndexKeys;   // 期货指数 keys
+        std::unordered_set<r_uint64>               m_futureIndexKeySet; // 期货指数 key 快速查找
+        boost::signals2::scoped_connection         m_futurePriceConn;
+        boost::signals2::scoped_connection         m_futureInstrumentsConn;
+        boost::signals2::scoped_connection         m_securityDomainConn;
+        bool                                       m_bFutureDomain;     // 当前是否期货域
     };
 }
 

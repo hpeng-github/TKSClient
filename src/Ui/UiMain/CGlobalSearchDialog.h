@@ -13,6 +13,7 @@
 
 #include <QtWidgets/QDialog>
 #include <QtGui/QColor>
+#include <QTimer>
 #include <vector>
 #include <boost/signals2.hpp>
 
@@ -63,6 +64,7 @@ namespace tkc
         QLineEdit*       m_pSearchEdit;
         QTableWidget*    m_pResultTable;
         QString          m_pendingText;
+        QTimer           m_debounceTimer;
 
         // 拼音缓存
         std::vector<SearchInstrumentCache> m_instrumentCache;

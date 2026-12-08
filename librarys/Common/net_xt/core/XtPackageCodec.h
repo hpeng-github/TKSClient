@@ -17,6 +17,8 @@
 #include "DecodedMessage.h"
 
 #include <cstdint>
+#include <atomic>
+#include <mutex>
 
 namespace tkn::xt {
 
@@ -49,8 +51,8 @@ public:
     /// Set sequence number seed (for outbound)
     void setSeqStart(r_uint32 start) { m_nextSeq = start; }
 
-    /// Generate next sequence number
-    r_uint32 nextSeq() { return m_nextSeq++; }
+    /// Generate next sequence number (thread-safe)
+    r_uint32 nextSeq() { return m_nextSeq.fetch_add(1, std::memory_order_relaxed); }
 
     // ── Encode (outbound) ─────────────────────────────────
 
@@ -94,13 +96,18 @@ private:
 
     XtCompressMethod m_compress{XtCompressMethod::None};
     XtEncryptMethod  m_encrypt{XtEncryptMethod::None};
-    r_uint32    m_nextSeq{1};
+    std::atomic<r_uint32> m_nextSeq{1};
     r_int32              m_zstdLevel{3};
 
     // Zstd dictionary (opaque pointer to ZSTD_CDict / ZSTD_DDict)
     // Stored as void* to avoid pulling zstd.h into the header
     void*             m_zstdCDict{nullptr};  ///< compression dictionary
     void*             m_zstdDDict{nullptr};  ///< decompression dictionary
+
+    // Zstd contexts (reused across calls for performance)
+    void*             m_zstdCCtx{nullptr};   ///< ZSTD_CCtx (compression context)
+    void*             m_zstdDCtx{nullptr};   ///< ZSTD_DCtx (decompression context)
+    std::mutex        m_zstdCtxMutex;        ///< protects CCtx/DCtx access
 };
 
 } // namespace tkn::xt

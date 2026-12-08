@@ -48,7 +48,10 @@ void XtRpcFuture::setError(std::error_code ec)
 
     boost::system::error_code tEc;
     m_timer.cancel(tEc);
-    m_error = ec;
+    {
+        std::lock_guard<std::mutex> lk(m_mutex);
+        m_error = ec;
+    }
 
     // For promise: we can't set exception easily, so set empty value
     // Caller checks error() separately
@@ -61,14 +64,18 @@ void XtRpcFuture::setError(std::error_code ec)
 
 Result<ByteVec> XtRpcFuture::get(std::chrono::milliseconds timeout)
 {
-    if (m_ready.load() && m_error)
-        return Result<ByteVec>(m_error);
+    if (m_ready.load()) {
+        std::lock_guard<std::mutex> lk(m_mutex);
+        if (m_error)
+            return Result<ByteVec>(m_error);
+    }
 
     std::future_status status = m_future.wait_for(timeout);
     if (status == std::future_status::timeout) {
         return Result<ByteVec>(make_error_code(NetErrc::ConnectionTimeout));
     }
 
+    std::lock_guard<std::mutex> lk(m_mutex);
     if (m_error)
         return Result<ByteVec>(m_error);
 
@@ -77,7 +84,6 @@ Result<ByteVec> XtRpcFuture::get(std::chrono::milliseconds timeout)
 
 boost::asio::awaitable<ByteVec> XtRpcFuture::awaitGet()
 {
-    // Poll until ready or timeout
     std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     while (!m_ready.load()) {
         std::chrono::steady_clock::duration elapsed = std::chrono::steady_clock::now() - start;
@@ -86,10 +92,13 @@ boost::asio::awaitable<ByteVec> XtRpcFuture::awaitGet()
                 boost::system::errc::make_error_code(
                     boost::system::errc::timed_out));
 
-        co_await boost::asio::post(co_await boost::asio::this_coro::executor,
-                                   boost::asio::use_awaitable);
+        // Wait with a short timer instead of busy-posting
+        boost::asio::steady_timer timer(co_await boost::asio::this_coro::executor,
+                                        std::chrono::milliseconds(10));
+        co_await timer.async_wait(boost::asio::use_awaitable);
     }
 
+    std::lock_guard<std::mutex> lk(m_mutex);
     if (m_error)
         throw boost::system::system_error(
             boost::system::error_code(m_error));
@@ -139,7 +148,10 @@ void XtRpcFuture::startTimeout(std::chrono::milliseconds timeout)
         if (ec)
             return;
         if (!m_ready.exchange(true)) {
-            m_error = make_error_code(NetErrc::ConnectionTimeout);
+            {
+                std::lock_guard<std::mutex> lk(m_mutex);
+                m_error = make_error_code(NetErrc::ConnectionTimeout);
+            }
             try {
                 m_promise.set_value({});
             } catch (...) {}

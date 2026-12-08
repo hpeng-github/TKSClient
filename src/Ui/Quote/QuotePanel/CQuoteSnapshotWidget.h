@@ -1,9 +1,6 @@
 ﻿/****************************************************************************
- *  @brief  ：股票列表 - 行情快照
- *  @author  hxp
+ *  @brief  ：股票/期货行情快照 (按市场类型切换独立表格)
  *  @date   : 2025.08.01
- *  @notices：
- *     - 1.0：none
  ****************************************************************************/
 
 #ifndef __TKC_UI_QUOTEPANEL_CQUOTESNAPSHOTWIDGET_H__
@@ -12,10 +9,12 @@
 #include <QWidget/BaseWidget/CWidget.h>
 #include <quoter/SecurityCategory.h>
 
+class QStackedWidget;
+
 namespace tkc
 {
-    // 前项声明
     class CHpfStockListTable;
+    class CHpfFutureListTable;
 
     class DLL_TRANS_QUOTEPANEL CQuoteSnapshotWidget : public tkb::CWidget
     {
@@ -25,17 +24,19 @@ namespace tkc
 
         void setCategoryFilter(tkq::TKSecuClass id);
         void setWatchlistMode(bool bWatchlist);
-        void setFutureMarket(const QString& exchange, r_int32 nVarietyIndex = -1);  // 期货模式 (假数据)
+        void setFutureMarket(const QString& exchange, r_int32 nVarietyIndex = -1,
+                             const QString& qsSpreadFilter = QString());
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
-
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();
 
     private:
-        CHpfStockListTable*                     m_pTable;
-    }; // class CQuoteSnapshotWidget
+        CHpfStockListTable*                     m_pStockTable;    // 股票表格
+        CHpfFutureListTable*                    m_pFutureTable;   // 期货表格
+        QStackedWidget*                         m_pStack;         // 切换容器
+    };
 } // namespace tkc
 #endif // __TKC_UI_QUOTEPANEL_CQUOTESNAPSHOTWIDGET_H__

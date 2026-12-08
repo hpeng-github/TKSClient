@@ -29,6 +29,7 @@
 #include <unordered_map>
 #include <vector>
 #include <map>
+#include <mutex>
 
 namespace tksc
 {
@@ -43,6 +44,46 @@ namespace tksc
 
         bool isInitialized() const { return m_bHasFieldInfo; }
 
+        /// 每只股票的快照缓存 (增量推送时复制并累加, 一次 find 取全部状态)
+        struct StockSnap
+        {
+            tks::CStockInstrumentPricePtr m_pPrice;              // 快照 (增量复制用)
+            double                   m_dPT;          // priceTick / PT (全量缓存, 增量复用)
+            double                   m_dLastClose;      // 昨收 (upDown 计算用)
+            r_int64                  m_nAmountPriceTick; // 成交额 raw tick (增量累积)
+
+            // 原始字段值 (供 CFutureMirrorDecoder 提取期货特有字段: "3"持仓量 "4"昨结算 "b"今结算 "q"估结算)
+            // 使用固定结构替代 std::map, 避免 per-tick 堆分配
+            struct RawFields
+            {
+                r_int64 nOpenInterest = 0;    // "3" 持仓量
+                r_int64 nLastSettlement = 0;  // "4" 昨结算
+                r_int64 nSettlement = 0;      // "b" 今结算
+                r_int64 nEstSettlement = 0;   // "q" 估结算
+                bool    bHasOI = false;
+                bool    bHasPreSettle = false;
+                bool    bHasSettle = false;
+                bool    bHasEstSettle = false;
+            };
+            RawFields rawFields;
+
+            StockSnap()
+                : m_dPT(0.01)
+                , m_dLastClose(0)
+                , m_nAmountPriceTick(0)
+            {
+
+            }
+        };
+
+        /// 供 CFutureMirrorDecoder 访问
+        const std::unordered_map<r_int64, StockSnap>& getSnapMap() const { return m_snapMap; }
+        const std::unordered_map<r_int64, r_uint64>& getIdToKey() const { return m_idToKey; }
+        const std::unordered_map<r_uint64, r_int64>& getKeyToId() const { return m_keyToId; }
+
+        /// per-decoder 互斥锁 (CXtQuoteClient 缩小 WriteLock 范围用)
+        mutable std::mutex m_decodeMutex;
+
     private:
         // ── 字段元数据 (从 F["fields"] 解析, 对齐 TFieldInfo) ──
         struct FieldInfo
@@ -52,6 +93,15 @@ namespace tksc
             bool        bInc = false;   // "f" 字段: 是否增量 (增量模式: true=累加, false=替换)
             bool        b64 = false;    // "h" 字段: 是否64位解压
         };
+
+        // ── 预解析字段数据指针 (消除 applyFields 内字符串 map 查找) ──
+        struct FieldData
+        {
+            const FieldInfo*              fi = nullptr;
+            const std::vector<r_int64>*   data = nullptr;     // 指向 v64Map 中的向量
+            const std::vector<r_int64>*   refData = nullptr;  // 参考字段数据指针
+        };
+
         std::vector<FieldInfo> m_fields;          // 全部字段 (增量用)
         std::vector<FieldInfo> m_fieldsFirst;     // 无 "i" 的字段 (全量优先处理)
         std::vector<FieldInfo> m_fieldsSecond;    // 有 "i" 的字段 (delta-from-other)
@@ -62,24 +112,9 @@ namespace tksc
 
         // ── ID 映射 ──
         std::unordered_map<r_int64, r_uint64> m_idToKey;  // push ID → stockHash
+        std::unordered_map<r_uint64, r_int64> m_keyToId;  // stockHash → push ID (反向查找)
         bool m_bHasFieldInfo;
 
-        // ── 每只股票的快照缓存 (增量推送时复制并累加, 一次 find 取全部状态) ──
-        struct StockSnap
-        {
-            tks::CStockInstrumentPricePtr m_pPrice;              // 快照 (增量复制用)
-            double                   m_dPT;          // priceTick / PT (全量缓存, 增量复用)
-            double                   m_dLastClose;      // 昨收 (upDown 计算用)
-            r_int64                  m_nAmountPriceTick; // 成交额 raw tick (增量累积)
-
-            StockSnap()
-                : m_dPT(0.01)
-                , m_dLastClose(0)
-                , m_nAmountPriceTick(0)
-            {
-
-            }
-        };
         std::unordered_map<r_int64, StockSnap> m_snapMap;
 
         // ── 无效值标记 (对齐 demo: invalid = -5000) ──
@@ -96,13 +131,15 @@ namespace tksc
         // bIncremental=true:  增量, 按字段级 bInc 决定累加/替换
         void applyFields(bool bIncremental, r_int64 id, r_int32 index,
                          StockSnap& snap, tks::CStockInstrumentPricePtr& ptrPrice,
-                         const std::map<std::string, std::vector<r_int32> >& v32Map,
-                         const std::map<std::string, std::vector<r_int64> >& v64Map);
+                         const std::vector<FieldData>& fieldDataList);
+
+        // ── 预解析字段数据指针 (一次遍历 m_fields, 消除 applyFields 内字符串查找) ──
+        std::vector<FieldData> buildFieldData(
+            const std::unordered_map<std::string, std::vector<r_int64> >& v64Map);
 
         // ── 解压单个字段列 (按 b64 选择 V32 或 V64) ──
         bool decompressField(const FieldInfo& fi, const jsoncons::json& content,
-                             std::vector<r_int64>& out64,
-                             std::vector<r_int32>& out32);
+                             std::vector<r_int64>& out64);
 
         // ── p4delta 列解压 ──
         static bool decompressV32(const jsoncons::json& content, const std::string& fieldName,

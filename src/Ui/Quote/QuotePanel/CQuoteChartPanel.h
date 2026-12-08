@@ -4,7 +4,7 @@
  *  @notices：
  *     - 从 CQuoteStockListPanel 的 ensureDetailPage 提取为独立面板
  *     - 与 CQuoteStockListPanel 同级，由 CQuotePanelManager 的 StackWidget 管理
- *     - 底部简表菜单栏: 市场下拉(单选) + 沪A/深A/创业板/科创板/ETF/可转债
+ *     - 底部简表菜单栏: 与 CQuoteStockListPanel 一致 (除自选股外)
  */
 
 #ifndef __TKC_UI_QUOTE_CQUOTECHARTPANEL_H__
@@ -13,6 +13,7 @@
 #include <QWidget/DockWidget/IDockableWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <quoter/SecurityCategory.h>
+#include "CHpfFutureListTable.h"
 #include <QMap>
 #include <QPair>
 
@@ -31,7 +32,7 @@ namespace tkc
     class CQuoteRelatedListPanel;
     class CQuoteOrderBookPanel;
 
-    // 简表分类标签按钮 ID — 6位分层编码 MMXXPP (同 CQuoteStockListPanel)
+    // 简表分类标签按钮 ID — 6位分层编码 MMXXPP (同 CQuoteStockListPanel, 除自选股外)
     enum ECompactTabID
     {
         // 股票层 (10xxxx)
@@ -39,17 +40,20 @@ namespace tkc
         ID_COMPACT_SZ_A       = 100200,
         ID_COMPACT_CHUANGYE   = 100300,
         ID_COMPACT_KECHUANG   = 100400,
-        ID_COMPACT_ETF        = 100500,
-        ID_COMPACT_BOND       = 100600,
+        ID_COMPACT_BOND       = 100500,
+        ID_COMPACT_INDEX      = 100600,
 
         // 期货层 (20xxxx)
-        ID_COMPACT_VARIETY_ALL  = 200000,
+        ID_COMPACT_VARIETY_ALL_FUTURE  = 200000,
+        ID_COMPACT_VARIETY_ALL_OPTION  = 200001,
+        ID_COMPACT_VARIETY_SPREAD      = 200002,
         ID_COMPACT_FUTURE_CFFEX = 200100,
         ID_COMPACT_FUTURE_SHFE  = 200200,
         ID_COMPACT_FUTURE_DCE   = 200300,
         ID_COMPACT_FUTURE_CZCE  = 200400,
         ID_COMPACT_FUTURE_INE   = 200500,
         ID_COMPACT_FUTURE_GFEX  = 200600,
+        ID_COMPACT_VARIETY_SPREAD_BASE = 200700,
     };
 
     class DLL_TRANS_QUOTEPANEL CQuoteChartPanel : public tkb::IDockableWidget
@@ -59,7 +63,7 @@ namespace tkc
         virtual ~CQuoteChartPanel();
 
         /// 进入K线详情模式: 设置合约数据给各子面板
-        void enterChartMode(r_uint64 uKey);
+        void enterChartMode(r_uint64 uKey, const std::string& strMarket, r_int32 nMarketDropdownIndex = 0);
         /// 退出K线详情模式
         void exitChartMode();
 
@@ -77,6 +81,7 @@ namespace tkc
         void applyCompactTabFilter(r_int32 nTabIndex);
         void onCompactMarketChanged(r_int32 nIndex);
         void setCompactMarketIndex(r_int32 nIndex);
+        void selectCompactExchange(const std::string& strExchange);
 
         // 详情页子组件
         bool                                m_bDetailPageCreated;
@@ -86,6 +91,8 @@ namespace tkc
         CQuoteRelatedListPanel*             m_pRelatedListPanel;
         CQuoteOrderBookPanel*               m_pOrderBookPanel;
         r_uint64                            m_uPrevTimeShareKey;
+        std::string                         m_strPrevMarket;   // 退订上一个合约分时所需的市场代码
+        std::string                         m_strPrevCode;     // 退订上一个合约分时所需的合约代码
 
         // 底部简表菜单栏 (双排: 品种行 + 市场行, 同一个 CFilterTabBar)
         tkb::CWidgetList*                      m_pContainer;
@@ -93,8 +100,10 @@ namespace tkc
         QToolButton*                           m_pCompactMktBtn;
         tkq::TKSecuClass                       m_compactTabFilters[8];
         r_int32                                m_nCompactTabCount;
-        QMap<r_int32, QPair<QString,r_int32> > m_compactVarietyTabMap;
+        QMap<r_int32, QPair<QString,QString> > m_compactVarietyTabMap;  // tabID → (exchange, varietyCode)
+        QMap<r_int32, QPair<QString,QString> > m_compactSpreadTabMap;  // tabID → (exchange, varietyCode)
         QString                                m_strCompactExchange;
+        bool                                   m_bOptionMode = false;  // 期权模式 (品种行"全部期权")
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTE_CQUOTECHARTPANEL_H__

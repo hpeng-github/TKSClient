@@ -335,14 +335,87 @@ TradeKScopeClient → src → librarys(Common + UiBase) → external
 
 ### 证券分类（SecurityCategory.h）
 
+#### 当前布局（64 位 TKSecuClass，待重构）
+
+```
+63  62  61  58  57  52  51  44  43  40  39  32  31  30  29           0
+┌─────┬───────┬─────────┬─────────┬─────────┬─────────┬─────┬──────────────┐
+│unused│ Board │MajorKind│MinorKind│DetailKind│ Market  │unused│  Attribute   │
+│ 2bit │ 4bit  │  6bit   │  8bit   │  4bit   │  8bit   │ 2bit│   30bit      │
+└─────┴───────┴─────────┴─────────┴─────────┴─────────┴─────┴──────────────┘
+```
+
+**问题**：
+- Board（4bit）是股票专属概念（主板/创业板/科创板），对期货/基金无意义但独占字段
+- MinorKind（8bit）期货段存交易所，与 Market（8bit）重复
+- 层级不严格树形：Board 和 MajorKind 对股票重叠，Market 不在最高位
+- DetailKind（4bit，max 16）不够存期货品种（~93 个）
+- 字段顺序不符合层级关系（Board 在 Market 前面，但逻辑上 Market 应排第一）
+
+#### 重构目标：严格树形层级，按高位到低位依次排列
+
+预留 2 位（p4delta 压缩约束）后，从高位到低位严格按层级顺序排列：
+
+```
+63  62  61    54  53    48  47    40  39    32  31           0
+┌─────┬───────┬─────────┬─────────┬─────────┬──────────────────┐
+│预留 │ Market│MajorKind│MinorKind│DetailKind│   Attribute      │
+│2bit │ 8bit  │  6bit   │  8bit   │  8bit   │   32bit          │
+└─────┴───────┴─────────┴─────────┴─────────┴──────────────────┘
+
+2 + 8 + 6 + 8 + 8 + 32 = 64
+```
+
+**层级语义**：
+
+```
+Market(交易所)
+  ↓
+MajorKind(大类)       → 股票/期货/基金/债券/指数/港股/外盘...
+  ↓
+MinorKind(子类)       → 股票: 主板A/主板B/中小板/创业板/科创板/北交所
+                        期货: 期货/期货期权/套利合约
+                        基金: ETF/LOF/封基
+                        债券: 国债/可转债/公司债/企业债...
+  ↓
+DetailKind(细分)      → 期货: 品种(IF/CU/AL/SR... ~93个)
+                        ETF:  类型(跨市场/跨境/债券/货币/商品...)
+                        股票: (空)
+  ↓
+Attribute(属性标志)   → ST/停牌/融券/退市/注册制...
+```
+
+**各字段容量**：
+
+| 字段 | 位数 | 最大值 | 当前预估用量 | 剩余 | 说明 |
+|---|---|---|---|---|---|
+| 预留 | 2 | — | 0 | 0 | p4delta 压缩约束，不可用 |
+| Market | 8 | 256 | ~23 | 233 | 国内外交易所，远超需求 |
+| MajorKind | 6 | 64 | ~8 | 56 | 股票/期货/基金/债券/指数/港股/外盘... |
+| MinorKind | 8 | 256 | ~17 | 239 | 各大类的子类，最多基金~5个 |
+| DetailKind | 8 | 256 | ~93 | 163 | 期货品种最多~93个，ETF类型~11个 |
+| Attribute | 32 | 32 flags | ~27 | 5 | ST/停牌/融券/退市等位标志 |
+
+**与旧布局的关键区别**：
+1. **Market 移到最高位**（紧跟预留），符合"先市场"的层级逻辑
+2. **Board 字段删除**，股票板块信息并入 MinorKind
+3. **期货/期货期权/套利是 MinorKind**（不是独立的 MajorKind），MajorKind 只存大类
+4. **DetailKind 扩到 8 位**（max 256），能装下 ~93 个期货品种
+5. **字段顺序 = 层级顺序**，从高位到低位严格对应 Market → MajorKind → MinorKind → DetailKind → Attribute
+
+#### 分类判断函数
+
 | 函数 | 判断 |
 |---|---|
 | `isStock(id)` | MajorKind == STOCK |
-| `isFuture(id)` | MajorKind == FUTURE |
-| `isOption(id)` | MajorKind == OPTION |
+| `isFuture(id)` | MajorKind == FUTURE && MinorKind == FUT_NORMAL |
+| `isFutureOption(id)` | MajorKind == FUTURE && MinorKind == FUT_OPTION |
+| `isFutureSpread(id)` | MajorKind == FUTURE && MinorKind == FUT_SPREAD |
 | `isFund(id)` | MajorKind == FUND |
 | `isBond(id)` | MajorKind == BOND |
 | `isIndex(id)` | MajorKind == INDEX |
+| `isETF(id)` | MajorKind == FUND && MinorKind == ETF |
+| `futureVariety(id)` | DetailKind → 品种码（IF/CU/AL...） |
 
 ---
 

@@ -2,6 +2,7 @@
 #include "CClientManager.h"
 #include <Client/XtQuoteClient/CXtQuoteClient.h>
 #include <DataCenter/CInstrumentCenter.h>
+#include <DataCenter/CQuotePriceCenter.h>
 #include <quoter/QuoteMeta.h>
 #include <quoter/QuoteFunc.h>
 #include <utils/Template/CAutoSingletonT.hpp>
@@ -23,6 +24,8 @@ namespace tksc
     static constexpr r_uint16 STOCK_LIST_CACHE_VERSION = 3;
     /// ETF 清单缓存版本
     static constexpr r_uint16 ETF_LIST_CACHE_VERSION = 1;
+    /// 期货合约列表缓存版本
+    static constexpr r_uint16 FUTURE_LIST_CACHE_VERSION = 2;  // v2: 加品种代码/品种名称/交割日/最小变动价位
 
     /************************************************************************/
     /* class CDataInitializer                                              */
@@ -122,8 +125,8 @@ namespace tksc
         // 先断开旧连接, 防止 doInitialize() 被重复调用时信号连两遍
         m_dailyKLineReqConn.disconnect();
         m_dailyKLineReqConn = tkd::CInstrumentCenter::instance()->connectRequestDailyKLine(
-            [](r_uint64 uKey, r_int64 nStartDate, r_int64 nEndDate) {
-                std::thread([uKey, nStartDate, nEndDate]() {
+            [](const string& strMarket, const string& strCode, r_int64 nStartDate, r_int64 nEndDate) {
+                std::thread([strMarket, strCode, nStartDate, nEndDate]() {
                     CXtQuoteClient* pProxy = CClientManager::instance()->quoteClientCentralized();
                     if (!pProxy || !pProxy->isLogined())
                     {
@@ -131,11 +134,6 @@ namespace tksc
                              (bool)pProxy, pProxy ? pProxy->isLogined() : false);
                         return;
                     }
-                    tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
-                    if (!ptrIns)
-                        return;
-                    const string& strMarket = ptrIns->m_stock.m_strExchangeID;
-                    const string& strCode   = ptrIns->m_stock.m_strInstrumentID;
                     pProxy->requestDailyKLine(strMarket, strCode, nStartDate, nEndDate);
                 }).detach();
             });
@@ -144,23 +142,14 @@ namespace tksc
         // 先断开旧连接, 防止 doInitialize() 被重复调用时信号连两遍
         m_timeShareSubConn.disconnect();
         m_timeShareSubConn = tkd::CInstrumentCenter::instance()->connectSubscribeTimeShare(
-            [](r_uint64 uKey, bool bSubscribe) {
-                std::thread([uKey, bSubscribe]() {
+            [](const string& strMarket, const string& strCode, bool bSubscribe) {
+                std::thread([strMarket, strCode, bSubscribe]() {
                     CXtQuoteClient* pQuoteClient = CClientManager::instance()->quoteClientCentralized();
                     if (!pQuoteClient || !pQuoteClient->isLogined())
                     {
-                        LOGW("[INIT] subscribeTimeShare: centralized client not ready (client={} logined={})",
-                             (bool)pQuoteClient, pQuoteClient ? pQuoteClient->isLogined() : false);
+                        LOGW("[INIT] subscribeTimeShare: centralized client not ready");
                         return;
                     }
-                    tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
-                    if (!ptrIns)
-                    {
-                        LOGW("[INIT] subscribeTimeShare: instrument not found uKey={}", uKey);
-                        return;
-                    }
-                    const string& strMarket = ptrIns->m_stock.m_strExchangeID;
-                    const string& strCode   = ptrIns->m_stock.m_strInstrumentID;
                     if (bSubscribe)
                         pQuoteClient->subscribeTimeShareKLine(strMarket, strCode);
                     else
@@ -168,7 +157,7 @@ namespace tksc
                 }).detach();
             });
 
-        const r_int32 nTotalSteps = 5;
+        const r_int32 nTotalSteps = 12;  // 5 stock/etf + 6 futures markets + 1 trade_date_signal
         r_int32 nStep = 0;
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
 
@@ -185,16 +174,35 @@ namespace tksc
             }
             std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
             r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
-            std::set<r_int64> dates = pCenter->getTradeDates();
+            std::set<r_int64> dates = pCenter->getStockTradeDates();
             pCenter->recordRequestStat("交易日历", static_cast<r_int32>(dates.size()), ms);
             LOGI("[INIT] trade dates done, entries={} ms={}", dates.size(), ms);
         }
 
-        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         if (nMaxDate == 0)
         {
             reportComplete(false, "no trade date available");
             return false;
+        }
+
+        // 期货交易日 (独立于股票, 期货有夜盘, 交易日划分不同)
+        r_int64 nMaxFutureDate = 0;
+        {
+            LOGI("[INIT] requesting future trade dates...");
+            if (pQuoteClient->requestTradeDates(MARKET_CFFEX.str))
+                nMaxFutureDate = pCenter->getMaxFutureTradeDate();
+            // 若期货交易日请求失败, 回退到股票交易日
+            if (nMaxFutureDate == 0)
+            {
+                nMaxFutureDate = nMaxDate;
+                // 回退时必须写入 CInstrumentCenter, 否则 getMaxFutureTradeDate() 返回 0
+                // 导致期货分时订阅参数无效 + 数据过滤全部丢弃
+                pCenter->notifyFutureTradeDateChanged(nMaxDate);
+                LOGW("[INIT] future trade dates not available, falling back to stock date: {}", nMaxFutureDate);
+            }
+            else
+                LOGI("[INIT] future max trade date: {}", nMaxFutureDate);
         }
 
         // Step 2: 上海股票列表 + 订阅SH全推 (合约加载后立刻订阅, 界面更早看到价格)
@@ -220,6 +228,8 @@ namespace tksc
             r_int32 nLoaded = pCenter->getInstrumentCount() - nBefore;
             pCenter->recordRequestStat("沪市合约列表", nLoaded, ms);
             LOGI("[INIT] SH stock list done, instruments={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
+            tksc::CClientManager::instance()->notifyStatusMessage(
+                fmt::format("上交所初始化 交易日{} 合约{}条 用时{}ms", nMaxDate, nLoaded, ms), 0, MSG_CAT_INIT);
 
             // 合约列表已加载, 立刻订阅 SH L1 全推
             if (!pQuoteClient->subscribeMirrorQuoter(MARKET_SHANGHAI.str))
@@ -250,6 +260,8 @@ namespace tksc
             r_int32 nLoaded = pCenter->getInstrumentCount() - nBefore;
             pCenter->recordRequestStat("深市合约列表", nLoaded, ms);
             LOGI("[INIT] SZ stock list done, instruments={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
+            tksc::CClientManager::instance()->notifyStatusMessage(
+                fmt::format("深交所初始化 交易日{} 合约{}条 用时{}ms", nMaxDate, nLoaded, ms), 0, MSG_CAT_INIT);
 
             // 合约列表已加载, 立刻订阅 SZ L1 全推
             if (!pQuoteClient->subscribeMirrorQuoter(MARKET_SHENZHEN.str))
@@ -279,6 +291,8 @@ namespace tksc
             r_int32 nLoaded = pCenter->getETFCount() - nBefore;
             pCenter->recordRequestStat("沪市ETF清单", nLoaded, ms);
             LOGI("[INIT] SH ETF list done, etfs={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
+            tksc::CClientManager::instance()->notifyStatusMessage(
+                fmt::format("上交所初始化 交易日{} ETF详情{}条 用时{}ms", nMaxDate, nLoaded, ms), 0, MSG_CAT_INIT);
         }
 
         // Step 5: 深圳 ETF 列表 (非致命: 失败则跳过)
@@ -301,33 +315,132 @@ namespace tksc
             r_int32 nLoaded = pCenter->getETFCount() - nBefore;
             pCenter->recordRequestStat("深市ETF清单", nLoaded, ms);
             LOGI("[INIT] SZ ETF list done, etfs={} ms={} source={}", nLoaded, ms, bFromCache ? "cache" : "server");
+            tksc::CClientManager::instance()->notifyStatusMessage(
+                fmt::format("深交所初始化 交易日{} ETF详情{}条 用时{}ms", nMaxDate, nLoaded, ms), 0, MSG_CAT_INIT);
         }
 
-        LOGI("[INIT] All steps completed");
+        // Step 6-11: 期货合约列表 + 订阅 L1 全推 (中金所/上期所/大商所/郑商所/能源中心/广期所)
+        if (m_bCancel) return false;
+        {
+            static const char* s_futureMarkets[] = { "IF", "SF", "DF", "ZF", "INE", "GF" };
+            static const char* s_futureNames[] = { "中金所", "上期所", "大商所", "郑商所", "能源中心", "广期所" };
+            const r_int32 nFutureCount = 6;
+            for (r_int32 i = 0; i < nFutureCount; ++i)
+            {
+                if (m_bCancel) return false;
+                string strMarket = s_futureMarkets[i];
+                reportProgress(++nStep, nTotalSteps,
+                               fmt::format("future_list_{}", strMarket),
+                               fmt::format("{} ({}) 期货合约列表...", s_futureNames[i], strMarket));
 
-        // 日线和分时均为单只请求, 不做全市场订阅
-        // K线widget选股时经 CInstrumentCenter::requestDailyKLine 信号触发网络请求
+                std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+                r_int32 nBefore = pCenter->getFutureInstrumentCount();
+                r_int64 nFutDate = tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate();
+                if (nFutDate == 0) nFutDate = nMaxDate;
 
-        // 连接交易日变更信号: 服务器通知 trade_date_changed 后重请求合约+ETF
-        m_tradeDateConn = tkd::CInstrumentCenter::instance()->connectTradeDateChanged(
+                // 优先尝试本地缓存
+                bool bFromCache = loadFutureListCache(strMarket, nFutDate);
+                if (!bFromCache)
+                {
+                    if (!pQuoteClient->requestFutureList(strMarket, nFutDate))
+                    {
+                        LOGW("[INIT] requestFutureList {} failed, skipping", strMarket);
+                    }
+                    else
+                    {
+                        saveFutureListCache(strMarket, nFutDate);
+                    }
+                }
+
+                std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+                r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+                r_int32 nLoaded = pCenter->getFutureInstrumentCount() - nBefore;
+                pCenter->recordRequestStat(fmt::format("{}期货合约列表", strMarket), nLoaded, ms);
+                LOGI("[INIT] future list {} done, instruments={} ms={} source={}", strMarket, nLoaded, ms, bFromCache ? "cache" : "server");
+                tksc::CClientManager::instance()->notifyStatusMessage(
+                    fmt::format("期货{}初始化 交易日{} 合约{}条 用时{}ms", strMarket, nFutDate, nLoaded, ms), 0, MSG_CAT_INIT);
+
+                if (!pQuoteClient->subscribeFutureQuoter(strMarket))
+                    LOGW("[INIT] subscribeFutureQuoter {} failed, skipping", strMarket);
+                else
+                    LOGI("[INIT] future {} L1 subscribed", strMarket);
+            }
+        }
+
+        // Step 7: 交易日变更信号连接 (合约+ETF+期货自动重请求)
+        if (m_bCancel) return false;
+        reportProgress(++nStep, nTotalSteps, "trade_date_signal", "trade date signal...");
+        LOGI("[INIT] {}/{} trade date signal connecting...", nStep, nTotalSteps);
+
+        // ── 股票交易日变更: 只触发股票相关数据初始化 ──
+        m_stockTradeDateConn = tkd::CInstrumentCenter::instance()->connectStockTradeDateChanged(
             [](r_int64 nDate) {
+                tksc::CClientManager::instance()->notifyStatusMessage(
+                    fmt::format("股票交易日切换到 {}, 正在重新加载股票数据...", nDate), 0, MSG_CAT_INIT);
+
                 std::thread([nDate]() {
                     CXtQuoteClient* pQuoteClient = CClientManager::instance()->quoteClientNormal();
                     if (!pQuoteClient || !pQuoteClient->isConnected())
                         return;
-                    LOGI("[INIT] trade date changed to {}, re-requesting stock list + ETF", nDate);
+                    LOGI("[INIT] stock trade date changed to {}, re-requesting stock list + ETF", nDate);
+
+                    // 清除股票价格数据 (不影响期货)
+                    tkd::CQuotePriceCenter::instance()->clearStockPrices();
+
+                    // 重新请求股票列表 + ETF (使用股票交易日)
                     pQuoteClient->requestStockList(MARKET_SHANGHAI.str, nDate);
                     pQuoteClient->requestStockList(MARKET_SHENZHEN.str, nDate);
                     pQuoteClient->requestETFList(MARKET_SHANGHAI.str, nDate);
                     pQuoteClient->requestETFList(MARKET_SHENZHEN.str, nDate);
-                    // 保存新交易日缓存
+
+                    // 保存股票交易日缓存
                     CDataInitializer::instance()->saveStockListCache(MARKET_SHANGHAI.str, nDate);
                     CDataInitializer::instance()->saveStockListCache(MARKET_SHENZHEN.str, nDate);
                     CDataInitializer::instance()->saveETFListCache(MARKET_SHANGHAI.str, nDate);
                     CDataInitializer::instance()->saveETFListCache(MARKET_SHENZHEN.str, nDate);
+
+                    tksc::CClientManager::instance()->notifyStatusMessage(
+                        fmt::format("股票交易日 {} 数据加载完成", nDate), 0, MSG_CAT_INIT);
                 }).detach();
             });
 
+        // ── 期货交易日变更: 只触发期货相关数据初始化 ──
+        m_futureTradeDateConn = tkd::CInstrumentCenter::instance()->connectFutureTradeDateChanged(
+            [](r_int64 nDate) {
+                tksc::CClientManager::instance()->notifyStatusMessage(
+                    fmt::format("期货交易日切换到 {}, 正在重新加载期货数据...", nDate), 0, MSG_CAT_INIT);
+
+                std::thread([nDate]() {
+                    CXtQuoteClient* pQuoteClient = CClientManager::instance()->quoteClientNormal();
+                    if (!pQuoteClient || !pQuoteClient->isConnected())
+                        return;
+                    LOGI("[INIT] future trade date changed to {}, re-requesting futures", nDate);
+
+                    // 重新请求期货合约列表 (使用期货交易日) + 保存缓存
+                    static const char* s_futureMarkets[] = { "IF", "SF", "DF", "ZF", "INE", "GF" };
+                    for (const char* pMkt : s_futureMarkets)
+                    {
+                        if (pQuoteClient->requestFutureList(string(pMkt), nDate))
+                            CDataInitializer::instance()->saveFutureListCache(string(pMkt), nDate);
+                    }
+
+                    tksc::CClientManager::instance()->notifyStatusMessage(
+                        fmt::format("期货交易日 {} 数据加载完成", nDate), 0, MSG_CAT_INIT);
+                }).detach();
+            });
+
+        // ── 全局交易日变更: 重新订阅分时K线 (取所有市场最大交易日) ──
+        m_globalTradeDateConn = tkd::CInstrumentCenter::instance()->connectGlobalTradeDateChanged(
+            [](r_int64 nDate) {
+                LOGI("[INIT] global trade date changed to {}, resubscribing time share", nDate);
+                std::thread([]() {
+                    CXtQuoteClient* pCentralized = CClientManager::instance()->quoteClientCentralized();
+                    if (pCentralized && pCentralized->isConnected())
+                        pCentralized->resubscribeTimeShare();
+                }).detach();
+            });
+
+        LOGI("[INIT] All steps completed");
         return true;
     }
 
@@ -347,7 +460,7 @@ namespace tksc
         if (!pQuoteClient->requestTradeDates(MARKET_SHANGHAI.str))
             LOGW("[INIT] doInitializeByMarkets: requestTradeDates failed");
 
-        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         if (nMaxDate == 0)
         {
             LOGE("[INIT] doInitializeByMarkets: no trade date available");
@@ -442,7 +555,7 @@ namespace tksc
             return;
         }
 
-        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         if (nMaxDate == 0)
         {
             LOGE("[INIT] initializeMarkets: no trade date available");
@@ -470,11 +583,18 @@ namespace tksc
 
             if (isFutureMarket(strMarket))
             {
-                // 期货市场: requestFutureList + subscribeFutureQuoter
-                if (!pQuoteClient->requestFutureList(strMarket, nMaxDate))
-                    LOGW("[INIT] requestFutureList {} failed, skipping", strMarket);
-                else
-                    LOGI("[INIT] future list {} done", strMarket);
+                // 期货市场: 先尝试缓存, 失败走网络 + subscribeFutureQuoter
+                r_int64 nFutDate = tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate();
+                if (nFutDate == 0) nFutDate = nMaxDate;
+                bool bFromCache = loadFutureListCache(strMarket, nFutDate);
+                if (!bFromCache)
+                {
+                    if (!pQuoteClient->requestFutureList(strMarket, nFutDate))
+                        LOGW("[INIT] requestFutureList {} failed, skipping", strMarket);
+                    else
+                        saveFutureListCache(strMarket, nFutDate);
+                }
+                LOGI("[INIT] future list {} done, source={}", strMarket, bFromCache ? "cache" : "server");
 
                 if (!pQuoteClient->subscribeFutureQuoter(strMarket))
                     LOGW("[INIT] subscribeFutureQuoter {} failed, skipping", strMarket);
@@ -878,6 +998,117 @@ namespace tksc
         pCenter->setETFList(strMarket, etfList);
         pCenter->setETFComponentsBatch(allComponents);
         pCenter->notifyETFDataChanged();
+        return true;
+    }
+
+    // ── 期货合约列表本地缓存 ──
+
+    bool CDataInitializer::saveFutureListCache(const string& strMarket, r_int64 nDate)
+    {
+        string strPath = cacheFilePath(strMarket, nDate, "future_list");
+        tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > pFutures = pCenter->getFutureInstruments();
+        if (!pFutures || pFutures->empty())
+            return false;
+
+        // 筛选当前市场的合约
+        std::vector<tks::CFutureInstrumentDetailPtr> vMarketInsts;
+        for (const auto& pair : *pFutures)
+        {
+            if (pair.second && pair.second->m_stock.m_strExchangeID == strMarket)
+                vMarketInsts.push_back(pair.second);
+        }
+        if (vMarketInsts.empty())
+            return false;
+
+        tku::ByteBuffer buf;
+        // File Header
+        buf.writeRaw("TKSB", 4);
+        buf.writeUInt16(FUTURE_LIST_CACHE_VERSION);
+        buf.writeUInt32(tks::TKS_CFutureInstrumentDetail);
+        buf.writeInt64(nDate);
+        buf.writeUInt32(static_cast<r_uint32>(vMarketInsts.size()));
+
+        // Schema Header
+        tks::CFutureInstrumentDetail::writeSchemaHeader(buf);
+
+        // Records
+        for (const tks::CFutureInstrumentDetailPtr& ptr : vMarketInsts)
+            ptr->serialize(buf);
+
+        // 写入文件
+        std::ofstream ofs(strPath, std::ios::binary);
+        if (!ofs.is_open())
+        {
+            LOGE("[INIT] saveFutureListCache[{}]: cannot open {}", strMarket, strPath);
+            return false;
+        }
+        ofs.write(buf.data(), static_cast<std::streamsize>(buf.size()));
+        ofs.close();
+        return true;
+    }
+
+    bool CDataInitializer::loadFutureListCache(const string& strMarket, r_int64 nDate)
+    {
+        cleanOldCacheFiles(strMarket, nDate);
+
+        string strPath = cacheFilePath(strMarket, nDate, "future_list");
+
+        std::ifstream ifs(strPath, std::ios::binary);
+        if (!ifs.is_open())
+            return false;
+        std::string strFileData((std::istreambuf_iterator<char>(ifs)),
+                              std::istreambuf_iterator<char>());
+        ifs.close();
+
+        tku::ByteBuffer buf(strFileData.data(), strFileData.size());
+
+        // File Header
+        char szMagic[4] = {0};
+        buf.readRaw(szMagic, 4);
+        if (memcmp(szMagic, "TKSB", 4) != 0)
+        {
+            LOGW("[INIT] loadFutureListCache[{}]: bad magic in {}", strMarket, strPath);
+            return false;
+        }
+        r_uint16 nVersion = buf.readUInt16();
+        if (nVersion != FUTURE_LIST_CACHE_VERSION)
+        {
+            LOGW("[INIT] loadFutureListCache[{}]: version mismatch (file={} expected={})", strMarket, nVersion, FUTURE_LIST_CACHE_VERSION);
+            return false;
+        }
+        /* r_uint32 classID = */ buf.readUInt32();
+        r_int64 nFileDate = buf.readInt64();
+        r_uint32 nCount = buf.readUInt32();
+        if (nFileDate != nDate || nCount == 0)
+        {
+            LOGW("[INIT] loadFutureListCache[{}]: date mismatch or empty (file={} expected={})", strMarket, nFileDate, nDate);
+            return false;
+        }
+
+        // Schema Header
+        tku::SchemaContext ctx = tks::CFutureInstrumentDetail::readSchemaHeader(buf);
+
+        // Records
+        unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> instruments;
+        for (r_uint32 i = 0; i < nCount && buf.good(); ++i)
+        {
+            tks::CFutureInstrumentDetailPtr ptr = boost::make_shared<tks::CFutureInstrumentDetail>();
+            ctx.m_nCurLevel = 0;
+            ptr->deserialize(buf, ctx);
+            if (!buf.good()) break;
+            r_uint64 uKey = tkq::stockHash(ptr->m_stock.m_strExchangeID, ptr->m_stock.m_strInstrumentID);
+            instruments[uKey] = ptr;
+        }
+
+        if (instruments.empty())
+        {
+            LOGW("[INIT] loadFutureListCache[{}]: no instruments loaded from {}", strMarket, strPath);
+            return false;
+        }
+
+        // 写入 CInstrumentCenter (setFutureInstruments 内部按市场合并)
+        tkd::CInstrumentCenter::instance()->setFutureInstruments(instruments);
         return true;
     }
 }

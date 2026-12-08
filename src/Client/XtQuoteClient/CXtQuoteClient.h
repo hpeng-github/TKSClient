@@ -169,6 +169,9 @@ namespace tksc
         /// @param strCode 股票代码
         void unsubscribeTimeShareKLine(const string& strMarket, const string& strCode);
 
+        /// 交易日切换后重新订阅分时K线 (使用新交易日作为 startTime)
+        void resubscribeTimeShare();
+
         /// 订阅全市场日线K线推送 (proxy集中行情)
         /// stock=XXXXXX 全市场, period=1天, 推送增量日线写入 CInstrumentCenter
         /// @param strMarket 市场代码
@@ -187,9 +190,8 @@ namespace tksc
     private:
         // ── 期货订阅状态 (独立于股票) ──
         set<string>                                   m_subscribedFutureMarkets;
-        unordered_map<string, CFutureMirrorDecoder>   m_futureMirrorDecoders;
+        unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder>>   m_futureMirrorDecoders;
         tku::RWMutex                                    m_futureDecoderMutex;
-        unordered_map<r_uint64, tks::CFutureInstrumentPricePtr>  m_futurePriceCache;
         boost::signals2::signal<void(const vector<tks::CFutureInstrumentPricePtr>&)> m_sigFuturePriceChanged;
 
         /// 断线重连后重新订阅 (基于已跟踪的订阅状态重发订阅请求)

@@ -154,7 +154,7 @@ namespace tkc
             if (poolCfg.find(tku::POOL_QUOTE_PARSE) == poolCfg.end())
             {
                 tku::CExecutorHub::PoolConfig cfg;
-                cfg.nThreadCount = 2;
+                cfg.nThreadCount = 4;  // 解码线程: 平衡吞吐与 CPU 占用
                 poolCfg[tku::POOL_QUOTE_PARSE] = cfg;
             }
             if (poolCfg.find(tku::POOL_QUOTE) == poolCfg.end())

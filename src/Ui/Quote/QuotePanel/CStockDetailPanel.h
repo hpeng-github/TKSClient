@@ -10,6 +10,8 @@
 #define __TKC_UI_QUOTEPANEL_CSTOCKDETAILPANEL_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
+#include <Quote/tks_QuoteStructs_Def.h>
+#include <boost/signals2.hpp>
 
 namespace tkb
 {
@@ -37,6 +39,8 @@ namespace tkc
         tkb::CKLineMainWidget*                          m_pKLineMainWidget;
         CRelevanceWidget*                               m_pRelevanceWidget;
         CInstantQuoteWidget*                            m_pInstantQuoteWidget;
+        r_uint64                                        m_uCurrentKey;
+        boost::signals2::scoped_connection              m_instrumentsConn;
     }; // class CStockDetailPanel
 } // namespace tkc
 #endif // __TKC_UI_QUOTEPANEL_CSTOCKDETAILPANEL_H__

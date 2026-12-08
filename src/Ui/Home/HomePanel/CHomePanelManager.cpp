@@ -5,6 +5,7 @@
 #include "CHomeNewsPage.h"
 #include "CHomeQuickPage.h"
 #include <DataCenter/CMarketStatsCollector.h>
+#include <DataCenter/CFutureStatsCollector.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CStackedWidget.h>
 #include <UiEvent/eventDef.h>
@@ -35,6 +36,7 @@ namespace tkc
         impl = boost::make_shared<CHomePanelManagerPrivate>(this);
         // 初始化市场统计采集器 (订阅全推价格, 线程池增量统计) — 先于 UI, 确保数据就绪
         tkd::CMarketStatsCollector::instance()->init();
+        tkd::CFutureStatsCollector::instance()->init();
         createUi();
     }
 

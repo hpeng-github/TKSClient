@@ -55,6 +55,8 @@ namespace tkb
         EVT_TABLE = 40000,                            // table
         EVT_TABLE_COLUMN_ORDER_CHANGE,                // 表格列顺序改变
         EVT_TABLE_ROW_DOUBLE_CLICKED,                 // 双击行
+        EVT_TABLE_COLUMN_RESIZE,                      // 列宽拖拽改变 (uIntParam=列ID, nSenderID=新宽度)
+        EVT_TABLE_SORT_REQUEST,                       // 请求排序 (uIntParam=列ID)
 
         /************************************************************************/
         /* LineEdit                                                              */

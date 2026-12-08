@@ -61,20 +61,12 @@ namespace tkd
         /// 获取板块定义列表
         static const std::vector<SegmentDef>& segments();
 
-        /// 获取期货板块定义列表 (按交易所)
-        static const std::vector<SegmentDef>& futureSegments();
-
-        /// 获取期货板块统计 (假数据, 按交易所统计)
-        std::vector<MarketStats> getFutureSegmentStats() const;
-
         /// 自选板块索引
         static const r_int32 WATCHLIST_SEG = 7;
         /// ETF板块索引
         static const r_int32 ETF_SEG = 5;
         /// 可转债板块索引
         static const r_int32 CONV_BOND_SEG = 6;
-        /// 期货自选板块索引
-        static const r_int32 FUTURE_WATCHLIST_SEG = 7;
 
     private:
         CMarketStatsCollector();
@@ -82,8 +74,6 @@ namespace tkd
 
         // 板块定义
         static std::vector<SegmentDef> s_segments;
-        // 期货板块定义 (按交易所)
-        static std::vector<SegmentDef> s_futureSegments;
 
         // 涨跌停价表: key -> {limitUp, limitDown}
         std::unordered_map<r_uint64, std::pair<double, double> > m_limitPrices;

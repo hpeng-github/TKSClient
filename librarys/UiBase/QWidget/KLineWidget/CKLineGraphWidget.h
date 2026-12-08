@@ -13,6 +13,7 @@
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <utils/Func/CTypes.h>
 #include <boost/signals2.hpp>
+#include "CTradingSession.h"
 
 namespace tkb
 {
@@ -35,12 +36,11 @@ namespace tkb
         virtual ~CKLineGraphWidget();
 
         void drawPixmap();
-        void setStockKey(r_uint64 uKey);
-        void setExchangeName(const QString& strExchange);
-        void setInstrumentName(const QString& strName);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
         void setKLineMode(EKLineMode mode);
         void setVisibleBars(r_int32 n);
         void setCrossHairState(bool bVisible, const QPoint& pos);
+        void setTradingSession(const CTradingSessionPtr& ptrSession);
 
     protected:
         virtual void paintEvent(QPaintEvent* e)override;
@@ -70,6 +70,7 @@ namespace tkb
         vector<tks::CTimeShareKLinePtr>                 m_timeShareCache;
         double                                          m_dPreClose;     // 昨收价 (切换股票时取一次, 盘中不变)
         double                                          m_dCachedHalfRange; // Y轴半幅 (只扩大不缩小)
+        CTradingSessionPtr                             m_ptrSession;     // 交易会话 (分时模式坐标映射)
         QPixmap                                         m_staticPixmap;  // 静态层缓存 (背景+网格+Y轴)
         bool                                            m_bStaticDirty;  // 静态层需重建
         boost::signals2::connection                     m_dailyConn;

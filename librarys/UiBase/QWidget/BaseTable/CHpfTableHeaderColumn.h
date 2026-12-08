@@ -1,10 +1,11 @@
-﻿/****************************************************************************
+/****************************************************************************
  *  @brief   高性能表格表头单元格（High Performance Table Header Cell）
  *
  *  @author  hxp
  *  @date    2025-07-25
  *
  *  @version 3.0  直接持有 TableModel（删除 HeaderModel 空壳）
+ *  @version 4.0  支持拖拽列宽 + 点击表头排序
  ****************************************************************************/
 
 #ifndef __TKB_LIBRARY_BASETABLE_CHPFTABLEHEADECOLUMN_H__
@@ -31,14 +32,37 @@ namespace tkb
         r_int32 mWidth() const;
         void setShowSeparator(bool bShow);
 
+        /// 设置是否允许拖拽列宽
+        void setResizable(bool bResizable) { m_bResizable = bResizable; }
+
+        /// 设置是否允许点击排序
+        void setSortable(bool bSortable) { m_bSortable = bSortable; }
+
     protected:
-        virtual void paintEvent(QPaintEvent* e);
+        virtual void paintEvent(QPaintEvent* e) override;
+        virtual void mousePressEvent(QMouseEvent* e) override;
+        virtual void mouseMoveEvent(QMouseEvent* e) override;
+        virtual void mouseReleaseEvent(QMouseEvent* e) override;
 
     private:
+        /// 鼠标位置是否在右边缘拖拽区域
+        bool isNearRightEdge(r_int32 nX) const;
+
         r_int32                                         m_nID;
         CSimpleTextImpl                             m_text;
         CHpfTableModelQtr                           m_qModel;
         bool                                        m_bShowSeparator;
+        bool                                        m_bResizable;
+        bool                                        m_bSortable;
+
+        // 拖拽状态
+        bool                                        m_bDragging;
+        r_int32                                     m_nDragStartGlobalX;
+        r_int32                                     m_nDragStartWidth;
+
+        // 点击状态 (区分点击与拖拽)
+        bool                                        m_bPressed;
+        QPoint                                      m_pressPos;
     };
 }
 #endif // __TKB_LIBRARY_BASETABLE_CHPFTABLEHEADECOLUMN_H__

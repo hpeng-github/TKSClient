@@ -31,6 +31,11 @@ namespace tks
 
     CInstrument& CInstrument::operator=(const CInstrument& right)
     {
+        if (this == &right) return *this;
+        m_strExchangeID = right.m_strExchangeID;
+        m_strInstrumentID = right.m_strInstrumentID;
+        m_strInstrumentName = right.m_strInstrumentName;
+        m_uSecurityID = right.m_uSecurityID;
         return *this;
     }
 
@@ -155,6 +160,14 @@ namespace tks
 
     CInstrumentDetail& CInstrumentDetail::operator=(const CInstrumentDetail& right)
     {
+        if (this == &right) return *this;
+        m_stock = right.m_stock;
+        m_dLimitDownPrice = right.m_dLimitDownPrice;
+        m_dLimitUpPrice = right.m_dLimitUpPrice;
+        m_dPrevClosePrice = right.m_dPrevClosePrice;
+        m_dPrevSettlementPrice = right.m_dPrevSettlementPrice;
+        m_nSuspend = right.m_nSuspend;
+        m_nPrecision = right.m_nPrecision;
         return *this;
     }
 
@@ -281,6 +294,11 @@ namespace tks
 
     CStockInstrumentDetail& CStockInstrumentDetail::operator=(const CStockInstrumentDetail& right)
     {
+        if (this == &right) return *this;
+        CInstrumentDetail::operator=(right);
+        m_dTotalVolume = right.m_dTotalVolume;
+        m_dFloatVolume = right.m_dFloatVolume;
+        m_nIpoDate = right.m_nIpoDate;
         return *this;
     }
 
@@ -375,6 +393,8 @@ namespace tks
         , m_nVolumeMultiple(tku::defaultValue<r_int32>())
         , m_nDeliveryYear(tku::defaultValue<r_int32>())
         , m_nDeliveryMonth(tku::defaultValue<r_int32>())
+        , m_nDeliveryDay(tku::defaultValue<r_int32>())
+        , m_dTickSize(tku::defaultValue<double>())
         , m_nMainContract(tku::defaultValue<r_int32>())
         , m_nPositionMainContract(tku::defaultValue<r_int32>())
         , m_bIsRecent(tku::defaultValue<bool>())
@@ -388,10 +408,14 @@ namespace tks
 
     CFutureInstrumentDetail::CFutureInstrumentDetail(const CFutureInstrumentDetail& right)
         : CInstrumentDetail(right)
+        , m_strVarietyCode(right.m_strVarietyCode)
+        , m_strVarietyName(right.m_strVarietyName)
         , m_nVolumeMultiple(right.m_nVolumeMultiple)
         , m_nDeliveryYear(right.m_nDeliveryYear)
         , m_nDeliveryMonth(right.m_nDeliveryMonth)
+        , m_nDeliveryDay(right.m_nDeliveryDay)
         , m_strExpireDate(right.m_strExpireDate)
+        , m_dTickSize(right.m_dTickSize)
         , m_nMainContract(right.m_nMainContract)
         , m_nPositionMainContract(right.m_nPositionMainContract)
         , m_bIsRecent(right.m_bIsRecent)
@@ -405,6 +429,23 @@ namespace tks
 
     CFutureInstrumentDetail& CFutureInstrumentDetail::operator=(const CFutureInstrumentDetail& right)
     {
+        if (this == &right) return *this;
+        CInstrumentDetail::operator=(right);
+        m_strVarietyCode = right.m_strVarietyCode;
+        m_strVarietyName = right.m_strVarietyName;
+        m_nVolumeMultiple = right.m_nVolumeMultiple;
+        m_nDeliveryYear = right.m_nDeliveryYear;
+        m_nDeliveryMonth = right.m_nDeliveryMonth;
+        m_nDeliveryDay = right.m_nDeliveryDay;
+        m_strExpireDate = right.m_strExpireDate;
+        m_dTickSize = right.m_dTickSize;
+        m_nMainContract = right.m_nMainContract;
+        m_nPositionMainContract = right.m_nPositionMainContract;
+        m_bIsRecent = right.m_bIsRecent;
+        m_bNightFuture = right.m_bNightFuture;
+        m_dLongMarginRatio = right.m_dLongMarginRatio;
+        m_dShortMarginRatio = right.m_dShortMarginRatio;
+        m_dPreOpenInterest = right.m_dPreOpenInterest;
         return *this;
     }
 
@@ -437,17 +478,21 @@ namespace tks
     // ---- CFutureInstrumentDetail 序列化 ----
 
     const std::vector<tku::ProtoFieldInfo> CFutureInstrumentDetail::s_protoFields = {
-        {10102000, offsetof(CFutureInstrumentDetail, m_nVolumeMultiple), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nVolumeMultiple
-        {10102001, offsetof(CFutureInstrumentDetail, m_nDeliveryYear), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nDeliveryYear
-        {10102002, offsetof(CFutureInstrumentDetail, m_nDeliveryMonth), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nDeliveryMonth
-        {10102003, offsetof(CFutureInstrumentDetail, m_strExpireDate), tku::TYPE_ID_STRING, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_strExpireDate
-        {10102004, offsetof(CFutureInstrumentDetail, m_nMainContract), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nMainContract
-        {10102005, offsetof(CFutureInstrumentDetail, m_nPositionMainContract), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nPositionMainContract
-        {10102006, offsetof(CFutureInstrumentDetail, m_bIsRecent), tku::TYPE_ID_BOOL, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_bIsRecent
-        {10102007, offsetof(CFutureInstrumentDetail, m_bNightFuture), tku::TYPE_ID_BOOL, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_bNightFuture
-        {10102008, offsetof(CFutureInstrumentDetail, m_dLongMarginRatio), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dLongMarginRatio
-        {10102009, offsetof(CFutureInstrumentDetail, m_dShortMarginRatio), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dShortMarginRatio
-        {10102010, offsetof(CFutureInstrumentDetail, m_dPreOpenInterest), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dPreOpenInterest
+        {10102000, offsetof(CFutureInstrumentDetail, m_strVarietyCode), tku::TYPE_ID_STRING, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_strVarietyCode
+        {10102001, offsetof(CFutureInstrumentDetail, m_strVarietyName), tku::TYPE_ID_STRING, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_strVarietyName
+        {10102002, offsetof(CFutureInstrumentDetail, m_nVolumeMultiple), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nVolumeMultiple
+        {10102003, offsetof(CFutureInstrumentDetail, m_nDeliveryYear), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nDeliveryYear
+        {10102004, offsetof(CFutureInstrumentDetail, m_nDeliveryMonth), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nDeliveryMonth
+        {10102005, offsetof(CFutureInstrumentDetail, m_nDeliveryDay), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nDeliveryDay
+        {10102006, offsetof(CFutureInstrumentDetail, m_strExpireDate), tku::TYPE_ID_STRING, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_strExpireDate
+        {10102007, offsetof(CFutureInstrumentDetail, m_dTickSize), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dTickSize
+        {10102008, offsetof(CFutureInstrumentDetail, m_nMainContract), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nMainContract
+        {10102009, offsetof(CFutureInstrumentDetail, m_nPositionMainContract), tku::TYPE_ID_INT, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_nPositionMainContract
+        {10102010, offsetof(CFutureInstrumentDetail, m_bIsRecent), tku::TYPE_ID_BOOL, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_bIsRecent
+        {10102011, offsetof(CFutureInstrumentDetail, m_bNightFuture), tku::TYPE_ID_BOOL, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_bNightFuture
+        {10102012, offsetof(CFutureInstrumentDetail, m_dLongMarginRatio), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dLongMarginRatio
+        {10102013, offsetof(CFutureInstrumentDetail, m_dShortMarginRatio), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dShortMarginRatio
+        {10102014, offsetof(CFutureInstrumentDetail, m_dPreOpenInterest), tku::TYPE_ID_DOUBLE, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID, tku::TYPE_ID_INVALID},  // m_dPreOpenInterest
     };
 
     r_uint8 CFutureInstrumentDetail::schemaLevelCount()
@@ -464,28 +509,36 @@ namespace tks
     void CFutureInstrumentDetail::writeSchemaLevel(tku::ByteBuffer& buf)
     {
         buf.writeUInt32(10102);
-        buf.writeUInt8(11);
+        buf.writeUInt8(15);
         buf.writeUInt32(10102000);
-        buf.writeUInt8(tku::TYPE_ID_INT);
+        buf.writeUInt8(tku::TYPE_ID_STRING);
         buf.writeUInt32(10102001);
-        buf.writeUInt8(tku::TYPE_ID_INT);
+        buf.writeUInt8(tku::TYPE_ID_STRING);
         buf.writeUInt32(10102002);
         buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102003);
-        buf.writeUInt8(tku::TYPE_ID_STRING);
+        buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102004);
         buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102005);
         buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102006);
-        buf.writeUInt8(tku::TYPE_ID_BOOL);
+        buf.writeUInt8(tku::TYPE_ID_STRING);
         buf.writeUInt32(10102007);
-        buf.writeUInt8(tku::TYPE_ID_BOOL);
+        buf.writeUInt8(tku::TYPE_ID_DOUBLE);
         buf.writeUInt32(10102008);
-        buf.writeUInt8(tku::TYPE_ID_DOUBLE);
+        buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102009);
-        buf.writeUInt8(tku::TYPE_ID_DOUBLE);
+        buf.writeUInt8(tku::TYPE_ID_INT);
         buf.writeUInt32(10102010);
+        buf.writeUInt8(tku::TYPE_ID_BOOL);
+        buf.writeUInt32(10102011);
+        buf.writeUInt8(tku::TYPE_ID_BOOL);
+        buf.writeUInt32(10102012);
+        buf.writeUInt8(tku::TYPE_ID_DOUBLE);
+        buf.writeUInt32(10102013);
+        buf.writeUInt8(tku::TYPE_ID_DOUBLE);
+        buf.writeUInt32(10102014);
         buf.writeUInt8(tku::TYPE_ID_DOUBLE);
     }
 
@@ -549,6 +602,18 @@ namespace tks
 
     COptionInstrumentDetail& COptionInstrumentDetail::operator=(const COptionInstrumentDetail& right)
     {
+        if (this == &right) return *this;
+        CFutureInstrumentDetail::operator=(right);
+        m_dOptUnit = right.m_dOptUnit;
+        m_dMarginUnit = right.m_dMarginUnit;
+        m_strOptUndlCode = right.m_strOptUndlCode;
+        m_strOptUndlMarket = right.m_strOptUndlMarket;
+        m_strOptUndlName = right.m_strOptUndlName;
+        m_nOptLotSize = right.m_nOptLotSize;
+        m_dOptExercisePrice = right.m_dOptExercisePrice;
+        m_nOptType = right.m_nOptType;
+        m_dOptUndlRiskFreeRate = right.m_dOptUndlRiskFreeRate;
+        m_dOptUndlHistoryRate = right.m_dOptUndlHistoryRate;
         return *this;
     }
 
@@ -728,6 +793,36 @@ namespace tks
 
     CInstrumentPrice& CInstrumentPrice::operator=(const CInstrumentPrice& right)
     {
+        if (this == &right) return *this;
+        m_stock = right.m_stock;
+        m_dLastPrice = right.m_dLastPrice;
+        m_dUpDownRate = right.m_dUpDownRate;
+        m_dUpDown = right.m_dUpDown;
+        m_dLowestPrice = right.m_dLowestPrice;
+        m_dHighestPrice = right.m_dHighestPrice;
+        m_dOpenPrice = right.m_dOpenPrice;
+        m_dVolume = right.m_dVolume;
+        m_dAmount = right.m_dAmount;
+        m_dBidPrice1 = right.m_dBidPrice1;
+        m_dBidVolume1 = right.m_dBidVolume1;
+        m_dBidPrice2 = right.m_dBidPrice2;
+        m_dBidVolume2 = right.m_dBidVolume2;
+        m_dBidPrice3 = right.m_dBidPrice3;
+        m_dBidVolume3 = right.m_dBidVolume3;
+        m_dBidPrice4 = right.m_dBidPrice4;
+        m_dBidVolume4 = right.m_dBidVolume4;
+        m_dBidPrice5 = right.m_dBidPrice5;
+        m_dBidVolume5 = right.m_dBidVolume5;
+        m_dAskPrice1 = right.m_dAskPrice1;
+        m_dAskVolume1 = right.m_dAskVolume1;
+        m_dAskPrice2 = right.m_dAskPrice2;
+        m_dAskVolume2 = right.m_dAskVolume2;
+        m_dAskPrice3 = right.m_dAskPrice3;
+        m_dAskVolume3 = right.m_dAskVolume3;
+        m_dAskPrice4 = right.m_dAskPrice4;
+        m_dAskVolume4 = right.m_dAskVolume4;
+        m_dAskPrice5 = right.m_dAskPrice5;
+        m_dAskVolume5 = right.m_dAskVolume5;
         return *this;
     }
 
@@ -922,6 +1017,12 @@ namespace tks
 
     CStockInstrumentPrice& CStockInstrumentPrice::operator=(const CStockInstrumentPrice& right)
     {
+        if (this == &right) return *this;
+        CInstrumentPrice::operator=(right);
+        m_dTurnoverRate = right.m_dTurnoverRate;
+        m_dCommRatio = right.m_dCommRatio;
+        m_dCommDiff = right.m_dCommDiff;
+        m_dPE2 = right.m_dPE2;
         return *this;
     }
 
@@ -1046,6 +1147,17 @@ namespace tks
 
     CFutureInstrumentPrice& CFutureInstrumentPrice::operator=(const CFutureInstrumentPrice& right)
     {
+        if (this == &right) return *this;
+        CInstrumentPrice::operator=(right);
+        m_dOpenInterest = right.m_dOpenInterest;
+        m_dPreSettlementPrice = right.m_dPreSettlementPrice;
+        m_dSettlementPrice = right.m_dSettlementPrice;
+        m_dPreOpenInterest = right.m_dPreOpenInterest;
+        m_dPreDelta = right.m_dPreDelta;
+        m_dCurrDelta = right.m_dCurrDelta;
+        m_dEstimateSettlementPrice = right.m_dEstimateSettlementPrice;
+        m_dUpperLimitPrice = right.m_dUpperLimitPrice;
+        m_dLowerLimitPrice = right.m_dLowerLimitPrice;
         return *this;
     }
 
@@ -1177,6 +1289,13 @@ namespace tks
 
     CDailyKLine& CDailyKLine::operator=(const CDailyKLine& right)
     {
+        if (this == &right) return *this;
+        m_dOpen = right.m_dOpen;
+        m_dColse = right.m_dColse;
+        m_dLowest = right.m_dLowest;
+        m_dHighest = right.m_dHighest;
+        m_dVolume = right.m_dVolume;
+        m_dAmount = right.m_dAmount;
         return *this;
     }
 
@@ -1304,6 +1423,15 @@ namespace tks
 
     CTimeShareKLine& CTimeShareKLine::operator=(const CTimeShareKLine& right)
     {
+        if (this == &right) return *this;
+        m_nTime = right.m_nTime;
+        m_dOpen = right.m_dOpen;
+        m_dHigh = right.m_dHigh;
+        m_dLow = right.m_dLow;
+        m_dClose = right.m_dClose;
+        m_dPreClose = right.m_dPreClose;
+        m_dVolume = right.m_dVolume;
+        m_dAmount = right.m_dAmount;
         return *this;
     }
 
@@ -1446,6 +1574,21 @@ namespace tks
 
     CETFDetail& CETFDetail::operator=(const CETFDetail& right)
     {
+        if (this == &right) return *this;
+        m_etfExchID = right.m_etfExchID;
+        m_etfCode = right.m_etfCode;
+        m_etfName = right.m_etfName;
+        m_cashBalance = right.m_cashBalance;
+        m_navPerCU = right.m_navPerCU;
+        m_nav = right.m_nav;
+        m_ecc = right.m_ecc;
+        m_maxCashRatio = right.m_maxCashRatio;
+        m_needPublish = right.m_needPublish;
+        m_reportUnit = right.m_reportUnit;
+        m_enableCreation = right.m_enableCreation;
+        m_enableRedemption = right.m_enableRedemption;
+        m_creationLimit = right.m_creationLimit;
+        m_redemptionLimit = right.m_redemptionLimit;
         return *this;
     }
 

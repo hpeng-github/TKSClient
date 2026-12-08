@@ -78,9 +78,15 @@ namespace tksc
             });
             CDataInitializer::instance()->setCompleteCallback([](bool bSuccess, const string& strErr) {
                 if (bSuccess)
+                {
                     LOGI("[INIT] === Data Init Complete ===");
+                    CClientManager::instance()->notifyStatusMessage("数据初始化完成", 0, MSG_CAT_SYSTEM);
+                }
                 else
+                {
                     LOGE("[INIT] === Data Init Failed: {} ===", strErr);
+                    CClientManager::instance()->notifyStatusMessage("数据初始化失败: " + strErr, 2, MSG_CAT_SYSTEM);
+                }
             });
 
             // 连接成功信号触发数据初始化 (替代定时器轮询)
@@ -182,6 +188,16 @@ namespace tksc
             impl->m_pQuoteClientCentralized->connectOnLogined(slot);
             impl->m_pQuoteClientCentralized->connectOnDisconnected(slot);
         }
+    }
+
+    void CClientManager::notifyStatusMessage(const std::string& strText, r_int32 severity, r_int32 category)
+    {
+        m_sigStatusMessage(strText, severity, category);
+    }
+
+    boost::signals2::connection CClientManager::onStatusMessage(std::function<void(const std::string&, r_int32, r_int32)> slot)
+    {
+        return m_sigStatusMessage.connect(slot);
     }
 
     void CClientManager::reconnectQuote()

@@ -48,7 +48,7 @@ namespace tkc
         virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 uIntParam, QString qsParam, void* pParam);
 
         void createUi();
-        void enterDetailMode(r_uint64 uKey);
+        void enterDetailMode(r_uint64 uKey, const std::string& strMarket);
         void exitDetailMode();
 
     private:

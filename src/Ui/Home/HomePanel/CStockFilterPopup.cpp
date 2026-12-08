@@ -1,12 +1,14 @@
 ﻿#include "CStockFilterPopup.h"
 
 #include <DataCenter/CMarketStatsCollector.h>
+#include <DataCenter/CFutureStatsCollector.h>
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Quote/tks_QuoteStructs.h>
 #include <quoter/QuoteFunc.h>
 #include <quoter/SecurityCategory.h>
+#include <quoter/QuoteMeta.h>
 
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
@@ -45,6 +47,7 @@ public:
     r_uint64                m_uKey = 0;
     double                  m_dLastPrice = 0;
     double                  m_dUpDownRate = 0;
+    r_int32                     m_nPriceDecimals = 2;
 
     QString key() override
     {
@@ -57,7 +60,7 @@ public:
         {
         case IDC_SF_Code:       return m_qsCode;
         case IDC_SF_Name:       return m_qsName;
-        case IDC_SF_LastPrice:  return m_dLastPrice > 0 ? QString::number(m_dLastPrice, 'f', (m_qsCode.startsWith("51") || m_qsCode.startsWith("15") || m_qsCode.startsWith("52")) ? 3 : 2) : QStringLiteral("--");
+        case IDC_SF_LastPrice:  return m_dLastPrice > 0 ? QString::number(m_dLastPrice, 'f', m_nPriceDecimals) : QStringLiteral("--");
         case IDC_SF_UpDownRate: return QString("%1%2%").arg(m_dUpDownRate >= 0 ? "+" : "").arg(m_dUpDownRate, 0, 'f', 2);
         default: return QString();
         }
@@ -168,6 +171,7 @@ struct StockRowData
     r_uint64 uKey = 0;
     double dLastPrice = 0;
     double dUpDownRate = 0;
+    r_int32 nPriceDecimals = 2;
 };
 
 // ── 涨跌幅分桶 (与 CMarketStatsCollector::distBucket 逻辑一致) ──
@@ -184,6 +188,22 @@ static r_int32 computeDistBucket(double dRate, bool bLimitUp, bool bLimitDown)
     if (tku::isGreater(dRate, -5.0))      return 7; // -5~-3%
     if (tku::isGreater(dRate, -9.0))      return 8; // -9~-5%
     return 9;                    // -9%~LmtDn
+}
+
+// ── 期货涨跌幅分桶 (区间: 2%/4%/6%) ──
+static r_int32 computeFutureDistBucket(double dRate, bool bLimitUp, bool bLimitDown)
+{
+    if (bLimitUp)    return 0;   // LmtUp
+    if (bLimitDown)  return 10;  // LmtDn
+    if (tku::isGreaterEqual(dRate, 6.0))  return 1; // 6%~LmtUp
+    if (tku::isGreaterEqual(dRate, 4.0))  return 2; // 4~6%
+    if (tku::isGreaterEqual(dRate, 2.0))  return 3; // 2~4%
+    if (tku::isGreaterThanZero(dRate))    return 4; // 0~2%
+    if (tku::isZero(dRate))               return 5; // Flat
+    if (tku::isGreater(dRate, -2.0))      return 6; // -2~0%
+    if (tku::isGreater(dRate, -4.0))      return 7; // -4~-2%
+    if (tku::isGreater(dRate, -6.0))      return 8; // -6~-4%
+    return 9;                    // -6%~LmtDn
 }
 
 // ── 状态匹配 ──
@@ -205,6 +225,13 @@ static bool matchBucket(r_int32 nBucket, double dRate, bool bLimitUp, bool bLimi
 {
     if (nBucket < 0) return true;      // -1 = 不过滤
     return computeDistBucket(dRate, bLimitUp, bLimitDown) == nBucket;
+}
+
+// ── 期货桶匹配 ──
+static bool matchFutureBucket(r_int32 nBucket, double dRate, bool bLimitUp, bool bLimitDown)
+{
+    if (nBucket < 0) return true;
+    return computeFutureDistBucket(dRate, bLimitUp, bLimitDown) == nBucket;
 }
 
 // ── 过滤股票: 根据条件从数据中心获取匹配的股票列表 ──
@@ -263,6 +290,7 @@ static QVector<QSharedPointer<StockRowData> > filterStocks(const tkc::StockFilte
             pRow->uKey   = uKey;
             pRow->dLastPrice  = pPrice->m_dLastPrice;
             pRow->dUpDownRate = dRate;
+            pRow->nPriceDecimals = priceDecimals(pPrice->m_stock.m_uSecurityID);
             result.append(pRow);
         }
         return result;
@@ -329,10 +357,142 @@ static QVector<QSharedPointer<StockRowData> > filterStocks(const tkc::StockFilte
         pRow->uKey   = uKey;
         pRow->dLastPrice  = pPrice->m_dLastPrice;
         pRow->dUpDownRate = dRate;
+        pRow->nPriceDecimals = priceDecimals(pDetail->m_stock.m_uSecurityID);
         result.append(pRow);
     }
 
     return result;
+}
+
+// ── 过滤期货: 根据条件从数据中心获取匹配的期货列表 ──
+static QVector<QSharedPointer<StockRowData> > filterFutures(const tkc::StockFilterCriteria& criteria)
+{
+    QVector<QSharedPointer<StockRowData> > result;
+
+    const std::vector<tkd::SegmentDef>& segs = tkd::CFutureStatsCollector::segments();
+    if (criteria.nSegmentIndex < 0 || criteria.nSegmentIndex >= (r_int32)segs.size())
+        return result;
+
+    const tkd::SegmentDef& seg = segs[criteria.nSegmentIndex];
+    bool bWatchlist = (criteria.nSegmentIndex == tkd::CFutureStatsCollector::WATCHLIST_SEG);
+
+    tkd::CQuotePriceCenter* pPriceCenter = tkd::CQuotePriceCenter::instance();
+    if (!pPriceCenter)
+        return result;
+
+    tkd::CInstrumentCenter* pInsCenter = tkd::CInstrumentCenter::instance();
+    if (!pInsCenter)
+        return result;
+
+    // 从板块定义提取市场过滤条件
+    tkq::SecurityType segFilterType(seg.filter);
+    r_uint64 nFilterMarket = segFilterType.market();
+
+    // 自选板块: 从 watchlist keys 遍历
+    if (bWatchlist)
+    {
+        std::vector<r_uint64> keys = tkd::CWatchlistManager::instance()->getWatchlist();
+        for (r_uint64 uKey : keys)
+        {
+            tks::CFutureInstrumentPricePtr pPrice = pPriceCenter->getFuturePrice(uKey);
+            if (!pPrice || pPrice->m_dLastPrice <= 0)
+                continue;
+
+            double dRate = pPrice->m_dUpDownRate;
+            bool bLimitUp   = pPrice->m_dUpperLimitPrice > 0 && tku::isGreaterEqual(pPrice->m_dLastPrice, pPrice->m_dUpperLimitPrice);
+            bool bLimitDown = pPrice->m_dLowerLimitPrice > 0 && tku::isLessEqual(pPrice->m_dLastPrice, pPrice->m_dLowerLimitPrice);
+            if (dRate < 0) bLimitUp = false;
+            if (dRate > 0) bLimitDown = false;
+
+            if (!matchFutureBucket(criteria.nBucket, dRate, bLimitUp, bLimitDown))
+                continue;
+            if (!matchStatus(criteria.nStatus, dRate, bLimitUp, bLimitDown))
+                continue;
+
+            QSharedPointer<StockRowData> pRow = QSharedPointer<StockRowData>::create();
+            pRow->qsCode = tkb::sToQs(pPrice->m_stock.m_strInstrumentID);
+            pRow->qsName = tkb::sToQs(pPrice->m_stock.m_strInstrumentName);
+            pRow->uKey   = uKey;
+            pRow->dLastPrice  = pPrice->m_dLastPrice;
+            pRow->dUpDownRate = dRate;
+            result.append(pRow);
+        }
+        return result;
+    }
+
+    // 其他板块: 按交易所过滤获取期货合约列表
+    boost::shared_ptr<const std::unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > pFutures =
+        pInsCenter->getFutureInstruments();
+    if (!pFutures || pFutures->empty())
+        return result;
+
+    for (const auto& pair : *pFutures)
+    {
+        const tks::CFutureInstrumentDetailPtr& pDetail = pair.second;
+        if (!pDetail)
+            continue;
+
+        tkq::SecurityType secType(pDetail->m_stock.m_uSecurityID);
+
+        // 全市场板块: 包含所有期货
+        if (criteria.nSegmentIndex == 0)
+        {
+            // 不过滤
+        }
+        // 特定交易所: 匹配市场
+        else if (nFilterMarket > 0)
+        {
+            if (secType.market() != nFilterMarket)
+                continue;
+        }
+
+        r_uint64 uKey = tkq::stockHash(pDetail->m_stock.m_strExchangeID,
+                                       pDetail->m_stock.m_strInstrumentID);
+        tks::CFutureInstrumentPricePtr pPrice = pPriceCenter->getFuturePrice(uKey);
+        if (!pPrice || pPrice->m_dLastPrice <= 0)
+            continue;
+
+        double dRate = pPrice->m_dUpDownRate;
+        bool bLimitUp   = pPrice->m_dUpperLimitPrice > 0 && tku::isGreaterEqual(pPrice->m_dLastPrice, pPrice->m_dUpperLimitPrice);
+        bool bLimitDown = pPrice->m_dLowerLimitPrice > 0 && tku::isLessEqual(pPrice->m_dLastPrice, pPrice->m_dLowerLimitPrice);
+        if (dRate < 0) bLimitUp = false;
+        if (dRate > 0) bLimitDown = false;
+
+        if (!matchFutureBucket(criteria.nBucket, dRate, bLimitUp, bLimitDown))
+            continue;
+        if (!matchStatus(criteria.nStatus, dRate, bLimitUp, bLimitDown))
+            continue;
+
+        QSharedPointer<StockRowData> pRow = QSharedPointer<StockRowData>::create();
+        pRow->qsCode = tkb::sToQs(pDetail->m_stock.m_strInstrumentID);
+        pRow->qsName = tkb::sToQs(pDetail->m_stock.m_strInstrumentName);
+        pRow->uKey   = uKey;
+        pRow->dLastPrice  = pPrice->m_dLastPrice;
+        pRow->dUpDownRate = dRate;
+        result.append(pRow);
+    }
+
+    return result;
+}
+
+// ── 期货桶标签: 用于标题栏显示 ──
+static QString futureBucketLabel(r_int32 nBucket)
+{
+    switch (nBucket)
+    {
+    case 0:  return QStringLiteral("涨停");
+    case 1:  return QStringLiteral("涨幅 6%~涨停");
+    case 2:  return QStringLiteral("涨幅 4~6%");
+    case 3:  return QStringLiteral("涨幅 2~4%");
+    case 4:  return QStringLiteral("涨幅 0~2%");
+    case 5:  return QStringLiteral("平盘");
+    case 6:  return QStringLiteral("跌幅 -2~0%");
+    case 7:  return QStringLiteral("跌幅 -4~-2%");
+    case 8:  return QStringLiteral("跌幅 -6~-4%");
+    case 9:  return QStringLiteral("跌幅 -6%~跌停");
+    case 10: return QStringLiteral("跌停");
+    default: return QString();
+    }
 }
 
 // ── 桶标签: 用于标题栏显示 ──
@@ -422,7 +582,9 @@ namespace tkc
 
     void CStockFilterPopup::buildTitle()
     {
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        bool bFuture = (m_criteria.eDomain == tkq::TKSD_FUTURE || m_criteria.eDomain == tkq::TKSD_OPTION);
+        const std::vector<tkd::SegmentDef>& segs = bFuture
+            ? tkd::CFutureStatsCollector::segments() : tkd::CMarketStatsCollector::segments();
         QString segName;
         if (m_criteria.nSegmentIndex >= 0 && m_criteria.nSegmentIndex < (r_int32)segs.size())
             segName = QString::fromUtf8(segs[m_criteria.nSegmentIndex].name);
@@ -433,7 +595,7 @@ namespace tkc
         if (m_criteria.nStatus >= 0)
             filterText = statusLabel(m_criteria.nStatus);
         else if (m_criteria.nBucket >= 0)
-            filterText = bucketLabel(m_criteria.nBucket);
+            filterText = bFuture ? futureBucketLabel(m_criteria.nBucket) : bucketLabel(m_criteria.nBucket);
 
         if (filterText.isEmpty())
             m_qsTitle = segName;
@@ -469,7 +631,11 @@ namespace tkc
         QSharedPointer<CStockFilterModel> pModel = qSharedPointerCast<CStockFilterModel>(m_pModel);
         pModel->clearData();
 
-        QVector<QSharedPointer<StockRowData> > rows = filterStocks(m_criteria);
+        QVector<QSharedPointer<StockRowData> > rows;
+        if (m_criteria.eDomain == tkq::TKSD_FUTURE || m_criteria.eDomain == tkq::TKSD_OPTION)
+            rows = filterFutures(m_criteria);
+        else
+            rows = filterStocks(m_criteria);
 
         r_int32 nCount = 0;
         for (const QSharedPointer<StockRowData>& pRow : rows)
@@ -480,6 +646,7 @@ namespace tkc
             qData->m_uKey        = pRow->uKey;
             qData->m_dLastPrice  = pRow->dLastPrice;
             qData->m_dUpDownRate = pRow->dUpDownRate;
+            qData->m_nPriceDecimals = pRow->nPriceDecimals;
             qData->m_nAddSeq     = nCount;
             pModel->updateData(qData);
             ++nCount;

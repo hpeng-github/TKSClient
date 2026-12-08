@@ -33,12 +33,14 @@ public:
     QString                 m_qsCode;
     QString                 m_qsName;
     r_uint64                m_uKey;
+    string                  m_strMarket;   // 市场代码 (事件传递用)
     double                  m_dLastPrice;
     double                  m_dUpDownRate;
     r_int32                     m_nVolume;
     double                  m_dWeight;
     double                  m_dNavPerCU;    // 单位净值
     double                  m_dFundScale;   // 基金规模(亿元)
+    r_int32                     m_nPriceDecimals = 3;  // 价格小数位 (由 priceDecimals() 计算)
 
     CHpfRelEtfData()
         : m_nVolume(0)

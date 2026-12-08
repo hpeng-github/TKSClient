@@ -39,7 +39,9 @@ inline void registerVendor() {
 /// Create an Xt RPC client session
 /// @param tcpSession A connected TcpSession with Xt protocol injected
 inline std::shared_ptr<XtRpcSession> createRpcSession(TcpSession::Ptr tcpSession) {
-    return std::make_shared<XtRpcSession>(std::move(tcpSession));
+    auto session = std::make_shared<XtRpcSession>(std::move(tcpSession));
+    session->setupCallbacks();
+    return session;
 }
 
 } // namespace tkn::xt

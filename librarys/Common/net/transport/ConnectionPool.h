@@ -74,6 +74,7 @@ private:
     std::shared_mutex m_mutex;
     ProtocolHandlerCreator m_phCreator;
     boost::asio::steady_timer m_healthTimer;
+    std::chrono::seconds m_healthCheckInterval{30};
     bool m_healthCheckRunning{false};
 };
 

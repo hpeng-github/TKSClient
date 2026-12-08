@@ -30,20 +30,34 @@ XtRpcSession::XtRpcSession()
 XtRpcSession::XtRpcSession(TcpSession::Ptr tcpSession)
     : m_tcpSession(std::move(tcpSession))
 {
-    if (m_tcpSession) {
-        // Set decoded message handler
-        XtRpcSession* self = this;
-        m_tcpSession->setDecodedHandler(
-            [self](DecodedMessage msg) {
-                self->handleDecodedMessage(std::move(msg));
-            });
+    // Callbacks are set up in setupCallbacks() after shared_ptr construction
+}
 
-        m_tcpSession->setCloseHandler(
-            [self](TcpSession::Ptr) {
-                if (self->m_onDisconnected)
-                    self->m_onDisconnected({});
-            });
-    }
+void XtRpcSession::setupCallbacks()
+{
+    if (!m_tcpSession)
+        return;
+
+    XtRpcSession* self = this;
+
+    m_tcpSession->setDecodedHandler(
+        [self](DecodedMessage msg) {
+            self->handleDecodedMessage(std::move(msg));
+        });
+
+    m_tcpSession->setCloseHandler(
+        [self](TcpSession::Ptr) {
+            if (self->m_onDisconnected)
+                self->m_onDisconnected({});
+            if (self->m_bAutoReconnect)
+                self->startAutoReconnect();
+        });
+
+    m_tcpSession->setErrorHandler(
+        [self](TcpSession::Ptr, std::error_code ec) {
+            if (self->m_onError)
+                self->m_onError(ec);
+        });
 }
 
 // ── Connection management ───────────────────────────────
@@ -87,21 +101,8 @@ bool XtRpcSession::connect(std::string_view host, r_uint16 port)
     std::unique_ptr<XtProtocolHandler> ptrHandler = std::make_unique<XtProtocolHandler>();
     m_tcpSession->setProtocolHandler(std::move(ptrHandler));
 
-    // 5. Wire up decoded/close handlers
-    XtRpcSession* self = this;
-    m_tcpSession->setDecodedHandler(
-        [self](DecodedMessage msg) {
-            self->handleDecodedMessage(std::move(msg));
-        });
-
-    m_tcpSession->setCloseHandler(
-        [self](TcpSession::Ptr) {
-            if (self->m_onDisconnected)
-                self->m_onDisconnected({});
-            // Trigger auto-reconnect if enabled (not an explicit disconnect)
-            if (self->m_bAutoReconnect)
-                self->startAutoReconnect();
-        });
+    // 5. Wire up decoded/close handlers (uses weak_ptr for safety)
+    setupCallbacks();
 
     // 6. Fire connected handler
     if (m_onConnected)
@@ -132,6 +133,9 @@ void XtRpcSession::disconnect()
 
     if (m_tcpSession)
     {
+        // Clear callbacks on TcpSession (posted to strand) to prevent
+        // use-after-free: pending strand handlers will find null callbacks
+        m_tcpSession->clearHandlers();
         m_tcpSession->close();
         m_tcpSession.reset();
     }
@@ -343,28 +347,26 @@ void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
     }
 }
 
-RpcFuturePtr XtRpcSession::request(r_uint16 cmd, ByteSpan payload,
-                                   std::chrono::milliseconds timeout)
+RpcFuturePtr XtRpcSession::requestInternal(r_uint16 cmd, ByteSpan payload,
+                                            std::chrono::milliseconds timeout, bool multiResponse)
 {
     if (!m_tcpSession || !m_tcpSession->isConnected())
         return nullptr;
 
     r_uint32 seq = m_nextSeq.fetch_add(1);
 
-    // Get protocol handler for encoding (works with any IProtocolHandler)
-    IProtocolHandler* protoHandler = m_tcpSession ? m_tcpSession->protocolHandler() : nullptr;
+    IProtocolHandler* protoHandler = m_tcpSession->protocolHandler();
 
-    // Create future with the session's io_context (for timeout timer)
     std::shared_ptr<XtRpcFuture> future = std::make_shared<XtRpcFuture>(
         m_tcpSession->ioContext(), timeout);
+    if (multiResponse)
+        future->setMultiResponse(true);
 
-    // Register pending request
     {
         std::lock_guard<std::mutex> lk(m_pendingMutex);
         m_pending[seq] = future;
     }
 
-    // Encode and send
     OutboundMessage msg;
     msg.cmd = cmd;
     msg.seq = seq;
@@ -376,6 +378,12 @@ RpcFuturePtr XtRpcSession::request(r_uint16 cmd, ByteSpan payload,
     }
 
     return future;
+}
+
+RpcFuturePtr XtRpcSession::request(r_uint16 cmd, ByteSpan payload,
+                                   std::chrono::milliseconds timeout)
+{
+    return requestInternal(cmd, payload, timeout, false);
 }
 
 void XtRpcSession::notify(r_uint16 cmd, ByteSpan payload)
@@ -405,16 +413,11 @@ void XtRpcSession::push(r_uint16 cmd, ByteSpan payload)
 
 RpcFuturePtr XtRpcSession::subscribe(r_uint16 cmd, ByteSpan payload)
 {
-    // Subscribe is like request but expects multiple responses
-    RpcFuturePtr future = request(cmd, payload);
-    if (future) {
-        future->setMultiResponse(true);
-
-        // Register callback map
-        std::lock_guard<std::mutex> lk(m_subMutex);
-        // The responses will come with the same seq
-        // We'll handle them in handleDecodedMessage
-    }
+    // Use requestInternal with multiResponse=true — sets flag BEFORE
+    // registering the pending future, avoiding the race where a response
+    // arrives between request() and setMultiResponse(true).
+    RpcFuturePtr future = requestInternal(cmd, payload,
+        std::chrono::seconds(30), true);
     return future;
 }
 
@@ -432,14 +435,9 @@ void XtRpcSession::setDisconnectedHandler(DisconnectedHandler h)
 
 void XtRpcSession::setErrorHandler(ErrorHandler h)
 {
+    // Just store the handler — the actual TcpSession error handler
+    // is set in setupCallbacks() and checks m_onError at call time.
     m_onError = std::move(h);
-    if (m_tcpSession) {
-        m_tcpSession->setErrorHandler(
-            [self = this](TcpSession::Ptr, std::error_code ec) {
-                if (self->m_onError)
-                    self->m_onError(ec);
-            });
-    }
 }
 
 XtProtocolHandler* XtRpcSession::xtProtocolHandler() const

@@ -32,11 +32,13 @@ public:
     QString                 m_qsCode;
     QString                 m_qsName;
     r_uint64                m_uKey;
+    string                  m_strMarket;   // 市场代码 (事件传递用)
     double                  m_dLastPrice;
     double                  m_dUpDownRate;
     r_int32                     m_nVolume;
     double                  m_dWeight;
     r_int32                     m_nCashSubFlag;  // 现金替代标志 (-1=未知, 0=必须现金替代, 1=可以现金替代, 2=禁止现金替代)
+    r_int32                     m_nPriceDecimals = 2;  // 价格小数位 (由 priceDecimals() 计算)
 
     CHpfComponentData()
         : m_nVolume(0)

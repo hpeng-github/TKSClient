@@ -14,7 +14,8 @@
 
 namespace tkc
 {
-    const CMarketDistTable::LabelDef CMarketDistTable::s_labelDefs[11] = {
+    // 股票涨跌幅分布标签 (区间: 3%/5%/9%)
+    const CMarketDistTable::LabelDef CMarketDistTable::s_stockLabelDefs[11] = {
         {"",    "LU", true},   // 涨停
         {"9%",  "LU", false},  // 9%~LU
         {"5%",  "9%", false},  // 5~9%
@@ -28,11 +29,27 @@ namespace tkc
         {"",    "LD", true},   // 跌停
     };
 
+    // 期货涨跌幅分布标签 (区间: 2%/4%/6%)
+    const CMarketDistTable::LabelDef CMarketDistTable::s_futureLabelDefs[11] = {
+        {"",    "LU", true},   // 涨停
+        {"6%",  "LU", false},  // 6%~LU
+        {"4%",  "6%", false},  // 4~6%
+        {"2%",  "4%", false},  // 2~4%
+        {"0%",  "2%", false},  // 0~2%
+        {"",    "FT", true},   // 平盘
+        {"-2%", "0%", false},  // -2~0%
+        {"-4%", "-2%", false}, // -4~-2%
+        {"-6%", "-4%", false}, // -6~-4%
+        {"-6%", "LD", false},  // -6%~LD
+        {"",    "LD", true},   // 跌停
+    };
+
     // 行索引常量: 0-4=涨, 5=平盘, 6-10=跌
     static const r_int32 UP_ROW_MAX_INDEX = 4;
     static const r_int32 FLAT_ROW_INDEX   = 5;
 
-    static const r_int32 segIconChars[] = {
+    // 股票图标
+    static const r_int32 s_stockIconChars[] = {
         fa::fa_globe,       // 全市场
         fa::fa_chart_line,  // 沪A
         fa::fa_chart_bar,   // 深A
@@ -42,7 +59,24 @@ namespace tkc
         fa::fa_random,      // 可转债
         fa::fa_star,        // 自选
     };
-    static const QColor segIconColors[] = {
+    static const QColor s_stockIconColors[] = {
+        QColor("#4A90D9"), QColor("#E74C3C"), QColor("#3498DB"),
+        QColor("#9B59B6"), QColor("#1ABC9C"), QColor("#2ECC71"),
+        QColor("#E67E22"), QColor("#F39C12"),
+    };
+
+    // 期货图标
+    static const r_int32 s_futureIconChars[] = {
+        fa::fa_globe,       // 全市场
+        fa::fa_building,    // 中金所
+        fa::fa_industry,    // 上期所
+        fa::fa_warehouse,   // 大商所
+        fa::fa_store,       // 郑商所
+        fa::fa_oil_can,     // 能源中心
+        fa::fa_city,        // 广期所
+        fa::fa_star,        // 自选
+    };
+    static const QColor s_futureIconColors[] = {
         QColor("#4A90D9"), QColor("#E74C3C"), QColor("#3498DB"),
         QColor("#9B59B6"), QColor("#1ABC9C"), QColor("#2ECC71"),
         QColor("#E67E22"), QColor("#F39C12"),
@@ -64,9 +98,31 @@ namespace tkc
         for (r_int32 i = 0; i < 8; ++i)
         {
             QVariantMap iconOpts;
-            iconOpts["color"] = QVariant::fromValue(segIconColors[i]);
-            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, segIconChars[i], iconOpts);
+            iconOpts["color"] = QVariant::fromValue(s_stockIconColors[i]);
+            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, s_stockIconChars[i], iconOpts);
         }
+    }
+
+    void CMarketDistTable::recacheIcons()
+    {
+        const r_int32* pChars = s_stockIconChars;
+        const QColor* pColors = s_stockIconColors;
+
+        if (m_eDomain == tkq::TKSD_FUTURE || m_eDomain == tkq::TKSD_OPTION)
+        {
+            pChars = s_futureIconChars;
+            pColors = s_futureIconColors;
+        }
+
+        m_cachedIcons.clear();
+        m_cachedIcons.resize(8);
+        for (r_int32 i = 0; i < 8; ++i)
+        {
+            QVariantMap iconOpts;
+            iconOpts["color"] = QVariant::fromValue(pColors[i]);
+            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, pChars[i], iconOpts);
+        }
+        update();
     }
 
     void CMarketDistTable::cacheFonts()
@@ -89,6 +145,18 @@ namespace tkc
         update();
     }
 
+    void CMarketDistTable::setSegmentDefs(const std::vector<tkd::SegmentDef>& segs)
+    {
+        m_segmentDefs = segs;
+        update();
+    }
+
+    void CMarketDistTable::setDomain(tkq::ESecurityDomain eDomain)
+    {
+        m_eDomain = eDomain;
+        recacheIcons();
+    }
+
     void CMarketDistTable::paintEvent(QPaintEvent* e)
     {
         Q_UNUSED(e);
@@ -109,14 +177,19 @@ namespace tkc
         bool bDark = clrBase.red() < 80;
         QColor clrLine = bDark ? QColor(255, 255, 255, 20) : QColor(0, 0, 0, 15);
 
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        // 板块定义: 优先使用外部设置的, 否则回退到股票默认
+        const std::vector<tkd::SegmentDef>& segs = m_segmentDefs.empty()
+            ? tkd::CMarketStatsCollector::segments() : m_segmentDefs;
         r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0) return;
 
+        // 选择标签定义 (股票/期货)
+        const LabelDef* pLabelDefs = (m_eDomain == tkq::TKSD_FUTURE || m_eDomain == tkq::TKSD_OPTION)
+            ? s_futureLabelDefs : s_stockLabelDefs;
+
         // 布局
         r_int32 nLabelColW = 96;
-        r_int32 nLabelX    = 16;   // 标签区域起始 x
-        r_int32 nTildePosX = nLabelX + 28;  // ~ 固定 x 坐标
+        r_int32 nLabelX    = 16;
         r_int32 nCardGap = 12;
         r_int32 nCardAreaW = nW - nLabelColW;
         r_int32 nCardW = (nCardAreaW - nCardGap * (nSegs - 1)) / nSegs;
@@ -133,14 +206,14 @@ namespace tkc
         {
             r_int32 rowY = nTitleH + r * nRowH;
             QColor clrBar;
-            if (r <= UP_ROW_MAX_INDEX)      clrBar = clrUp;    // 涨
-            else if (r == FLAT_ROW_INDEX)   clrBar = clrDim;   // 平盘
-            else             clrBar = clrDown;  // 跌
+            if (r <= UP_ROW_MAX_INDEX)      clrBar = clrUp;
+            else if (r == FLAT_ROW_INDEX)   clrBar = clrDim;
+            else             clrBar = clrDown;
 
             p.setFont(m_fontLabel);
             p.setPen(clrBar);
 
-            const LabelDef& def = s_labelDefs[r];
+            const LabelDef& def = pLabelDefs[r];
             r_int32 nLabelW = nLabelColW - 8 - nLabelX;
 
             // 组合标签文本
@@ -198,7 +271,7 @@ namespace tkc
             r_int32 nRange = nCardMax - nCardMin;
             if (nRange <= 0) nRange = 1;
 
-            // 12行迷你条
+            // 11行迷你条
             r_int32 barAreaX = cardX + nCardPad;
             r_int32 barAreaW = nCardW - nCardPad * 2;
 
@@ -271,7 +344,8 @@ namespace tkc
         }
 
         // 列范围检查 (卡片区域, 排除间隙)
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        const std::vector<tkd::SegmentDef>& segs = m_segmentDefs.empty()
+            ? tkd::CMarketStatsCollector::segments() : m_segmentDefs;
         r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0)
         {
@@ -330,7 +404,8 @@ namespace tkc
             return;
         }
 
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        const std::vector<tkd::SegmentDef>& segs = m_segmentDefs.empty()
+            ? tkd::CMarketStatsCollector::segments() : m_segmentDefs;
         r_int32 nSegs = (r_int32)segs.size();
         if (nSegs == 0)
         {
@@ -375,6 +450,7 @@ namespace tkc
         criteria.nSegmentIndex = nSeg;
         criteria.nBucket = nRow;
         criteria.nStatus = -1;
+        criteria.eDomain = m_eDomain;
 
         QPoint globalPos = e->globalPos();
         CStockFilterPopup* pPopup = new CStockFilterPopup(criteria, globalPos, nullptr);

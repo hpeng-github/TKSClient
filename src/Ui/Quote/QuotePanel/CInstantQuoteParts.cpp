@@ -1,4 +1,5 @@
 ﻿#include "CInstantQuoteParts.h"
+#include "IPriceTierStrategy.h"
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <quoter/QuoteFunc.h>
@@ -6,6 +7,7 @@
 #include <quoter/SecurityCategory.h>
 #include <UiResource/CThemeManager.h>
 #include <utils/Func/CMathex.h>
+#include <utils_ui/commonFunc.h>
 #include <cstring>
 #include <cmath>
 #include <functional>
@@ -23,16 +25,19 @@ namespace tkc
     public:
         CContractBasicWidgetPrivate(CContractBasicWidget* _this)
             : impl(_this)
+            , m_bIsFuture(false)
             , m_dLatestPrice(0.0)
             , m_dUpDownRate(0.0)
             , m_dUpDown(0.0)
             , m_dPrevClosePrice(0.0)
+            , m_dPreSettlementPrice(0.0)
             , m_dLimitUpPrice(0.0)
             , m_dLimitDownPrice(0.0)
         {
         }
 
         CContractBasicWidget*                               impl;
+        bool                                                m_bIsFuture;
         QString                                             m_qsMarket;
         QString                                             m_qsCode;
         QString                                             m_qsName;
@@ -40,9 +45,10 @@ namespace tkc
         double                                              m_dUpDownRate;
         double                                              m_dUpDown;
         double                                              m_dPrevClosePrice;
+        double                                              m_dPreSettlementPrice;
         double                                              m_dLimitUpPrice;
         double                                              m_dLimitDownPrice;
-        r_int32                                                 m_nPriceDecimals;
+        r_int32                                             m_nPriceDecimals;
     };
 
     /************************************************************************/
@@ -59,38 +65,73 @@ namespace tkc
     {
     }
 
-    void CContractBasicWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CContractBasicWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
         if (!ptrIns)
         {
             return;
         }
 
+        impl->m_bIsFuture = tkq::isFuture(ptrIns->m_stock.m_uSecurityID);
         impl->m_qsMarket = tkb::sToQs(ptrIns->m_stock.m_strExchangeID);
         impl->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
         impl->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+        // 套利合约和期权只显示代码, 不显示名称
+        r_uint64 uSecID = ptrIns->m_stock.m_uSecurityID;
+        if (tkq::isFutureSpread(uSecID) || tkq::isFutureOption(uSecID) || tkq::isOption(uSecID))
+            impl->m_qsName.clear();
         impl->m_dPrevClosePrice = ptrIns->m_dPrevClosePrice;
+        impl->m_dPreSettlementPrice = ptrIns->m_dPrevSettlementPrice;
         impl->m_dLimitUpPrice = ptrIns->m_dLimitUpPrice;
         impl->m_dLimitDownPrice = ptrIns->m_dLimitDownPrice;
         impl->m_nPriceDecimals = tkq::isETF(ptrIns->m_stock.m_uSecurityID) ? 3 : 2;
 
         r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-        tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
-        if (ptrPrice)
+        if (impl->m_bIsFuture)
         {
-            impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
-            impl->m_dUpDown = ptrPrice->m_dUpDown;
-            impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+            tks::CFutureInstrumentPricePtr ptrFutPrice = tkd::CQuotePriceCenter::instance()->getFuturePrice(uKey);
+            if (ptrFutPrice)
+            {
+                impl->m_dLatestPrice = ptrFutPrice->m_dLastPrice;
+                impl->m_dUpDown = ptrFutPrice->m_dUpDown;
+                impl->m_dUpDownRate = ptrFutPrice->m_dUpDownRate;
+            }
+            else
+            {
+                impl->m_dLatestPrice = impl->m_dPreSettlementPrice;
+                impl->m_dUpDown = 0.0;
+                impl->m_dUpDownRate = 0.0;
+            }
         }
         else
         {
-            impl->m_dLatestPrice = impl->m_dPrevClosePrice;
-            impl->m_dUpDown = 0.0;
-            impl->m_dUpDownRate = 0.0;
+            tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+            if (ptrPrice)
+            {
+                impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
+                impl->m_dUpDown = ptrPrice->m_dUpDown;
+                impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+            }
+            else
+            {
+                impl->m_dLatestPrice = impl->m_dPrevClosePrice;
+                impl->m_dUpDown = 0.0;
+                impl->m_dUpDownRate = 0.0;
+            }
         }
     }
 
     void CContractBasicWidget::refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice)
+    {
+        if (!ptrPrice)
+            return;
+        impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
+        impl->m_dUpDown = ptrPrice->m_dUpDown;
+        impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
+        m_bDirty = true;
+    }
+
+    void CContractBasicWidget::refreshFuturePrice(const tks::CFutureInstrumentPricePtr& ptrPrice)
     {
         if (!ptrPrice)
             return;
@@ -137,7 +178,7 @@ namespace tkc
         // 用 tightBoundingRect 算实际视觉宽度，避免 CJK 尾部空白导致间距偏大
         QRect nameTight = nameFm.tightBoundingRect(impl->m_qsName);
         r_int32 nameVisualW = nameTight.right() - nameTight.left();
-        r_int32 codeGap = 6;
+        r_int32 codeGap = 16;
 
         // Code（同一 baseline，居中对齐）
         painter.drawText(codeX + nameTight.left() + nameVisualW + codeGap, row1Baseline, impl->m_qsCode);
@@ -235,46 +276,16 @@ namespace tkc
     public:
         CPriceTierWidgetPrivate(CPriceTierWidget* _this)
             : impl(_this)
-            , m_dLatestPrice(0.0)
-            , m_dUpDown(0.0)
-            , m_dUpDownRate(0.0)
-            , m_dPrevClosePrice(0.0)
-            , m_dOpenPrice(0.0)
-            , m_dHighestPrice(0.0)
-            , m_dLowestPrice(0.0)
-            , m_dVolume(0.0)
-            , m_dAmount(0.0)
-            , m_dTurnoverRate(0.0)
-            , m_dVolumeRatio(0.0)
-            , m_dLimitUpPrice(0.0)
-            , m_dLimitDownPrice(0.0)
-            , m_nPriceDecimals(2)
+            , m_pStrategy(nullptr)
+        {}
+
+        ~CPriceTierWidgetPrivate()
         {
-            std::memset(m_dBidPrice, 0, sizeof(m_dBidPrice));
-            std::memset(m_dBidVolume, 0, sizeof(m_dBidVolume));
-            std::memset(m_dAskPrice, 0, sizeof(m_dAskPrice));
-            std::memset(m_dAskVolume, 0, sizeof(m_dAskVolume));
+            delete m_pStrategy;
         }
 
         CPriceTierWidget*                           impl;
-        double                                      m_dLatestPrice;
-        double                                      m_dUpDown;
-        double                                      m_dUpDownRate;
-        double                                      m_dPrevClosePrice;
-        double                                      m_dOpenPrice;
-        double                                      m_dHighestPrice;
-        double                                      m_dLowestPrice;
-        double                                      m_dVolume;
-        double                                      m_dAmount;
-        double                                      m_dTurnoverRate;
-        double                                      m_dVolumeRatio;
-        double                                      m_dLimitUpPrice;
-        double                                      m_dLimitDownPrice;
-        r_int32                                         m_nPriceDecimals;   // 价格小数位 (ETF=3, 股票=2)
-        double                                      m_dBidPrice[5];   // 五档买价
-        double                                      m_dBidVolume[5];  // 五档买量
-        double                                      m_dAskPrice[5];   // 五档卖价
-        double                                      m_dAskVolume[5];  // 五档卖量
+        IPriceTierStrategy*                         m_pStrategy;  // 品种策略 (股票/期货/...)
     };
 
     /************************************************************************/
@@ -291,108 +302,28 @@ namespace tkc
     {
     }
 
-    void CPriceTierWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CPriceTierWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns, const std::string& strMarket)
     {
         if (!ptrIns)
-        {
             return;
-        }
-        impl->m_dPrevClosePrice = ptrIns->m_dPrevClosePrice;
-        impl->m_dLimitUpPrice = ptrIns->m_dLimitUpPrice;
-        impl->m_dLimitDownPrice = ptrIns->m_dLimitDownPrice;
 
-        // 按品种类型确定价格精度 (ETF/基金=3位, 股票=2位)
-        impl->m_nPriceDecimals = tkq::isETF(ptrIns->m_stock.m_uSecurityID) ? 3 : 2;
+        // 销毁旧策略, 创建新策略 (品种切换时替换, widget 不重建)
+        delete impl->m_pStrategy;
+        impl->m_pStrategy = createPriceTierStrategy(strMarket);
 
-        r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
-        tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
-        if (ptrPrice)
-        {
-            impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
-            impl->m_dUpDown = ptrPrice->m_dUpDown;
-            impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-            impl->m_dHighestPrice = ptrPrice->m_dHighestPrice;
-            impl->m_dLowestPrice = ptrPrice->m_dLowestPrice;
-            impl->m_dOpenPrice = ptrPrice->m_dOpenPrice;
-            impl->m_dVolume = ptrPrice->m_dVolume;
-            impl->m_dAmount = ptrPrice->m_dAmount;
-            // 换手率/量比暂无实时数据源
-            impl->m_dTurnoverRate = 0.0;
-            impl->m_dVolumeRatio = 0.0;
-            // 五档买卖盘 (全部从实时数据取)
-            impl->m_dBidPrice[0] = ptrPrice->m_dBidPrice1;
-            impl->m_dBidPrice[1] = ptrPrice->m_dBidPrice2;
-            impl->m_dBidPrice[2] = ptrPrice->m_dBidPrice3;
-            impl->m_dBidPrice[3] = ptrPrice->m_dBidPrice4;
-            impl->m_dBidPrice[4] = ptrPrice->m_dBidPrice5;
-            impl->m_dBidVolume[0] = ptrPrice->m_dBidVolume1;
-            impl->m_dBidVolume[1] = ptrPrice->m_dBidVolume2;
-            impl->m_dBidVolume[2] = ptrPrice->m_dBidVolume3;
-            impl->m_dBidVolume[3] = ptrPrice->m_dBidVolume4;
-            impl->m_dBidVolume[4] = ptrPrice->m_dBidVolume5;
-            impl->m_dAskPrice[0] = ptrPrice->m_dAskPrice1;
-            impl->m_dAskPrice[1] = ptrPrice->m_dAskPrice2;
-            impl->m_dAskPrice[2] = ptrPrice->m_dAskPrice3;
-            impl->m_dAskPrice[3] = ptrPrice->m_dAskPrice4;
-            impl->m_dAskPrice[4] = ptrPrice->m_dAskPrice5;
-            impl->m_dAskVolume[0] = ptrPrice->m_dAskVolume1;
-            impl->m_dAskVolume[1] = ptrPrice->m_dAskVolume2;
-            impl->m_dAskVolume[2] = ptrPrice->m_dAskVolume3;
-            impl->m_dAskVolume[3] = ptrPrice->m_dAskVolume4;
-            impl->m_dAskVolume[4] = ptrPrice->m_dAskVolume5;
-        }
-        else
-        {
-            impl->m_dLatestPrice = impl->m_dPrevClosePrice;
-            impl->m_dUpDown = 0.0;
-            impl->m_dUpDownRate = 0.0;
-            impl->m_dOpenPrice = impl->m_dPrevClosePrice;
-            impl->m_dHighestPrice = impl->m_dPrevClosePrice;
-            impl->m_dLowestPrice = impl->m_dPrevClosePrice;
-            impl->m_dVolume = 0.0;
-            impl->m_dAmount = 0.0;
-            impl->m_dTurnoverRate = 0.0;
-            impl->m_dVolumeRatio = 0.0;
-            std::memset(impl->m_dBidPrice, 0, sizeof(impl->m_dBidPrice));
-            std::memset(impl->m_dBidVolume, 0, sizeof(impl->m_dBidVolume));
-            std::memset(impl->m_dAskPrice, 0, sizeof(impl->m_dAskPrice));
-            std::memset(impl->m_dAskVolume, 0, sizeof(impl->m_dAskVolume));
-        }
+        r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID,
+                                       ptrIns->m_stock.m_strInstrumentID);
+        impl->m_pStrategy->setInstrument(uKey, ptrIns);
+        m_bDirty = true;
     }
 
-    void CPriceTierWidget::refreshPrice(const tks::CStockInstrumentPricePtr& ptrPrice)
+    void CPriceTierWidget::refresh()
     {
-        if (!ptrPrice)
-            return;
-        impl->m_dLatestPrice = ptrPrice->m_dLastPrice;
-        impl->m_dUpDown = ptrPrice->m_dUpDown;
-        impl->m_dUpDownRate = ptrPrice->m_dUpDownRate;
-        impl->m_dHighestPrice = ptrPrice->m_dHighestPrice;
-        impl->m_dLowestPrice = ptrPrice->m_dLowestPrice;
-        impl->m_dOpenPrice = ptrPrice->m_dOpenPrice;
-        impl->m_dVolume = ptrPrice->m_dVolume;
-        impl->m_dAmount = ptrPrice->m_dAmount;
-        impl->m_dBidPrice[0] = ptrPrice->m_dBidPrice1;
-        impl->m_dBidPrice[1] = ptrPrice->m_dBidPrice2;
-        impl->m_dBidPrice[2] = ptrPrice->m_dBidPrice3;
-        impl->m_dBidPrice[3] = ptrPrice->m_dBidPrice4;
-        impl->m_dBidPrice[4] = ptrPrice->m_dBidPrice5;
-        impl->m_dBidVolume[0] = ptrPrice->m_dBidVolume1;
-        impl->m_dBidVolume[1] = ptrPrice->m_dBidVolume2;
-        impl->m_dBidVolume[2] = ptrPrice->m_dBidVolume3;
-        impl->m_dBidVolume[3] = ptrPrice->m_dBidVolume4;
-        impl->m_dBidVolume[4] = ptrPrice->m_dBidVolume5;
-        impl->m_dAskPrice[0] = ptrPrice->m_dAskPrice1;
-        impl->m_dAskPrice[1] = ptrPrice->m_dAskPrice2;
-        impl->m_dAskPrice[2] = ptrPrice->m_dAskPrice3;
-        impl->m_dAskPrice[3] = ptrPrice->m_dAskPrice4;
-        impl->m_dAskPrice[4] = ptrPrice->m_dAskPrice5;
-        impl->m_dAskVolume[0] = ptrPrice->m_dAskVolume1;
-        impl->m_dAskVolume[1] = ptrPrice->m_dAskVolume2;
-        impl->m_dAskVolume[2] = ptrPrice->m_dAskVolume3;
-        impl->m_dAskVolume[3] = ptrPrice->m_dAskVolume4;
-        impl->m_dAskVolume[4] = ptrPrice->m_dAskVolume5;
-        m_bDirty = true;
+        if (impl->m_pStrategy)
+        {
+            impl->m_pStrategy->fetchPrice();
+            m_bDirty = true;
+        }
     }
 
     bool CPriceTierWidget::isDirty() const
@@ -443,8 +374,8 @@ namespace tkc
         QFont valueFont = TK_FNT(tkb::FNT_Normal);
         valueFont.setBold(true);
 
-        double latestPrice = impl->m_dLatestPrice;
-        double prevClose   = impl->m_dPrevClosePrice > 0 ? impl->m_dPrevClosePrice : latestPrice;
+        double latestPrice = impl->m_pStrategy->latestPrice();
+        double prevClose   = impl->m_pStrategy ? impl->m_pStrategy->prevBenchmark() : latestPrice;
 
         // Helper: price color by direction vs prevClose
         std::function<QColor(double, double)> priceColorByDir = [](double price, double pc) -> QColor {
@@ -468,12 +399,20 @@ namespace tkc
         double bidPrice[5];
         r_int32    bidVolume[5];
 
-        for (r_int32 i = 0; i < 5; ++i)
+        if (impl->m_pStrategy)
         {
-            bidPrice[i]  = impl->m_dBidPrice[i];
-            bidVolume[i] = (r_int32)impl->m_dBidVolume[i];
-            askPrice[i]  = impl->m_dAskPrice[i];
-            askVolume[i] = (r_int32)impl->m_dAskVolume[i];
+            double bidP[5], bidV[5], askP[5], askV[5];
+            impl->m_pStrategy->bidPrice(bidP);
+            impl->m_pStrategy->bidVolume(bidV);
+            impl->m_pStrategy->askPrice(askP);
+            impl->m_pStrategy->askVolume(askV);
+            for (r_int32 i = 0; i < 5; ++i)
+            {
+                bidPrice[i]  = bidP[i];
+                bidVolume[i] = (r_int32)bidV[i];
+                askPrice[i]  = askP[i];
+                askVolume[i] = (r_int32)askV[i];
+            }
         }
 
         // Max volume for ratio bars
@@ -520,7 +459,7 @@ namespace tkc
             painter.setPen(priceClr);
             QString qsPriceText = tku::isLessEqual(price, 0.0)
                 ? QStringLiteral("--")
-                : QString::number(price, 'f', impl->m_nPriceDecimals);
+                : QString::number(price, 'f', impl->m_pStrategy->priceDecimals());
             painter.drawText(QRect(xLabel + labelW, y, priceColW, rowHeight),
                              Qt::AlignRight | Qt::AlignVCenter, qsPriceText);
 
@@ -701,7 +640,7 @@ namespace tkc
             painter.setPen(latestClr);
             painter.drawText(QRect(xLabel + labelW, nY, priceColW, rowHeight),
                              Qt::AlignRight | Qt::AlignVCenter,
-                             tku::isLessEqual(latestPrice, 0.0) ? QStringLiteral("--") : QString::number(latestPrice, 'f', impl->m_nPriceDecimals));
+                             tku::isLessEqual(latestPrice, 0.0) ? QStringLiteral("--") : QString::number(latestPrice, 'f', impl->m_pStrategy->priceDecimals()));
 
             nY += rowHeight;
         }
@@ -772,66 +711,31 @@ namespace tkc
 
         // 1. 今开 (full row)
         drawStatsRow1(nY, QStringLiteral("今开"),
-                      QString::number(impl->m_dOpenPrice, 'f', impl->m_nPriceDecimals),
-                      priceColorByDir(impl->m_dOpenPrice, prevClose));
+                      tkb::formatDouble(impl->m_pStrategy->openPrice(), static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tkb::precisionToFlag(impl->m_pStrategy->priceDecimals())), "--"),
+                      priceColorByDir(impl->m_pStrategy->openPrice(), prevClose));
         nY += statsRowHeight;
 
         // 2. 最高 | 最低
         drawStatsRow2(nY,
-            QStringLiteral("最高"), QString::number(impl->m_dHighestPrice, 'f', impl->m_nPriceDecimals), priceColorByDir(impl->m_dHighestPrice, prevClose),
-            QStringLiteral("最低"), QString::number(impl->m_dLowestPrice, 'f', impl->m_nPriceDecimals),  priceColorByDir(impl->m_dLowestPrice, prevClose));
+            QStringLiteral("最高"), tkb::formatDouble(impl->m_pStrategy->highestPrice(), static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tkb::precisionToFlag(impl->m_pStrategy->priceDecimals())), "--"), priceColorByDir(impl->m_pStrategy->highestPrice(), prevClose),
+            QStringLiteral("最低"), tkb::formatDouble(impl->m_pStrategy->lowestPrice(), static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tkb::precisionToFlag(impl->m_pStrategy->priceDecimals())), "--"),  priceColorByDir(impl->m_pStrategy->lowestPrice(), prevClose));
         nY += statsRowHeight;
 
         // 3. 成交量 (full row)
         drawStatsRow1(nY, QStringLiteral("成交量"),
-                      QString::number(impl->m_dVolume / 10000.0, 'f', 2) + QStringLiteral("万"),
+                      tkb::formatDouble(impl->m_pStrategy->volume(), static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tku::FNF_AUTO_TRIM | tkb::precisionToFlag(2)), "--"),
                       TK_CLR(tkb::CLR_Price_Flat));
         nY += statsRowHeight;
 
         // 4. 成交额 (full row)
         drawStatsRow1(nY, QStringLiteral("成交额"),
-                      QString::number(impl->m_dAmount / 100000000.0, 'f', 2) + QStringLiteral("亿"),
+                      tkb::formatDouble(impl->m_pStrategy->amount(), static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tku::FNF_AUTO_TRIM | tkb::precisionToFlag(2)), "--"),
                       TK_CLR(tkb::CLR_Price_Flat));
         nY += statsRowHeight;
 
-        // 5. 昨收 | 涨停
-        drawStatsRow2(nY,
-            QStringLiteral("昨收"), QString::number(prevClose, 'f', impl->m_nPriceDecimals),                TK_CLR(tkb::CLR_Price_Flat),
-            QStringLiteral("涨停"), QString::number(impl->m_dLimitUpPrice, 'f', impl->m_nPriceDecimals),    TK_CLR(tkb::CLR_Price_Up));
-        nY += statsRowHeight;
-
-        // 6. 跌停 | 换手率
-        drawStatsRow2(nY,
-            QStringLiteral("跌停"),   QString::number(impl->m_dLimitDownPrice, 'f', impl->m_nPriceDecimals),             TK_CLR(tkb::CLR_Price_Down),
-            QStringLiteral("换手率"), QString::number(impl->m_dTurnoverRate, 'f', 2) + "%",         TK_CLR(tkb::CLR_Price_Flat));
-        nY += statsRowHeight;
-
-        // 7. 量比 | 振幅
-        double amplitude = 0.0;
-        if (prevClose > 0)
-            amplitude = (impl->m_dHighestPrice - impl->m_dLowestPrice) / prevClose * 100.0;
-        drawStatsRow2(nY,
-            QStringLiteral("量比"), QString::number(impl->m_dVolumeRatio, 'f', 2),     TK_CLR(tkb::CLR_Price_Flat),
-            QStringLiteral("振幅"), QString::number(amplitude, 'f', 2) + "%",           TK_CLR(tkb::CLR_Price_Flat));
-        nY += statsRowHeight;
-
-        // 8. 市盈率 | 市净率 (暂无实时数据源)
-        drawStatsRow2(nY,
-            QStringLiteral("市盈率"), QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat),
-            QStringLiteral("市净率"), QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat));
-        nY += statsRowHeight;
-
-        // 9. 委比 | 委差 (暂无实时数据源)
-        drawStatsRow2(nY,
-            QStringLiteral("委比"),   QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat),
-            QStringLiteral("委差"),   QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat));
-        nY += statsRowHeight;
-
-        // 10. 内盘 | 外盘 (暂无实时数据源)
-        drawStatsRow2(nY,
-            QStringLiteral("外盘"),   QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat),
-            QStringLiteral("内盘"),   QStringLiteral("--"),     TK_CLR(tkb::CLR_Price_Flat));
-        nY += statsRowHeight;
+        // 5~N. 品种特有统计行 (委托给策略)
+        if (impl->m_pStrategy)
+            nY = impl->m_pStrategy->paintStatsRows(&painter, nY, statsRowHeight, latestPrice, prevClose);
     }
 
     bool CPriceTierWidget::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)

@@ -22,6 +22,15 @@
 
 namespace tksc
 {
+    // 消息分类
+    enum EMessageCategory : r_int32
+    {
+        MSG_CAT_INIT   = 0,  // 初始化
+        MSG_CAT_QUOTE  = 1,  // 行情
+        MSG_CAT_TRADE  = 2,  // 交易
+        MSG_CAT_SYSTEM = 3,  // 系统
+    };
+
     // 前向声明
     class CXtQuoteClient;
 
@@ -68,6 +77,12 @@ namespace tksc
         /// 任何连接/断开/登录状态变化都会触发此回调（可能在非UI线程调用）
         /// 若当前已连接/已登录, 注册时立即触发
         void onQuoteConnChanged(std::function<void()> slot);
+
+        /// 状态消息通知 (进度/交易日切换等, 可在非UI线程调用)
+        /// severity: 0=info, 1=warn, 2=error
+        /// category: 0=初始化, 1=行情, 2=交易, 3=系统
+        void notifyStatusMessage(const std::string& strText, r_int32 severity = 0, r_int32 category = 0);
+        boost::signals2::connection onStatusMessage(std::function<void(const std::string&, r_int32, r_int32)> slot);
 
         /// 用当前配置重连行情服务（同时重连普通+集中两路）
         void reconnectQuote();
@@ -126,6 +141,7 @@ namespace tksc
 
         tkq::ESecurityDomain                 m_eSecurityDomain;
         boost::signals2::signal<void()> m_sigSecurityDomainChanged;
+        boost::signals2::signal<void(const std::string&, r_int32, r_int32)> m_sigStatusMessage;
     };
 }
 

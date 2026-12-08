@@ -32,7 +32,7 @@ namespace tkc
 
     }
 
-    void CRelevanceWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CRelevanceWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
 
     }

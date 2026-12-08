@@ -25,7 +25,8 @@ namespace tkc
     public:
         CMarketIndexBar(QWidget* parent = nullptr);
         void setIndices(const QList<IndexEntry>& entries);
-        void setFakeMode(bool bFake);  // 假数据模式 (期货/期权)
+        void setFakeMode(bool bFake);  // 假数据模式 (期权)
+        void setFutureMode(bool bFuture);  // 期货模式: 用 getFuturePrice 取数据
         void refreshData();
     protected:
         void paintEvent(QPaintEvent* e) override;
@@ -33,7 +34,8 @@ namespace tkc
         void cacheIcons();
         void cacheFonts();
         QList<IndexEntry> m_entries;
-        bool m_bFakeMode;
+        bool m_bFakeMode = false;
+        bool m_bFutureMode = false;
 
         struct IndexData
         {

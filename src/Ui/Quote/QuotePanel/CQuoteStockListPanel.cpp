@@ -1,5 +1,6 @@
 ﻿#include "CQuoteStockListPanel.h"
 #include "CQuoteSnapshotWidget.h"
+#include "CHpfFutureListTable.h"
 #include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/CustomWidget/CFilterTabBar.h>
@@ -8,6 +9,7 @@
 #include <quoter/SecurityCategory.h>
 #include <quoter/QuoteMeta.h>
 #include <Env/CUserSettings.h>
+#include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Quote/tks_QuoteStructs.h>
 #include <QtWidgets/QPushButton>
@@ -50,6 +52,21 @@ namespace tkc
             m_pSnapshotWidget->setWatchlistMode(bWatchlist);
     }
 
+    r_int32 CQuoteStockListPanel::getMarketDropdownIndex() const
+    {
+        if (!m_pMktBtn)
+            return 0;
+        QMenu* pMenu = m_pMktBtn->menu();
+        if (pMenu)
+        {
+            const QList<QAction*>& acts = pMenu->actions();
+            for (r_int32 i = 0; i < acts.size(); ++i)
+                if (acts[i]->isChecked())
+                    return i;
+        }
+        return 0;
+    }
+
     bool CQuoteStockListPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
     {
         // 加入/移除自选
@@ -84,18 +101,38 @@ namespace tkc
                 applyFutureMarketFilter((nSenderID - ID_TAB_FUTURE_CFFEX) / 100);
                 return true;
             }
-            // 品种标签 (品种行): "全部" 或具体品种
-            if (nSenderID == ID_VARIETY_ALL)
+            // 品种标签 (品种行): "全部期货"/"全部期权" 或具体品种
+            if (nSenderID == ID_VARIETY_ALL_FUTURE)
             {
                 if (m_pSnapshotWidget)
-                    m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange);
+                    m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange, tkc::FVF_FUTURE);
                 return true;
             }
-            if (nSenderID > ID_VARIETY_ALL)
+            if (nSenderID == ID_VARIETY_ALL_OPTION)
             {
-                QMap<r_int32, QPair<QString,r_int32> >::iterator it = m_varietyTabMap.find(nSenderID);
-                if (it != m_varietyTabMap.end() && m_pSnapshotWidget)
-                    m_pSnapshotWidget->setFutureMarket(it.value().first, it.value().second);
+                if (m_pSnapshotWidget)
+                    m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange, tkc::FVF_FUTURE_OPTION);
+                return true;
+            }
+            if (nSenderID == ID_VARIETY_SPREAD)
+            {
+                if (m_pSnapshotWidget)
+                    m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange, tkc::FVF_SPREAD);
+                return true;
+            }
+            if (nSenderID > ID_VARIETY_ALL_OPTION)
+            {
+                // 套利品种标签
+                QMap<r_int32, QPair<QString,QString>>::iterator itSp = m_spreadTabMap.find(nSenderID);
+                if (itSp != m_spreadTabMap.end() && m_pSnapshotWidget)
+                    m_pSnapshotWidget->setFutureMarket(itSp.value().first, tkc::FVF_SPREAD, itSp.value().second);
+                else
+                {
+                    // 常规品种标签
+                    QMap<r_int32, QPair<QString,r_int32>>::iterator it = m_varietyTabMap.find(nSenderID);
+                    if (it != m_varietyTabMap.end() && m_pSnapshotWidget)
+                        m_pSnapshotWidget->setFutureMarket(it.value().first, it.value().second);
+                }
                 return true;
             }
         }
@@ -118,48 +155,68 @@ namespace tkc
 
         setWidget(pContainer, tkb::IDockableWidget::Insert_NoScroll);
 
-        // 根据用户订阅的市场设置默认市场: 股票→0, 期货→1, 期权→2
-        std::vector<tksc::MarketSelectionItem> markets = tksc::CUserSettings::instance()->getMarketSelection();
-        bool bHasStock = false, bHasFuture = false, bHasOption = false;
-        for (const tksc::MarketSelectionItem& m : markets)
-        {
-            if (!m.bSelected) continue;
-            if (isStockMarket(m.strMarket))
-                bHasStock = true;
-            else if (isOptionMarket(m.strMarket))
-                bHasOption = true;
-            else if (isFutureMarket(m.strMarket))
-                bHasFuture = true;
-        }
-        EMarketDropdown eDefault = MARKET_DROPDOWN_STOCK;
-        if (!bHasStock && bHasFuture)
-            eDefault = MARKET_DROPDOWN_FUTURE;
-        else if (!bHasStock && !bHasFuture && bHasOption)
-            eDefault = MARKET_DROPDOWN_OPTION;
-        setMarketDropdownIndex(eDefault);
+        // 默认显示股票 (股票始终优先初始化)
+        setMarketDropdownIndex(MARKET_DROPDOWN_STOCK);
     }
 
-    // 品种定义 (按交易所)
-    struct VarietyDef { const char* code; const char* name; };
+    // 品种定义 (按交易所) — isOption 默认 false (期货), true 为期权
+    struct VarietyDef { const char* code; const char* name; bool isOption; };
+    // 品种定义必须与 CHpfFutureListTable.cpp 中的 s_*Codes 数组完全一致 (顺序+数量)
     static const VarietyDef s_cffexVar[] = {
         {"IF","沪深300"},{"IH","上证50"},{"IC","中证500"},{"IM","中证1000"},
-        {"T","十年国债"},{"TF","五年国债"},{"TS","二年国债"}};
+        {"T","十年国债"},{"TF","五年国债"},{"TS","二年国债"},{"TL","三十年国债"},
+        {"IO","沪深300期权",true},{"HO","上证50期权",true},{"MO","中证1000期权",true}};
     static const VarietyDef s_shfeVar[] = {
-        {"CU","铜"},{"AL","铝"},{"ZN","锌"},{"PB","铅"},{"NI","镍"},{"SN","锡"},
-        {"AU","黄金"},{"AG","白银"},{"RB","螺纹钢"},{"HC","热轧卷板"},{"SS","不锈钢"},
-        {"FU","燃料油"},{"BU","沥青"},{"RU","橡胶"},{"SP","纸浆"}};
+        {"CU","铜"},{"AL","铝"},{"ZN","锌"},{"PB","铅"},{"NI","镍"},{"SN","锡"},{"AU","黄金"},{"AG","白银"},
+        {"RB","螺纹钢"},{"HC","热轧卷板"},{"SS","不锈钢"},{"FU","燃料油"},{"BU","沥青"},{"RU","橡胶"},{"SP","纸浆"},{"AO","氧化铝"},{"BR","丁二烯橡胶"},
+        {"WR","线材"},{"AD","铸造铝合金"},{"OP","胶版印刷纸"},
+        {"CU","铜期权",true},{"AL","铝期权",true},{"ZN","锌期权",true},{"AU","黄金期权",true},{"AG","白银期权",true},
+        {"RB","螺纹钢期权",true},{"RU","橡胶期权",true},{"SN","锡期权",true},{"NI","镍期权",true},
+        {"PB","铅期权",true},{"HC","热轧卷板期权",true},{"SS","不锈钢期权",true},{"BU","沥青期权",true},
+        {"FU","燃料油期权",true},{"SP","纸浆期权",true},{"AO","氧化铝期权",true},{"BR","丁二烯橡胶期权",true},
+        {"AD","铸造铝合金期权",true},{"OP","胶版印刷纸期权",true}};
     static const VarietyDef s_dceVar[] = {
         {"A","豆一"},{"M","豆粕"},{"Y","豆油"},{"P","棕榈油"},{"C","玉米"},{"CS","玉米淀粉"},
         {"JD","鸡蛋"},{"L","塑料"},{"V","PVC"},{"PP","聚丙烯"},{"J","焦炭"},{"JM","焦煤"},
-        {"I","铁矿石"},{"EG","乙二醇"},{"EB","苯乙烯"},{"PG","液化气"}};
+        {"I","铁矿石"},{"EG","乙二醇"},{"EB","苯乙烯"},{"PG","液化气"},
+        {"LH","生猪"},{"B","黄大豆2号"},{"RR","粳米"},
+        {"LG","原木"},{"FB","纤维板"},{"BB","胶合板"},{"BZ","纯苯"},
+        {"M","豆粕期权",true},{"C","玉米期权",true},{"A","豆一期权",true},{"P","棕榈油期权",true},{"Y","豆油期权",true},
+        {"PP","聚丙烯期权",true},{"L","塑料期权",true},{"V","PVC期权",true},{"PG","液化气期权",true},
+        {"J","焦炭期权",true},{"JM","焦煤期权",true},{"I","铁矿石期权",true},{"CS","玉米淀粉期权",true},
+        {"JD","鸡蛋期权",true},{"EB","苯乙烯期权",true},{"EG","乙二醇期权",true},{"LH","生猪期权",true},
+        {"B","黄大豆2号期权",true},
+        {"LG","原木期权",true},{"BZ","纯苯期权",true}};
     static const VarietyDef s_czceVar[] = {
         {"SR","白糖"},{"CF","棉花"},{"TA","PTA"},{"MA","甲醇"},{"OI","菜油"},{"RM","菜粕"},
         {"SF","硅铁"},{"SM","锰硅"},{"FG","玻璃"},{"AP","苹果"},{"CJ","红枣"},{"UR","尿素"},
-        {"SA","纯碱"},{"PF","短纤"},{"SH","烧碱"}};
+        {"SA","纯碱"},{"PF","短纤"},{"SH","烧碱"},
+        {"CY","棉纱"},{"PK","花生"},{"PX","对二甲苯"},
+        {"ZC","动力煤"},{"PM","普麦"},{"RI","早籼稻"},{"PR","瓶片"},{"WH","强麦"},{"JR","粳稻"},{"RS","菜籽"},{"SO","油菜籽"},{"PL","PL"},{"LR","粳米"},
+        {"SR","白糖期权",true},{"CF","棉花期权",true},{"TA","PTA期权",true},{"MA","甲醇期权",true},
+        {"OI","菜油期权",true},{"RM","菜粕期权",true},{"SF","硅铁期权",true},{"SM","锰硅期权",true},
+        {"FG","玻璃期权",true},{"AP","苹果期权",true},{"CJ","红枣期权",true},{"UR","尿素期权",true},
+        {"SA","纯碱期权",true},{"PF","短纤期权",true},{"SH","烧碱期权",true},
+        {"PK","花生期权",true},{"PX","对二甲苯期权",true},
+        {"ZC","动力煤期权",true},{"PL","PL期权",true},{"PR","瓶片期权",true},{"SO","油菜籽期权",true}};
     static const VarietyDef s_ineVar[] = {
-        {"SC","原油"},{"LU","低硫燃油"},{"BC","国际铜"},{"NR","20号胶"},{"EU","欧线集运"}};
+        {"SC","原油"},{"LU","低硫燃油"},{"BC","国际铜"},{"NR","20号胶"},{"EC","集运指数"},
+        {"SC","原油期权",true},{"LU","低硫燃油期权",true},{"BC","国际铜期权",true},{"NR","20号胶期权",true}};
     static const VarietyDef s_gfexVar[] = {
-        {"SI","工业硅"},{"LC","碳酸锂"}};
+        {"SI","工业硅"},{"LC","碳酸锂"},{"PD","铂"},{"PT","钯"},{"PS","多晶硅"},{"LI","氢氧化锂"},
+        {"SI","工业硅期权",true},{"LC","碳酸锂期权",true},{"PD","铂期权",true},{"PT","钯期权",true},{"PS","多晶硅期权",true},{"LI","氢氧化锂期权",true}};
+
+    // 套利品种定义 (仅 CZCE 有跨品种套利)
+    struct SpreadDef { const char* varietyCode; const char* name; };
+    static const SpreadDef s_czceSpreads[] = {
+        {"IPS CF&CY", "棉花&棉纱"},
+        {"IPS FG&SA", "玻璃&纯碱"},
+        {"IPS SF&SM", "硅铁&锰硅"},
+        {"IPS TA&PF", "PTA&短纤"},
+        {"IPS TA&PR", "PTA&PR"},
+        {"IPS TA&PX", "PTA&PX"},
+    };
+    static const r_int32 s_czceSpreadCount = (r_int32)(sizeof(s_czceSpreads)/sizeof(s_czceSpreads[0]));
 
     tkb::CFilterTabBar* CQuoteStockListPanel::createCategoryBar()
     {
@@ -168,7 +225,9 @@ namespace tkc
         pBar->setFixedHeight(36);
 
         // ── 第一行: 品种行 (仅期货模式可见) ──
-        pBar->addTab(ID_VARIETY_ALL, QStringLiteral("全部"), true);
+        pBar->addTab(ID_VARIETY_ALL_FUTURE, QStringLiteral("全部期货"), true);
+        pBar->addTab(ID_VARIETY_ALL_OPTION, QStringLiteral("全部期权"), true);
+        pBar->addTab(ID_VARIETY_SPREAD, QStringLiteral("套利合约"), true);
 
         struct VarSet { const VarietyDef* items; r_int32 count; const char* exchange; };
         static const VarSet s_varSets[] = {
@@ -193,14 +252,31 @@ namespace tkc
             }
             pBar->setLayerVisible(nLayerBase, false);
         }
+
+        // 套利品种标签 (仅 CZCE), 追加到 CZCE 层 (2004xx 范围, 200490+ 避免与常规品种冲突)
+        for (r_int32 j = 0; j < s_czceSpreadCount; ++j)
+        {
+            r_int32 nTabID = ID_VARIETY_SPREAD_BASE + j;  // 200700+
+            QString qsLabel = QString::fromUtf8(s_czceSpreads[j].name);
+            pBar->addTab(nTabID, qsLabel, true);
+            m_spreadTabMap[nTabID] = qMakePair(QStringLiteral("ZF"),
+                                                QString::fromLatin1(s_czceSpreads[j].varietyCode));
+            pBar->setTabVisible(nTabID, false);
+        }
+
+        // "套利合约"标签始终可见 (无套利数据时列表为空)
+
         pBar->setRowVisible(0, false);
+
+        // 启用品种行滚动箭头 (标签过多时左右滚动)
+        pBar->setScrollableRow(0);
 
         // ── 第二行: 市场行 ──
         pBar->newRow();
 
         // 市场类型单选下拉 — 始终可见, 不归组
         QToolButton* pMktBtn = pBar->addSingleDropdown(QStringLiteral("市场"),
-            { QStringLiteral("股票"), QStringLiteral("期货"), QStringLiteral("期权") }, 0, 0,
+            { QStringLiteral("股票"), QStringLiteral("期货"), QStringLiteral("股票期权") }, 0, 0,
             ":/btn_quote/image/svg/button/Quote/tk_img_tab_market.svg");
         m_pMktBtn = pMktBtn;
 
@@ -243,18 +319,18 @@ namespace tkc
             ":/btn_quote/image/svg/button/Quote/tk_img_tab_etf.svg");
 
         // ── 过滤值存入数组 ──
-        tkq::TKSecuClass (*makeFilter)(r_uint64, r_uint64, r_uint64) = [](r_uint64 major, r_uint64 market, r_uint64 board) {
+        tkq::TKSecuClass (*makeFilter)(r_uint64, r_uint64, r_uint64) = [](r_uint64 major, r_uint64 market, r_uint64 minor) {
             tkq::SecurityType t;
             t.setMajorKind(major);
             if (market) t.setMarket(market);
-            if (board)  t.setBoard(board);
+            if (minor)  t.setMinorKind(minor);
             return t.value();
         };
         using ST = tkq::SecurityType;
-        m_singleTabFilters[0] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SH, ST::BOARD_ZHU_BAN_A);
-        m_singleTabFilters[1] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SZ, ST::BOARD_ZHONG_XIAO_BAN);
-        m_singleTabFilters[2] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SZ, ST::BOARD_CHUANG_YE_BAN);
-        m_singleTabFilters[3] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SH, ST::BOARD_KE_CHUANG_BAN);
+        m_singleTabFilters[0] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SH, ST::STOCK_MAIN_A);
+        m_singleTabFilters[1] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SZ, ST::STOCK_SME);
+        m_singleTabFilters[2] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SZ, ST::STOCK_CHINEXT);
+        m_singleTabFilters[3] = makeFilter(ST::MAJOR_KIND_STOCK, ST::MARKET_SH, ST::STOCK_STAR);
         m_singleTabFilters[4] = makeFilter(ST::MAJOR_KIND_BOND, 0, 0);
         m_singleTabFilters[5] = makeFilter(ST::MAJOR_KIND_INDEX, 0, 0);
         m_nSingleTabCount = 6;
@@ -265,7 +341,7 @@ namespace tkc
                 if (pEtfBtn->isChecked())
                 {
                     tkq::SecurityType t;
-                    t.setMajorKind(tkq::SecurityType::MAJOR_KIND_FUND);
+                    t.setMajorKind(tkq::SecurityType::MAJOR_KIND_ETF);
                     setCategoryFilter(t.value());
                 }
             });
@@ -303,7 +379,16 @@ namespace tkc
     void CQuoteStockListPanel::onMarketDropdownChanged(r_int32 nIndex)
     {
         // nIndex: 0=股票 1=期货 2=期权 (EMarketDropdown)
+        // 同步全局安全域, 状态栏据此切换指数显示
+        if (nIndex == MARKET_DROPDOWN_STOCK)
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_EQUITY);
+        else if (nIndex == MARKET_DROPDOWN_FUTURE)
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_FUTURE);
+        else if (nIndex == MARKET_DROPDOWN_OPTION)
+            tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_OPTION);
+
         // 市场行: 股票层/期货层
+        m_pCategoryBar->beginBatchUpdate();
         m_pCategoryBar->setLayerVisible(100000, nIndex == MARKET_DROPDOWN_STOCK);
         m_pCategoryBar->setLayerVisible(200000, nIndex == MARKET_DROPDOWN_FUTURE);
 
@@ -324,13 +409,19 @@ namespace tkc
         if (nIndex == MARKET_DROPDOWN_STOCK)
             applySingleTabFilter(0);
         else if (nIndex == MARKET_DROPDOWN_FUTURE)
+        {
+            m_bOptionMode = false;
             applyFutureMarketFilter(0);
+        }
         else if (nIndex == MARKET_DROPDOWN_OPTION)
         {
-            tkq::SecurityType t;
-            t.setMajorKind(tkq::SecurityType::MAJOR_KIND_OPTION);
-            setCategoryFilter(t.value());
+            // 股票期权: 切换到股票表格, 按 MAJOR_KIND_STOCK_OPTION 过滤
+            m_bOptionMode = false;
+            if (m_pSnapshotWidget)
+                m_pSnapshotWidget->setCategoryFilter(
+                    static_cast<tkq::TKSecuClass>(tkq::SecurityType::MAJOR_KIND_STOCK_OPTION));
         }
+        m_pCategoryBar->endBatchUpdate();
     }
 
     void CQuoteStockListPanel::applyFutureMarketFilter(r_int32 nTabIndex)
@@ -351,15 +442,25 @@ namespace tkc
             m_pCategoryBar->selectTab(nBtnIdx);
 
         // 联动品种行: 隐藏所有品种层, 只显示当前交易所的
+        m_pCategoryBar->beginBatchUpdate();
         static const r_int32 s_vLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
         for (r_int32 i = 0; i < 6; ++i)
             m_pCategoryBar->setLayerVisible(s_vLayers[i], i == nTabIndex);
 
-        // 重置到"全部"
-        m_pCategoryBar->selectTab(0);
+        // 套利合约标签: 中金所(0)无组合合约, 其余交易所显示
+        m_pCategoryBar->setTabVisible(ID_VARIETY_SPREAD, nTabIndex != 0);
+        for (auto it = m_spreadTabMap.begin(); it != m_spreadTabMap.end(); ++it)
+            m_pCategoryBar->setTabVisible(it.key(), nTabIndex != 0 && it.value().first == s_exchanges[nTabIndex]);
+        m_pCategoryBar->endBatchUpdate();
+
+        // 重置到"全部期货"或"全部期权"
+        r_int32 nAllTabID = m_bOptionMode ? ID_VARIETY_ALL_OPTION : ID_VARIETY_ALL_FUTURE;
+        r_int32 nAllIdx = m_pCategoryBar->findTabIndex(nAllTabID);
+        if (nAllIdx >= 0)
+            m_pCategoryBar->selectTab(nAllIdx);
 
         if (m_pSnapshotWidget)
-            m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange);
+            m_pSnapshotWidget->setFutureMarket(m_strCurrentExchange, m_bOptionMode ? tkc::FVF_FUTURE_OPTION : tkc::FVF_FUTURE);
     }
 
     void CQuoteStockListPanel::setMarketDropdownIndex(r_int32 nIndex)

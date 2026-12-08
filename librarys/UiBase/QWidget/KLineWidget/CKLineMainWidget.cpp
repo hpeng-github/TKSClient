@@ -3,6 +3,7 @@
 #include "CTimeLineWidget.h"
 #include "CKLineSwitcherWidget.h"
 #include "CKLineDef.h"
+#include "CTradingSession.h"
 #include <QWidget/BaseWidget/CPushButton.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
@@ -37,6 +38,8 @@ namespace tkb
         CKLineSwitcherWidget*                           m_pKLineIndexWidget;
         tkb::CWidget*                                  m_pPeriodWidget;
         r_uint64                                        m_uStockKey;
+        string                                          m_strMarket;     // 当前合约市场代码
+        string                                          m_strCode;       // 当前合约代码
         EKLineMode                                      m_nKLineMode;
         r_int32                                             m_nVisibleBars;
         boost::signals2::connection                     m_dailyKLineConn;
@@ -78,7 +81,7 @@ namespace tkb
         impl->m_dailyKLineConn.disconnect();
     }
 
-    void CKLineMainWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CKLineMainWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
         TK_CALLFUNC(impl->m_pKLineIndexWidget, setInstrument, ptrIns);
 
@@ -88,19 +91,28 @@ namespace tkb
             const string& strCode   = ptrIns->m_stock.m_strInstrumentID;
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
             impl->m_uStockKey = uKey;
-            impl->m_nVisibleBars = 0;  // 切换股票时重置缩放
-            TK_CALLFUNC(impl->m_pKLineWidget, setStockKey, uKey);
+            impl->m_strMarket = strMarket;
+            impl->m_strCode   = strCode;
+            impl->m_nVisibleBars = 0;  // 切换合约时重置缩放
+            // 单次调用传递全部合约信息 (市场/代码/名称/昨收价), widget 内部自行提取
+            TK_CALLFUNC(impl->m_pKLineWidget, setInstrument, ptrIns);
             TK_CALLFUNC(impl->m_pTimeLineWidget, setStockKey, uKey);
-            TK_CALLFUNC(impl->m_pKLineWidget, setExchangeName, QString::fromStdString(strMarket));
-            TK_CALLFUNC(impl->m_pKLineWidget, setInstrumentName, QString::fromStdString(ptrIns->m_stock.m_strInstrumentName));
+
+            // 构造交易会话并向下传递 (隔离股票/期货/港股/期权的交易时段逻辑)
+            CTradingSessionPtr ptrSession = createTradingSession(strMarket, uKey);
+            TK_CALLFUNC(impl->m_pKLineWidget, setTradingSession, ptrSession);
+            TK_CALLFUNC(impl->m_pTimeLineWidget, setTradingSession, ptrSession);
 
             // 选股后请求日线数据 + 订阅分时 (经信号 → CDataInitializer → 集中行情客户端)
-            // 分时默认模式: 先订阅分时 (数据少, 秒出), 日线延迟到切换日线时再请求
-            tkd::CInstrumentCenter::instance()->subscribeTimeShare(uKey, true);
+            // 信号直接传 market/code, Client 层无需反查合约表
+            tkd::CInstrumentCenter::instance()->subscribeTimeShare(strMarket, strCode, true);
             if (KLINE_MODE_DAILY == impl->m_nKLineMode)  // 仅日线模式下才请求日线
             {
-                r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
-                tkd::CInstrumentCenter::instance()->requestDailyKLine(uKey, 0, nMaxDate);
+                // 从 market 判断合约类型, 选对应的交易日
+                r_int64 nMaxDate = isFutureMarket(strMarket)
+                    ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
+                    : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
+                tkd::CInstrumentCenter::instance()->requestDailyKLine(strMarket, strCode, 0, nMaxDate);
             }
         }
     }
@@ -144,8 +156,11 @@ namespace tkb
 
         // 滚轮向上(放大): 减少可见根数; 向下(缩小): 增多可见根数
         double dFactor = (nDelta > 0) ? 0.8 : 1.25;
-        r_int32 nNew = (r_int32)(nCurrent * dFactor);
-        nNew = qBound(20, nNew, nTotal);
+        r_int32 nNew = (r_int32)(nCurrent * dFactor + 0.5);  // 四舍五入, 避免小值时截断卡死
+        // 保证最小步进 1 根 (nCurrent=1/2/3 时 1.25 倍截断后无变化)
+        if (nNew == nCurrent)
+            nNew = qBound(1, nCurrent + (nDelta > 0 ? -1 : 1), nTotal);
+        nNew = qBound(1, nNew, nTotal);
         if (nNew >= nTotal) nNew = 0;
 
         impl->m_nVisibleBars = nNew;
@@ -190,8 +205,11 @@ namespace tkb
                 // 切换到日线时请求日线数据 (如果还没加载)
                 if (impl->m_uStockKey != 0)
                 {
-                    r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
-                    tkd::CInstrumentCenter::instance()->requestDailyKLine(impl->m_uStockKey, 0, nMaxDate);
+                    // 从 market 判断合约类型, 选对应的交易日
+                    r_int64 nMaxDate = isFutureMarket(impl->m_strMarket)
+                        ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
+                        : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
+                    tkd::CInstrumentCenter::instance()->requestDailyKLine(impl->m_strMarket, impl->m_strCode, 0, nMaxDate);
                     // 如果数据已加载, 立即同步时间轴范围
                     r_int32 nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
                     if (nTotal > 0 && impl->m_nVisibleBars > 0 && impl->m_nVisibleBars < nTotal)

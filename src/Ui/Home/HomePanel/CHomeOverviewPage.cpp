@@ -3,6 +3,7 @@
 #include "CMarketSegmentTable.h"
 #include "CMarketDistTable.h"
 #include <DataCenter/CMarketStatsCollector.h>
+#include <DataCenter/CFutureStatsCollector.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <DataCenter/CInstrumentCenter.h>
 #include <Client/ClientManager/CClientManager.h>
@@ -80,7 +81,7 @@ namespace tkc
     };
     static const r_int32 s_nFutureIndexCount = sizeof(s_futureIndexEntries) / sizeof(s_futureIndexEntries[0]);
 
-    // 期货板块名称 (与 s_futureSegments 对应: 全市场/中金所/上期所/大商所/郑商所/能源中心/广期所/自选)
+    // 期货板块名称 (与 CFutureStatsCollector::segments() 对应: 全市场/中金所/上期所/大商所/郑商所/能源中心/广期所/自选)
     static const QStringList s_futureSegNames = {
         QStringLiteral("全市场"), QStringLiteral("中金所"), QStringLiteral("上期所"),
         QStringLiteral("大商所"), QStringLiteral("郑商所"), QStringLiteral("能源中心"),
@@ -164,6 +165,102 @@ namespace tkc
         if (m_pTimer) m_pTimer->stop();
     }
 
+    // 期货主力合约品种定义 (交易所, 品种前缀, 显示名)
+    struct FutureIndexDef { const char* exchange; const char* prefix; const char* name; };
+    static const FutureIndexDef s_futureIdxDefs[] = {
+        { "IF", "IF", "沪深300期货" },
+        { "IF", "IH", "上证50期货" },
+        { "SF", "CU", "沪铜主力" },
+        { "SF", "RB", "螺纹钢主力" },
+        { "DF", "I",  "铁矿石主力" },
+        { "INE","SC", "原油主力" },
+    };
+    static const r_int32 s_nFutureIdxDefCount = sizeof(s_futureIdxDefs) / sizeof(s_futureIdxDefs[0]);
+
+    void CHomeOverviewPage::setupFutureIndices()
+    {
+        if (!m_pIndexBar)
+            return;
+
+        // 从合约中心查找主力合约
+        boost::shared_ptr<const std::unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > pFutures =
+            tkd::CInstrumentCenter::instance()->getFutureInstruments();
+        if (!pFutures || pFutures->empty())
+        {
+            // 合约列表尚未到达, 清空指数条目
+            m_pIndexBar->setIndices(QList<IndexEntry>());
+            return;
+        }
+
+        // 品种前缀 → 主力合约信息
+        struct MainContractInfo { QString exchange; QString code; QString name; };
+        std::unordered_map<std::string, MainContractInfo> found;
+
+        for (const auto& pair : *pFutures)
+        {
+            const tks::CFutureInstrumentDetailPtr& pDetail = pair.second;
+            if (!pDetail || pDetail->m_nMainContract != 1)
+                continue;
+
+            std::string strExch = pDetail->m_stock.m_strExchangeID;
+            std::string strCode = pDetail->m_stock.m_strInstrumentID;
+
+            // 匹配品种前缀 (前缀后必须跟数字)
+            for (r_int32 i = 0; i < s_nFutureIdxDefCount; ++i)
+            {
+                std::string sPrefix = s_futureIdxDefs[i].prefix;
+                std::string sExch = s_futureIdxDefs[i].exchange;
+                if (strExch != sExch)
+                    continue;
+                if (strCode.size() <= sPrefix.size() || strCode.substr(0, sPrefix.size()) != sPrefix)
+                    continue;
+                // 前缀后必须是数字
+                if (strCode[sPrefix.size()] < '0' || strCode[sPrefix.size()] > '9')
+                    continue;
+                // 找到主力合约, 记录 (取第一个匹配的)
+                std::string key = sExch + "_" + sPrefix;
+                if (found.find(key) == found.end())
+                {
+                    found[key] = MainContractInfo{
+                        QString::fromLatin1(sExch.c_str()),
+                        QString::fromLatin1(strCode.c_str()),
+                        QString::fromUtf8(s_futureIdxDefs[i].name)
+                    };
+                }
+                break;
+            }
+        }
+
+        // 构建 IndexEntry 列表
+        QList<IndexEntry> entries;
+        for (r_int32 i = 0; i < s_nFutureIdxDefCount; ++i)
+        {
+            std::string key = std::string(s_futureIdxDefs[i].exchange) + "_" + s_futureIdxDefs[i].prefix;
+            auto it = found.find(key);
+            if (it != found.end())
+            {
+                // 使用真实合约代码
+                // 注意: IndexEntry 用 const char*, 需要持久存储
+                // 用 static 缓存避免悬垂指针
+                static QList<QByteArray> s_codeCache;
+                static QList<QByteArray> s_nameCache;
+                static QList<QByteArray> s_exchCache;
+                s_exchCache << it->second.exchange.toLatin1();
+                s_codeCache << it->second.code.toLatin1();
+                s_nameCache << it->second.name.toUtf8();
+                IndexEntry entry;
+                entry.exchange = s_exchCache.last().constData();
+                entry.code = s_codeCache.last().constData();
+                entry.name = s_nameCache.last().constData();
+                entry.key = 0;
+                entry.basePrice = 0;  // 真实数据模式
+                entries << entry;
+            }
+        }
+
+        m_pIndexBar->setIndices(entries);
+    }
+
     void CHomeOverviewPage::onSecurityDomainChanged()
     {
         tkq::ESecurityDomain eType = tksc::CClientManager::instance()->getSecurityDomain();
@@ -175,49 +272,73 @@ namespace tkc
             if (m_pIndexBar)
             {
                 m_pIndexBar->setFakeMode(false);
+                m_pIndexBar->setFutureMode(false);
                 QList<IndexEntry> entries;
                 for (r_int32 i = 0; i < s_nIndexCount; ++i)
                     entries << s_indexEntries[i];
                 m_pIndexBar->setIndices(entries);
             }
-            // 恢复股票板块名
+            // 恢复股票板块定义和图标
             if (m_pSegmentTable)
+            {
+                m_pSegmentTable->setSegmentDefs(tkd::CMarketStatsCollector::segments());
+                m_pSegmentTable->setDomain(tkq::TKSD_EQUITY);
                 m_pSegmentTable->setCustomNames(QStringList());
+            }
             if (m_pDistTable)
+            {
+                m_pDistTable->setSegmentDefs(tkd::CMarketStatsCollector::segments());
+                m_pDistTable->setDomain(tkq::TKSD_EQUITY);
                 m_pDistTable->setCustomNames(QStringList());
+            }
             break;
         case tkq::TKSD_FUTURE:
             m_pBtnFuture->setChecked(true);
-            // 切换到期货指数 (假数据模式)
+            // 切换到期货指数 (真实数据模式)
             if (m_pIndexBar)
             {
-                m_pIndexBar->setFakeMode(true);
-                QList<IndexEntry> entries;
-                for (r_int32 i = 0; i < s_nFutureIndexCount; ++i)
-                    entries << s_futureIndexEntries[i];
-                m_pIndexBar->setIndices(entries);
+                m_pIndexBar->setFakeMode(false);
+                m_pIndexBar->setFutureMode(true);
+                setupFutureIndices();
             }
-            // 设置期货板块名
+            // 设置期货板块定义和图标
             if (m_pSegmentTable)
+            {
+                m_pSegmentTable->setSegmentDefs(tkd::CFutureStatsCollector::segments());
+                m_pSegmentTable->setDomain(tkq::TKSD_FUTURE);
                 m_pSegmentTable->setCustomNames(s_futureSegNames);
+            }
             if (m_pDistTable)
+            {
+                m_pDistTable->setSegmentDefs(tkd::CFutureStatsCollector::segments());
+                m_pDistTable->setDomain(tkq::TKSD_FUTURE);
                 m_pDistTable->setCustomNames(s_futureSegNames);
+            }
             break;
         case tkq::TKSD_OPTION:
             m_pBtnOption->setChecked(true);
-            // 期权也使用假数据模式 (复用期货指数)
+            // 期权使用假数据模式 (复用期货指数)
             if (m_pIndexBar)
             {
                 m_pIndexBar->setFakeMode(true);
+                m_pIndexBar->setFutureMode(false);
                 QList<IndexEntry> entries;
                 for (r_int32 i = 0; i < s_nFutureIndexCount; ++i)
                     entries << s_futureIndexEntries[i];
                 m_pIndexBar->setIndices(entries);
             }
             if (m_pSegmentTable)
+            {
+                m_pSegmentTable->setSegmentDefs(tkd::CFutureStatsCollector::segments());
+                m_pSegmentTable->setDomain(tkq::TKSD_OPTION);
                 m_pSegmentTable->setCustomNames(s_futureSegNames);
+            }
             if (m_pDistTable)
+            {
+                m_pDistTable->setSegmentDefs(tkd::CFutureStatsCollector::segments());
+                m_pDistTable->setDomain(tkq::TKSD_OPTION);
                 m_pDistTable->setCustomNames(s_futureSegNames);
+            }
             break;
         }
         refreshDisplay();
@@ -247,14 +368,20 @@ namespace tkc
 
         // 指数卡片
         if (m_pIndexBar)
+        {
+            // 期货模式: 定期刷新主力合约 (合约可能延迟到达)
+            tkq::ESecurityDomain eType0 = tksc::CClientManager::instance()->getSecurityDomain();
+            if (eType0 == tkq::TKSD_FUTURE)
+                setupFutureIndices();
             m_pIndexBar->refreshData();
+        }
 
         // 板块统计 — 按市场类型切换数据源
         tkq::ESecurityDomain eType = tksc::CClientManager::instance()->getSecurityDomain();
         if (eType == tkq::TKSD_FUTURE || eType == tkq::TKSD_OPTION)
         {
-            // 期货/期权: 使用假数据统计
-            const std::vector<tkd::MarketStats>& segStats = tkd::CMarketStatsCollector::instance()->getFutureSegmentStats();
+            // 期货/期权: 使用真实期货统计
+            const std::vector<tkd::MarketStats>& segStats = tkd::CFutureStatsCollector::instance()->getSegmentStats();
             if (m_pSegmentTable)
                 m_pSegmentTable->setSegmentStats(segStats);
             if (m_pDistTable)

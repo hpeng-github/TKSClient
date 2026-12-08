@@ -5,6 +5,8 @@
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <UiResource/CThemeManager.h>
 #include <DataCenter/CInstrumentCenter.h>
+#include <quoter/QuoteMeta.h>
+#include <quoter/QuoteFunc.h>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QCursor>
@@ -87,6 +89,12 @@ namespace tkb
         {
             m_bCrossVisible = bVisible;
             m_crossPos = pos;
+            update();
+        }
+
+        void setTradingSession(const CTradingSessionPtr& ptrSession)
+        {
+            m_ptrSession = ptrSession;
             update();
         }
 
@@ -175,25 +183,27 @@ namespace tkb
 
             if (KLINE_MODE_TIMESHARE == m_nKLineMode)
             {
-                // 固定 240 分钟交易日, 按实际时间映射 x 轴
-                const r_int32 nTotalSlots = 240;
-                std::function<r_int32(r_int64)> timeToSlot = [](r_int64 nTimeMs) -> r_int32 {
-                    QDateTime dt = QDateTime::fromMSecsSinceEpoch(nTimeMs);
-                    QTime t = dt.time();
-                    r_int32 nHour = t.hour();
-                    r_int32 nMin = t.minute();
-                    if (nHour < 12) {
-                        r_int32 slot = (nHour - 9) * 60 + (nMin - 30);
-                        return qBound(0, slot, 119);
-                    } else {
-                        r_int32 slot = (nHour - 13) * 60 + nMin + 120;
-                        return qBound(120, slot, nTotalSlots - 1);
-                    }
-                };
+                // 交易会话: 总slot数和时间→slot映射 (股票240, 期货含夜盘)
+                r_int32 nTotalSlots = m_ptrSession ? m_ptrSession->totalSlots() : 240;
                 double dSlotW = volRect.width() * 1.0 / (nTotalSlots - 1);
                 for (r_int32 i = 0; i < nCount; ++i)
                 {
-                    r_int32 slot = timeToSlot(m_timeShareCache[i]->m_nTime);
+                    r_int32 slot;
+                    if (m_ptrSession)
+                        slot = m_ptrSession->timeToSlot(m_timeShareCache[i]->m_nTime);
+                    else
+                    {
+                        // 回退: A股时段
+                        QDateTime dt = QDateTime::fromMSecsSinceEpoch(m_timeShareCache[i]->m_nTime);
+                        QTime t = dt.time();
+                        r_int32 nHour = t.hour();
+                        r_int32 nMin = t.minute();
+                        if (nHour < 12) {
+                            slot = qBound(0, (nHour - 9) * 60 + (nMin - 30), 119);
+                        } else {
+                            slot = qBound(120, (nHour - 13) * 60 + nMin + 120, nTotalSlots - 1);
+                        }
+                    }
                     r_int32 x = volRect.left() + (r_int32)(slot * dSlotW);
                     r_int32 barHeight = (r_int32)((m_timeShareCache[i]->m_dVolume / dMaxVolume) * (volRect.height() - 4));
                     barHeight = qMax(1, barHeight);
@@ -276,6 +286,7 @@ namespace tkb
         r_int32                                     m_nVisibleBars;
         bool                                    m_bCrossVisible;
         QPoint                                  m_crossPos;
+        CTradingSessionPtr                      m_ptrSession;
         map<r_int32, tks::CDailyKLinePtr>       m_dailyCache;
         vector<tks::CTimeShareKLinePtr>         m_timeShareCache;
         boost::signals2::connection             m_dailyConn;
@@ -329,22 +340,18 @@ namespace tkb
 
     }
 
-    void CKLineWidget::setStockKey(r_uint64 uKey)
+    void CKLineWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
-        impl->m_nVisibleBars = 0;  // 切换股票时重置缩放
-        TK_CALLFUNC(impl->m_pGraphWidget, setStockKey, uKey);
-        TK_CALLFUNC(impl->m_pVolumeWidget, setStockKey, uKey);
+        impl->m_nVisibleBars = 0;  // 切换合约时重置缩放
+        TK_CALLFUNC(impl->m_pGraphWidget, setInstrument, ptrIns);
+        // CVolumeWidget 也需要 uKey, 从 ptrIns 提取
+        if (ptrIns)
+        {
+            r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
+            TK_CALLFUNC(impl->m_pVolumeWidget, setStockKey, uKey);
+        }
     }
 
-    void CKLineWidget::setExchangeName(const QString& strExchange)
-    {
-        TK_CALLFUNC(impl->m_pGraphWidget, setExchangeName, strExchange);
-    }
-
-    void CKLineWidget::setInstrumentName(const QString& strName)
-    {
-        TK_CALLFUNC(impl->m_pGraphWidget, setInstrumentName, strName);
-    }
 
     void CKLineWidget::setKLineMode(EKLineMode mode)
     {
@@ -360,6 +367,12 @@ namespace tkb
         impl->m_nVisibleBars = n;
         TK_CALLFUNC(impl->m_pGraphWidget, setVisibleBars, n);
         TK_CALLFUNC(impl->m_pVolumeWidget, setVisibleBars, n);
+    }
+
+    void CKLineWidget::setTradingSession(const CTradingSessionPtr& ptrSession)
+    {
+        TK_CALLFUNC(impl->m_pGraphWidget, setTradingSession, ptrSession);
+        impl->m_pVolumeWidget->setTradingSession(ptrSession);
     }
 
     void CKLineWidget::paintEvent(QPaintEvent* e)

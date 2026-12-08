@@ -46,7 +46,7 @@ namespace tkb
         tkb::CWidgetList*                                   m_pMainWidgetList;
         tkb::CPushButtonGroup*                              m_pButtonGroup;
         tkb::CPushButton*                                   m_pBtnAddFavorite;
-        tks::CStockInstrumentDetailPtr                           m_ptrIns;
+        tks::CInstrumentDetailPtr                                 m_ptrIns;
     };
 
 
@@ -67,7 +67,7 @@ namespace tkb
 
     }
 
-    void CKLineSwitcherWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CKLineSwitcherWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
         impl->m_ptrIns = ptrIns;
         // 更新按钮文本和颜色为实际 watchlist 状态

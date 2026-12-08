@@ -73,12 +73,12 @@ namespace tksc
         std::vector<tksc::MarketSelectionItem> items;
         items.push_back(tksc::MarketSelectionItem(MARKET_SHANGHAI.str,  "上海A股",       true,  true,  false));
         items.push_back(tksc::MarketSelectionItem(MARKET_SHENZHEN.str,  "深圳A股",       true,  true,  false));
-        items.push_back(tksc::MarketSelectionItem(MARKET_CFFEX.str,     "中金所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem(MARKET_SHFE.str,      "上期所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem(MARKET_DCE.str,       "大商所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem(MARKET_CZCE.str,      "郑商所期货",    false, false, true));
-        items.push_back(tksc::MarketSelectionItem(MARKET_INE.str,       "能源中心",      false, false, true));
-        items.push_back(tksc::MarketSelectionItem(MARKET_GFEX.str,      "广期所",        false, false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_CFFEX.str,     "中金所期货",    true,  false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_SHFE.str,      "上期所期货",    true,  false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_DCE.str,       "大商所期货",    true,  false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_CZCE.str,      "郑商所期货",    true,  false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_INE.str,       "能源中心",      true,  false, true));
+        items.push_back(tksc::MarketSelectionItem(MARKET_GFEX.str,      "广期所",        true,  false, true));
         items.push_back(tksc::MarketSelectionItem(MARKET_IFO.str,      "股指期权",      false, false, true));
         items.push_back(tksc::MarketSelectionItem(MARKET_SHO.str,      "上海股票期权",  false, false, true));
         items.push_back(tksc::MarketSelectionItem(MARKET_SZO.str,      "深圳股票期权",  false, false, true));

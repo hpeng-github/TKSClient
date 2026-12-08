@@ -25,7 +25,7 @@ namespace tkc
         CRelevanceWidget(QWidget* parent = nullptr);
         virtual ~CRelevanceWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;

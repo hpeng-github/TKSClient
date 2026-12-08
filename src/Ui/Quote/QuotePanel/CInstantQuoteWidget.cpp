@@ -4,6 +4,7 @@
 #include <UiResource/CThemeManager.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <quoter/QuoteFunc.h>
+#include <quoter/SecurityCategory.h>
 #include <QPointer>
 #include <QTimer>
 #include <utils/Log/CLogCenter.h>
@@ -50,16 +51,17 @@ namespace tkc
 
     }
 
-    void CInstantQuoteWidget::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CInstantQuoteWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns, const std::string& strMarket)
     {
         TK_CALLFUNC(impl->m_pContractBasicWidget, setInstrument, ptrIns);
-        TK_CALLFUNC(impl->m_pPriceTierWidget, setInstrument, ptrIns);
+        // 盘口 widget 从 strMarket 创建策略, 内部按品种取价/绘制
+        TK_CALLFUNC(impl->m_pPriceTierWidget, setInstrument, ptrIns, strMarket);
 
         if (ptrIns)
         {
             r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID,
                                            ptrIns->m_stock.m_strInstrumentID);
-            subscribePrice(uKey);
+            subscribePrice(uKey, strMarket);
         }
     }
 
@@ -68,22 +70,39 @@ namespace tkc
         return m_uSubscribedKey;
     }
 
-    void CInstantQuoteWidget::subscribePrice(r_uint64 uKey)
+    void CInstantQuoteWidget::subscribePrice(r_uint64 uKey, const std::string& strMarket)
     {
         m_uSubscribedKey = uKey;
+        m_strMarket = strMarket;
 
-        std::vector<r_uint64> keys = { uKey };
         QPointer<CInstantQuoteWidget> pThis(this);
-        m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-            keys, [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
-                QMetaObject::invokeMethod(pThis.data(), [pThis]() {
-                    if (pThis && pThis->isVisible())
-                        pThis->refreshPrice();
-                }, Qt::QueuedConnection);
-            });
 
-        // 立即刷新一次
+        if (!strMarket.empty() && isFutureMarket(strMarket))
+        {
+            // 期货: 订阅期货价格变更 (connectFuturePriceChanged 推送全部期货变更, 回调内自行过滤)
+            m_priceConn = tkd::CQuotePriceCenter::instance()->connectFuturePriceChanged(
+                [pThis](const std::vector<tks::CFutureInstrumentPricePtr>&) {
+                    QMetaObject::invokeMethod(pThis.data(), [pThis]() {
+                        if (pThis && pThis->isVisible())
+                            pThis->refreshPrice();
+                    }, Qt::QueuedConnection);
+                });
+        }
+        else
+        {
+            std::vector<r_uint64> keys = { uKey };
+            m_priceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
+                keys, [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
+                    QMetaObject::invokeMethod(pThis.data(), [pThis]() {
+                        if (pThis && pThis->isVisible())
+                            pThis->refreshPrice();
+                    }, Qt::QueuedConnection);
+                });
+        }
+
+        // 立即刷新一次 (切换合约时即时显示, 不等 1s 定时器)
         refreshPrice();
+        onPriceRefreshTick();
     }
 
     void CInstantQuoteWidget::refreshPrice()
@@ -91,13 +110,25 @@ namespace tkc
         if (m_uSubscribedKey == 0)
             return;
 
-        tks::CStockInstrumentPricePtr ptrPrice =
-            tkd::CQuotePriceCenter::instance()->getPrice(m_uSubscribedKey);
+        // 盘口 widget 委托策略取价, 无需在此分支
+        if (!m_strMarket.empty() && isFutureMarket(m_strMarket))
+        {
+            tks::CFutureInstrumentPricePtr ptrFutPrice =
+                tkd::CQuotePriceCenter::instance()->getFuturePrice(m_uSubscribedKey);
+            if (impl->m_pContractBasicWidget)
+                impl->m_pContractBasicWidget->refreshFuturePrice(ptrFutPrice);
+        }
+        else
+        {
+            tks::CStockInstrumentPricePtr ptrPrice =
+                tkd::CQuotePriceCenter::instance()->getPrice(m_uSubscribedKey);
+            if (impl->m_pContractBasicWidget)
+                impl->m_pContractBasicWidget->refreshPrice(ptrPrice);
+        }
 
-        if (impl->m_pContractBasicWidget)
-            impl->m_pContractBasicWidget->refreshPrice(ptrPrice);
+        // 盘口 widget 自己拉取价格 (策略内部按品种调对应 API)
         if (impl->m_pPriceTierWidget)
-            impl->m_pPriceTierWidget->refreshPrice(ptrPrice);
+            impl->m_pPriceTierWidget->refresh();
 
         if (m_pRefreshTimer && !m_pRefreshTimer->isActive())
             m_pRefreshTimer->start();

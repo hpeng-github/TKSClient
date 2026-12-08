@@ -1,5 +1,6 @@
 #include "CComponentTable.h"
 #include <DataCenter/CInstrumentCenter.h>
+#include <quoter/QuoteMeta.h>
 #include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeDef.h>
 
@@ -16,7 +17,7 @@ QString CHpfComponentData::getDisplayQString(r_int32 nColID) const
     {
     case IDC_Comp_Code:        return m_qsCode;
     case IDC_Comp_Name:        return m_qsName;
-    case IDC_Comp_LastPrice:   return tkb::formatDouble(m_dLastPrice, (m_qsCode.startsWith("51") || m_qsCode.startsWith("15") || m_qsCode.startsWith("52")) ? tku::FNF_PRECISION_3 : tku::FNF_PRECISION_2);
+    case IDC_Comp_LastPrice:   return tkb::formatDouble(m_dLastPrice, tkb::precisionToFlag(m_nPriceDecimals));
     case IDC_Comp_UpDownRate:  return (m_dUpDownRate >= 0 ? "+" : "") + tkb::formatDouble(m_dUpDownRate, tku::FNF_PRECISION_2) + "%";
     case IDC_Comp_Volume:      return m_nVolume > 0 ? QString::number(m_nVolume) : QStringLiteral("--");
     case IDC_Comp_CashSubFlag: {

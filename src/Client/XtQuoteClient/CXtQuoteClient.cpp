@@ -13,6 +13,10 @@
 #include <quoter/QuoteFunc.h>
 #include <quoter/QuoteMeta.h>
 #include <quoter/SecurityClassifier.h>
+#include <atomic>
+#include <fstream>
+#include <sstream>
+#include <filesystem>
 
 #include <net_xt/rpc/XtRpcSession.h>
 #include <net_xt/rpc/XtRpcDispatcher.h>
@@ -28,6 +32,7 @@
 
 #include <QCryptographicHash>
 #include <QCoreApplication>
+#include <QDateTime>
 
 // ── jsoncons convenience alias ──────────────────────────────────────────
 using json = jsoncons::json;
@@ -35,7 +40,21 @@ using json = jsoncons::json;
 // ── XtServer 行情协议常量见 XtMetaDef.h ─────────────────────────────────
 namespace
 {
-    // L1 订阅字段 (对齐 demo CPyQuoteClient::subscribeMirrorQuoter 的 21 字段)
+    // L1 订阅字段 (对齐 demo CNewQuoterClient::subscribeMirrorQuoter FIELD_ALL_BID_ASK)
+    //
+    // 盘口五档说明:
+    //   NewMirror 格式下, 字段 "d" 的 packSize=4, 服务器将 [bidP, askP, bidV, askV] × N档
+    //   打包到 "d" 单个 p4delta 列中返回 (N = subscribeQuotesMirror 请求的 count 参数, 此处=5)。
+    //   CMirrorDecoder::applyFields 对 "d" 做交错解包, 一次提取五档买卖价量共 20 个值。
+    //   因此只需订阅 "d", 无需单独订阅 "e"/"f"/"g" (旧 3000 格式的分离字段)。
+    //   参考: NewMirrorDataDef.cpp NewMirrorQuoterL1::getFieldPackSize("d")=4
+    //         NewMirrorQuoterL1::appendFieldByVec 对 "d" 的解包逻辑
+    //
+    // 委比/委差/换手率说明:
+    //   "113"/"114"/"122" 是 L1_QUOTE (metaId=3000) BSON 请求字段, 非 NewMirror 订阅字段。
+    //   NewMirror mapCodefield 只注册单字符字段 "0"~"z", 服务器不推送多数字段。
+    //   委比/委差由 CMirrorDecoder::applyFields 用五档买卖量本地计算, 不需要订阅。
+    //   换手率由 UI 层用 成交量/流通股本 本地计算 (CInstantQuoteParts.cpp)。
     const char* L1_FIELDS[] = {
         XT_MQ_FIELD_LAST_PRICE,       // 当前价
         XT_MQ_FIELD_VOLUME,           // 成交总量
@@ -49,7 +68,7 @@ namespace
         XT_MQ_FIELD_LOW,              // 最低价
         XT_MQ_FIELD_SETTLE,           // 今结算
         XT_MQ_FIELD_PRE_CLOSE,        // 前收盘
-        XT_MQ_FIELD_BID_PRICE,        // 多档委买价 (NewMirror格式: 交错打包买卖价量)
+        XT_MQ_FIELD_BID_PRICE,        // "d" 盘口五档 (NewMirror packSize=4: 打包[bidP,askP,bidV,askV]×5档)
         XT_MQ_FIELD_STATUS,           // 证券状态
         XT_MQ_FIELD_AMOUNT_DIFF,      // 成交额差
         XT_MQ_FIELD_PRICE_EX,         // 综合成交最新价
@@ -152,7 +171,7 @@ namespace tksc
         tku::RWMutex m_priceMutex;
 
         // Mirror decoder per market (handles B/T push format)
-        unordered_map<string, CMirrorDecoder> m_mirrorDecoders;
+        unordered_map<string, boost::shared_ptr<CMirrorDecoder>> m_mirrorDecoders;
         tku::RWMutex m_decoderMutex;
 
         // ── 集中行情登录 (参考 CPyProxyQuoteClient::loginToProxy) ────────
@@ -655,6 +674,11 @@ namespace tksc
             const std::unordered_map<std::string, XtDataDecoder::DecodedColumn>& columns,
             unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
         {
+            // 期货期权市场码映射到父级交易所 (IFO→IF, SFO→SF, DFO→DF)
+            // setFutureInstruments 按 m_strExchangeID 分桶 MERGE, 不会覆盖已有期货
+            const char* pEffMarket = optionMarketToParent(strMarket);
+            const string& strEffMarket = pEffMarket ? string(pEffMarket) : strMarket;
+
             std::function<const XtDataDecoder::DecodedColumn*(const char*)> findCol = [&](const char* fieldName) -> const XtDataDecoder::DecodedColumn* {
                 std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::const_iterator it = columns.find(fieldName);
                 return (it != columns.end()) ? &it->second : nullptr;
@@ -663,19 +687,25 @@ namespace tksc
             const XtDataDecoder::DecodedColumn* pCode       = findCol(XT_FIELD_STOCK_CODE);
             const XtDataDecoder::DecodedColumn* pName       = findCol(XT_FIELD_STOCK_NAME);
             const XtDataDecoder::DecodedColumn* pLastClose  = findCol(XT_FIELD_STOCK_LAST_CLOSE);
+            const XtDataDecoder::DecodedColumn* pLastSettle = findCol(XT_FIELD_STOCK_LAST_SETTLE);
             const XtDataDecoder::DecodedColumn* pUpStop     = findCol(XT_FIELD_STOCK_UP_STOP);
             const XtDataDecoder::DecodedColumn* pDnStop     = findCol(XT_FIELD_STOCK_DN_STOP);
             const XtDataDecoder::DecodedColumn* pLastOI     = findCol(XT_FIELD_STOCK_LAST_OPEN_INT);
             const XtDataDecoder::DecodedColumn* pVolMult    = findCol(XT_FIELD_FUTURE_VOL_MULT);
             const XtDataDecoder::DecodedColumn* pDelivYear  = findCol(XT_FIELD_FUTURE_DELIV_YEAR);
             const XtDataDecoder::DecodedColumn* pDelivMonth = findCol(XT_FIELD_FUTURE_DELIV_MONTH);
+            const XtDataDecoder::DecodedColumn* pDelivDay   = findCol(XT_FIELD_FUTURE_DELIV_DAY);
             const XtDataDecoder::DecodedColumn* pExpireDate = findCol(XT_FIELD_FUTURE_EXPIRE_DATE);
+            const XtDataDecoder::DecodedColumn* pTickSize   = findCol(XT_FIELD_FUTURE_TICK_SIZE);
+            const XtDataDecoder::DecodedColumn* pVariety    = findCol(XT_FIELD_FUTURE_VARIETY);
+            const XtDataDecoder::DecodedColumn* pVarietyNm  = findCol(XT_FIELD_FUTURE_VARIETY_NAME);
             const XtDataDecoder::DecodedColumn* pLongMargin = findCol(XT_FIELD_FUTURE_LONG_MARGIN);
             const XtDataDecoder::DecodedColumn* pShortMargin= findCol(XT_FIELD_FUTURE_SHORT_MARGIN);
             const XtDataDecoder::DecodedColumn* pMain       = findCol(XT_FIELD_FUTURE_MAIN);
             const XtDataDecoder::DecodedColumn* pRecent     = findCol(XT_FIELD_FUTURE_RECENT);
             const XtDataDecoder::DecodedColumn* pNight      = findCol(XT_FIELD_FUTURE_NIGHT);
             const XtDataDecoder::DecodedColumn* pPosMain    = findCol(XT_FIELD_FUTURE_POS_MAIN);
+            const XtDataDecoder::DecodedColumn* pRealFlag   = findCol("25");  // 0=连续合约, 1=真实合约
 
             if (!pCode)
                 return;
@@ -697,38 +727,40 @@ namespace tksc
                 if (strCode.empty())
                     continue;
 
-                string strName = (pName && pName->isStringType()) ? pName->getString(i) : "";
-                // 服务端价格存储为整数, 需按精度缩放
-                double dPrevCloseRaw = pLastClose ? pLastClose->getDouble(i) : 0;
-                double dLimitUpChg   = pUpStop    ? pUpStop->getDouble(i)    : 0;
-                double dLimitDnChg   = pDnStop    ? pDnStop->getDouble(i)    : 0;
-                tkq::TKSecuClass secID = tkq::classify(strMarket, strCode);
-                tkq::SecurityType secType(secID);
-                tkq::SecurityType::MajorKind mkFut = static_cast<tkq::SecurityType::MajorKind>(secType.majorKind());
-                r_int32 nPrecisionFut = (mkFut == tkq::SecurityType::MAJOR_KIND_STOCK || mkFut == tkq::SecurityType::MAJOR_KIND_PREFERRED)
-                                      ? PRICE_PRECISION_STOCK : PRICE_PRECISION_OTHER;
-                double dPrecision    = static_cast<double>(nPrecisionFut);
-                double dPrevClose    = dPrevCloseRaw / dPrecision;
-                double dLimitUp      = (dPrevCloseRaw + dLimitUpChg) / dPrecision;
-                double dLimitDown    = (dPrevCloseRaw - dLimitDnChg) / dPrecision;
+                // 过滤连续/指数合约: 字段"25"=0 表示非真实合约
+                if (pRealFlag && pRealFlag->getInt(i) == 0)
+                    continue;
 
-                r_uint64 uKey = tkq::stockHash(strMarket, strCode);
+                string strName = (pName && pName->isStringType()) ? pName->getString(i) : "";
+                // 服务端期货价格已经是小数, 涨停/跌停是绝对价格
+                double dPrevClose  = pLastClose  ? pLastClose->getDouble(i)  : 0;
+                double dPrevSettle = pLastSettle ? pLastSettle->getDouble(i) : 0;
+                double dLimitUp    = pUpStop     ? pUpStop->getDouble(i)     : 0;
+                double dLimitDown  = pDnStop     ? pDnStop->getDouble(i)     : 0;
+                r_int32 nPrecisionFut = PRICE_PRECISION_STOCK;
+
+                r_uint64 uKey = tkq::stockHash(strEffMarket, strCode);
                 tks::CFutureInstrumentDetailPtr ptrIns = boost::make_shared<tks::CFutureInstrumentDetail>();
-                ptrIns->m_stock.m_strExchangeID     = strMarket;
+                ptrIns->m_stock.m_strExchangeID     = strEffMarket;
                 ptrIns->m_stock.m_strInstrumentID   = strCode;
                 ptrIns->m_stock.m_strInstrumentName = strName;
                 ptrIns->m_dPrevClosePrice           = dPrevClose;
+                ptrIns->m_dPrevSettlementPrice      = dPrevSettle;
                 ptrIns->m_dLimitUpPrice             = dLimitUp;
                 ptrIns->m_dLimitDownPrice           = dLimitDown;
                 ptrIns->m_nPrecision                = nPrecisionFut;
-                ptrIns->m_stock.m_uSecurityID       = tkq::classify(strMarket, strCode);
+                ptrIns->m_stock.m_uSecurityID       = tkq::classify(strEffMarket, strCode);
 
                 // 期货特有字段
+                ptrIns->m_strVarietyCode         = (pVariety && pVariety->isStringType())    ? pVariety->getString(i)    : "";
+                ptrIns->m_strVarietyName         = (pVarietyNm && pVarietyNm->isStringType()) ? pVarietyNm->getString(i) : "";
                 ptrIns->m_nVolumeMultiple       = pVolMult    ? pVolMult->getInt(i)        : 0;
                 ptrIns->m_nDeliveryYear         = pDelivYear  ? pDelivYear->getInt(i)      : 0;
                 ptrIns->m_nDeliveryMonth        = pDelivMonth ? pDelivMonth->getInt(i)     : 0;
+                ptrIns->m_nDeliveryDay          = pDelivDay   ? pDelivDay->getInt(i)       : 0;
                 ptrIns->m_strExpireDate         = (pExpireDate && pExpireDate->isStringType())
                                                   ? pExpireDate->getString(i) : "";
+                ptrIns->m_dTickSize             = pTickSize   ? pTickSize->getDouble(i)    : 0;
                 ptrIns->m_dLongMarginRatio      = pLongMargin ? pLongMargin->getDouble(i)  : 0;
                 ptrIns->m_dShortMarginRatio     = pShortMargin? pShortMargin->getDouble(i) : 0;
                 ptrIns->m_nMainContract         = pMain       ? pMain->getInt(i)           : 0;
@@ -737,27 +769,131 @@ namespace tksc
                 ptrIns->m_bNightFuture          = pNight      ? (pNight->getInt(i) != 0)   : false;
                 ptrIns->m_dPreOpenInterest      = pLastOI     ? pLastOI->getDouble(i)      : 0;
 
+                // 补充套利检测: 品种代码含 IPS/SPD/&/空格时也标记为套利
+                ptrIns->m_stock.m_uSecurityID = tkq::reclassifySpreadByVariety(
+                    ptrIns->m_stock.m_uSecurityID, ptrIns->m_strVarietyCode);
+
                 instruments[uKey] = ptrIns;
             }
         }
 
-        // ── 快速路径: 期货合约列表多分片请求 + 列式解码 ───────────────
+        // ── 行式提取: 从 decodeRows 的 JSON 行中提取期货合约 ─────────────
+        void fillFutureInstrumentsFromRows(const string& strMarket,
+            const json& content,
+            unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
+        {
+            // 期货期权市场码映射到父级交易所 (IFO→IF, SFO→SF, DFO→DF)
+            const char* pEffMarket = optionMarketToParent(strMarket);
+            const string& strEffMarket = pEffMarket ? string(pEffMarket) : strMarket;
+
+            if (!content.is_array())
+                return;
+
+            auto getFieldString = [](const json& row, const char* key) -> string {
+                if (!row.contains(key)) return "";
+                const json& v = row[key];
+                if (v.is_string()) return v.as<string>();
+                if (v.is_int64() || v.is_uint64()) return std::to_string(v.as<r_int64>());
+                return "";
+            };
+            auto getFieldDouble = [](const json& row, const char* key) -> double {
+                if (!row.contains(key)) return 0;
+                const json& v = row[key];
+                if (v.is_double()) return v.as<double>();
+                if (v.is_int64() || v.is_uint64()) return static_cast<double>(v.as<r_int64>());
+                return 0;
+            };
+            auto getFieldInt = [](const json& row, const char* key) -> r_int32 {
+                if (!row.contains(key)) return 0;
+                const json& v = row[key];
+                if (v.is_int64() || v.is_uint64()) return static_cast<r_int32>(v.as<r_int64>());
+                if (v.is_double()) return static_cast<r_int32>(v.as<double>());
+                return 0;
+            };
+
+            for (const json& row : content.array_range())
+            {
+                if (!row.is_object())
+                    continue;
+
+                string strCode = getFieldString(row, XT_FIELD_STOCK_CODE);
+                if (strCode.empty())
+                    continue;
+
+                // [FUT_DUMP] 把服务端原始 JSON 写入文件, 便于排查字段值
+                {
+                    namespace fs = std::filesystem;
+                    static std::unordered_map<std::string, std::ofstream> s_dumps;
+                    auto it = s_dumps.find(strMarket);
+                    if (it == s_dumps.end())
+                        it = s_dumps.emplace(strMarket, std::ofstream("future_raw_" + strMarket + ".txt")).first;
+                    if (it->second.is_open())
+                    {
+                        std::ostringstream oss;
+                        row.dump_pretty(oss);
+                        it->second << "=== " << strCode << " ===\n" << oss.str() << "\n\n";
+                    }
+                }
+
+                string strName = getFieldString(row, XT_FIELD_STOCK_NAME);
+                double dPrevCloseRaw = getFieldDouble(row, XT_FIELD_STOCK_LAST_CLOSE);
+                double dPrevSettleRaw = getFieldDouble(row, XT_FIELD_STOCK_LAST_SETTLE);
+                double dLimitUp       = getFieldDouble(row, XT_FIELD_STOCK_UP_STOP);
+                double dLimitDown     = getFieldDouble(row, XT_FIELD_STOCK_DN_STOP);
+
+                // 过滤连续/指数合约: 字段"25"=0 表示非真实合约 (IF00/IF01/IF001等)
+                if (getFieldInt(row, "25") == 0)
+                    continue;
+
+                // 服务端期货价格已经是小数, 不需要除以精度
+                // 涨停/跌停字段是绝对价格, 不是变动额
+                double dPrevClose  = dPrevCloseRaw;
+                double dPrevSettle = dPrevSettleRaw;
+                r_int32 nPrecisionFut = PRICE_PRECISION_STOCK;
+
+                r_uint64 uKey = tkq::stockHash(strEffMarket, strCode);
+                tks::CFutureInstrumentDetailPtr ptrIns = boost::make_shared<tks::CFutureInstrumentDetail>();
+                ptrIns->m_stock.m_strExchangeID     = strEffMarket;
+                ptrIns->m_stock.m_strInstrumentID   = strCode;
+                ptrIns->m_stock.m_strInstrumentName = strName;
+                ptrIns->m_dPrevClosePrice           = dPrevClose;
+                ptrIns->m_dPrevSettlementPrice      = dPrevSettle;
+                ptrIns->m_dLimitUpPrice             = dLimitUp;
+                ptrIns->m_dLimitDownPrice           = dLimitDown;
+                ptrIns->m_nPrecision                = nPrecisionFut;
+                ptrIns->m_stock.m_uSecurityID       = tkq::classify(strEffMarket, strCode);
+
+                // 期货特有字段
+                ptrIns->m_strVarietyCode         = getFieldString(row, XT_FIELD_FUTURE_VARIETY);
+                ptrIns->m_strVarietyName         = getFieldString(row, XT_FIELD_FUTURE_VARIETY_NAME);
+                ptrIns->m_nVolumeMultiple       = getFieldInt   (row, XT_FIELD_FUTURE_VOL_MULT);
+                ptrIns->m_nDeliveryYear         = getFieldInt   (row, XT_FIELD_FUTURE_DELIV_YEAR);
+                ptrIns->m_nDeliveryMonth        = getFieldInt   (row, XT_FIELD_FUTURE_DELIV_MONTH);
+                ptrIns->m_nDeliveryDay          = getFieldInt   (row, XT_FIELD_FUTURE_DELIV_DAY);
+                ptrIns->m_strExpireDate         = getFieldString(row, XT_FIELD_FUTURE_EXPIRE_DATE);
+                ptrIns->m_dTickSize             = getFieldDouble(row, XT_FIELD_FUTURE_TICK_SIZE);
+                ptrIns->m_dLongMarginRatio      = getFieldDouble(row, XT_FIELD_FUTURE_LONG_MARGIN);
+                ptrIns->m_dShortMarginRatio     = getFieldDouble(row, XT_FIELD_FUTURE_SHORT_MARGIN);
+                ptrIns->m_nMainContract         = getFieldInt   (row, XT_FIELD_FUTURE_MAIN);
+                ptrIns->m_nPositionMainContract = getFieldInt   (row, XT_FIELD_FUTURE_POS_MAIN);
+                ptrIns->m_bIsRecent             = getFieldInt   (row, XT_FIELD_FUTURE_RECENT)    != 0;
+                ptrIns->m_bNightFuture          = getFieldInt   (row, XT_FIELD_FUTURE_NIGHT)     != 0;
+                ptrIns->m_dPreOpenInterest      = getFieldDouble(row, XT_FIELD_STOCK_LAST_OPEN_INT);
+
+                // 补充套利检测: 品种代码含 IPS/SPD/&/空格时也标记为套利
+                ptrIns->m_stock.m_uSecurityID = tkq::reclassifySpreadByVariety(
+                    ptrIns->m_stock.m_uSecurityID, ptrIns->m_strVarietyCode);
+
+                instruments[uKey] = ptrIns;
+            }
+        }
+
+        // ── 快速路径: 期货合约列表多分片请求 + 行式解码 ───────────────
         bool requestFutureListFast(const char* strLabel, const char* strFunc,
             const json& params, const string& strMarket,
             unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
         {
             using clock = std::chrono::steady_clock;
-
-            static const std::unordered_set<std::string> kFutureListFields = {
-                XT_FIELD_STOCK_CODE,         XT_FIELD_STOCK_NAME,
-                XT_FIELD_STOCK_LAST_CLOSE,   XT_FIELD_STOCK_UP_STOP,
-                XT_FIELD_STOCK_DN_STOP,      XT_FIELD_STOCK_LAST_OPEN_INT,
-                XT_FIELD_FUTURE_VOL_MULT,    XT_FIELD_FUTURE_DELIV_YEAR,
-                XT_FIELD_FUTURE_DELIV_MONTH, XT_FIELD_FUTURE_EXPIRE_DATE,
-                XT_FIELD_FUTURE_LONG_MARGIN, XT_FIELD_FUTURE_SHORT_MARGIN,
-                XT_FIELD_FUTURE_MAIN,        XT_FIELD_FUTURE_RECENT,
-                XT_FIELD_FUTURE_NIGHT,       XT_FIELD_FUTURE_POS_MAIN
-            };
 
             clock::time_point t0 = clock::now();
             std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
@@ -777,16 +913,17 @@ namespace tksc
                 if (shard.empty())
                     continue;
 
-                std::unordered_map<std::string, XtDataDecoder::DecodedColumn> columns =
-                    XtDataDecoder::decodeColumnsFiltered(shard, kFutureListFields);
-                if (columns.empty())
+                // requestByDaily 返回行式 BSON, 用 decodeRows 解码
+                json decoded = XtDataDecoder::decodeRows(shard);
+                if (decoded.empty() || !decoded.contains(XT_RSP_CONTENT))
                     continue;
 
-                std::unordered_map<std::string, XtDataDecoder::DecodedColumn>::iterator itCode = columns.find(XT_FIELD_STOCK_CODE);
-                if (itCode != columns.end())
-                    nTotalRows += itCode->second.rowCount();
+                const json& content = decoded[XT_RSP_CONTENT];
+                if (!content.is_array())
+                    continue;
 
-                fillFutureInstrumentsFromColumns(strMarket, columns, instruments);
+                nTotalRows += static_cast<r_uint32>(content.size());
+                fillFutureInstrumentsFromRows(strMarket, content, instruments);
             }
             clock::time_point t2 = clock::now();
 
@@ -903,28 +1040,39 @@ namespace tksc
             // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
             if (params.contains("B") && params["B"].is_byte_string())
             {
-                // 获取或创建该市场的 decoder, 并解码 (加锁防止并发崩溃)
+                // 获取或创建该市场的 decoder, 并解码
+                // H2: 缩小锁范围 — ReadLock 查找, WriteLock 仅插入, decode 在 decoder 互斥锁下执行
                 std::unordered_map<r_uint64, tks::CStockInstrumentPricePtr> decoded;
+                boost::shared_ptr<CMirrorDecoder> pDecoder;
+                {
+                    tku::ReadLock lk(m_decoderMutex);
+                    std::unordered_map<string, boost::shared_ptr<CMirrorDecoder>>::iterator dit = m_mirrorDecoders.find(strMarket);
+                    if (dit != m_mirrorDecoders.end())
+                        pDecoder = dit->second;
+                }
+                if (!pDecoder)
                 {
                     tku::WriteLock lk(m_decoderMutex);
-                    CMirrorDecoder& decoder = m_mirrorDecoders[strMarket];
-                    decoded = decoder.decode(strMarket, params);
+                    pDecoder = m_mirrorDecoders[strMarket];
+                    if (!pDecoder)
+                    {
+                        pDecoder = boost::make_shared<CMirrorDecoder>();
+                        m_mirrorDecoders[strMarket] = pDecoder;
+                    }
+                }
+                {
+                    std::lock_guard<std::mutex> dlk(pDecoder->m_decodeMutex);
+                    decoded = pDecoder->decode(strMarket, params);
                 }
                 if (decoded.empty())
                 {
                     return;
                 }
 
-                // 更新 priceCache 并收集变更
+                // 收集变更 (镜像路径: 不写 m_priceCache, CQuotePriceCenter 已存储)
+                // m_priceCache 仅 Z/C 格式路径需要维护状态
                 unordered_map<r_uint64, tks::CStockInstrumentPricePtr> changedPrices;
-                {
-                    tku::WriteLock lk(m_priceMutex);
-                    for (const std::pair<const r_uint64, tks::CStockInstrumentPricePtr>& pair : decoded)
-                    {
-                        m_priceCache[pair.first] = pair.second;
-                        changedPrices[pair.first] = pair.second;
-                    }
-                }
+                changedPrices = std::move(decoded);
 
                 // 分发到 CQuotePriceCenter
                 if (!changedPrices.empty())
@@ -1021,25 +1169,57 @@ namespace tksc
             // ── B/T 格式: 镜像全推 (压缩二进制 + 压缩类型) ──
             if (params.contains("B") && params["B"].is_byte_string())
             {
-                // 获取或创建该市场的期货 decoder, 并解码 (加锁防止并发崩溃)
+                // 获取或创建该市场的期货 decoder, 并解码
+                // H2: 缩小锁范围 — ReadLock 查找, WriteLock 仅插入, decode 在 decoder 互斥锁下执行
                 std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> decoded;
+                boost::shared_ptr<CFutureMirrorDecoder> pDecoder;
+                {
+                    tku::ReadLock lk(impl->m_futureDecoderMutex);
+                    std::unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder>>::iterator dit = impl->m_futureMirrorDecoders.find(strMarket);
+                    if (dit != impl->m_futureMirrorDecoders.end())
+                        pDecoder = dit->second;
+                }
+                if (!pDecoder)
                 {
                     tku::WriteLock lk(impl->m_futureDecoderMutex);
-                    CFutureMirrorDecoder& decoder = impl->m_futureMirrorDecoders[strMarket];
-                    decoded = decoder.decode(strMarket, params);
+                    pDecoder = impl->m_futureMirrorDecoders[strMarket];
+                    if (!pDecoder)
+                    {
+                        pDecoder = boost::make_shared<CFutureMirrorDecoder>();
+                        impl->m_futureMirrorDecoders[strMarket] = pDecoder;
+                    }
+                }
+                {
+                    std::lock_guard<std::mutex> dlk(pDecoder->m_decodeMutex);
+                    decoded = pDecoder->decode(strMarket, params);
                 }
                 if (decoded.empty())
                 {
                     return;
                 }
 
-                // 更新 futurePriceCache + 收集变更
+                // 期货期权市场码映射到父级交易所 (IFO→IF, SFO→SF, DFO→DF)
+                // 使价格 key 与合约 key 一致 (合约加载时已做同样映射)
+                const char* pEffMarket = optionMarketToParent(strMarket);
+                if (pEffMarket)
+                {
+                    string strEff(pEffMarket);
+                    std::unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> remapped;
+                    remapped.reserve(decoded.size());
+                    for (std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : decoded)
+                    {
+                        if (!pair.second) continue;
+                        pair.second->m_stock.m_strExchangeID = strEff;
+                        r_uint64 uNewKey = tkq::stockHash(strEff, pair.second->m_stock.m_strInstrumentID);
+                        remapped[uNewKey] = pair.second;
+                    }
+                    decoded = std::move(remapped);
+                }
+
+                // 收集变更 (m_futurePriceCache 已删除 — CQuotePriceCenter 已存储, 无需本地缓存)
                 vector<tks::CFutureInstrumentPricePtr> changedPrices;
                 for (const std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : decoded)
-                {
-                    impl->m_futurePriceCache[pair.first] = pair.second;
                     changedPrices.push_back(pair.second);
-                }
 
                 // 更新 DataCenter 期货价格存储 + 发射信号
                 if (!changedPrices.empty())
@@ -1154,7 +1334,20 @@ namespace tksc
             if (strCode.empty()) return;
 
             // 只保留今天交易日的数据 (服务器会推历史1分钟线, 不应混入分时图)
-            r_int32 nTodayDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+            bool bFuture = isFutureMarket(strMarket);
+            r_int32 nTodayDate = bFuture
+                ? (r_int32)tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
+                : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
+
+            // 期货夜盘可能跨午夜, 用时间戳范围过滤 [前一天21:00, 今天16:00]
+            r_int64 nRangeStart = 0;
+            r_int64 nRangeEnd = 0;
+            if (bFuture)
+            {
+                r_int64 nTodayMs = dateToMs(nTodayDate);
+                nRangeStart = nTodayMs - 3 * 3600 * 1000;  // 前一天 21:00
+                nRangeEnd   = nTodayMs + 16 * 3600 * 1000;  // 今天 16:00
+            }
 
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
             vector<tks::CTimeShareKLinePtr> klines;
@@ -1163,9 +1356,17 @@ namespace tksc
             for (const XtDataDecoder::KLineRow& row : rows)
             {
                 // 过滤非今天的数据
-                r_int32 rowDate = msToDate(row.time);
-                if (rowDate != nTodayDate)
-                    continue;
+                if (bFuture)
+                {
+                    if (row.time < nRangeStart || row.time > nRangeEnd)
+                        continue;
+                }
+                else
+                {
+                    r_int32 rowDate = msToDate(row.time);
+                    if (rowDate != nTodayDate)
+                        continue;
+                }
 
                 tks::CTimeShareKLinePtr ptrK = boost::make_shared<tks::CTimeShareKLine>();
                 ptrK->m_nTime     = row.time;
@@ -1248,6 +1449,9 @@ namespace tksc
             });
         impl->m_session->setDisconnectedHandler(
             [pImpl](std::error_code ec) {
+                // 去重: 自动重连清理旧 TcpSession 会重复触发此回调
+                if (!pImpl->m_bConnected)
+                    return;
                 pImpl->m_bConnected = false;
                 pImpl->m_bLogined = false;  // Reset login state, will re-login on reconnect
                 LOGW("[CONN] disconnected: mode={}, ec={}/{}",
@@ -1294,7 +1498,22 @@ namespace tksc
                 }
                 if (bNeg) nDate = -nDate;
                 if (bValid)
-                    tkd::CInstrumentCenter::instance()->notifyTradeDateChanged(nDate);
+                {
+                    // 区分股票/期货交易日变更:
+                    // 夜盘时段 (18:00~09:00) 只有期货交易, 日期变更为期货;
+                    // 日盘时段 (09:00~18:00) 股票开盘, 日期变更为股票
+                    r_int32 nHour = QDateTime::currentDateTime().time().hour();
+                    if (nHour >= 18 || nHour < 9)
+                    {
+                        LOGI("[PUSH] trade_date_changed {} → future (night session)", nDate);
+                        tkd::CInstrumentCenter::instance()->notifyFutureTradeDateChanged(nDate);
+                    }
+                    else
+                    {
+                        LOGI("[PUSH] trade_date_changed {} → stock (day session)", nDate);
+                        tkd::CInstrumentCenter::instance()->notifyStockTradeDateChanged(nDate);
+                    }
+                }
             };
         impl->m_session->setDispatcher(impl->m_tradeDateDispatcher);
 
@@ -1412,6 +1631,25 @@ namespace tksc
         }
     }
 
+    void CXtQuoteClient::resubscribeTimeShare()
+    {
+        if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
+            return;
+
+        // 重新订阅分时K线 (使用新交易日作为 startTime)
+        set<string> tsKeys = impl->m_subscribedTimeShare;
+        impl->m_subscribedTimeShare.clear();
+        for (const string& strKey : tsKeys)
+        {
+            size_t nPos = strKey.find(':');
+            if (nPos != string::npos)
+            {
+                LOGI("[SUB] resubscribe timeshare (trade date changed) {}", strKey);
+                subscribeTimeShareKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
+            }
+        }
+    }
+
     XunTouQuoteMode CXtQuoteClient::mode() const
     {
         return impl->m_eMode;
@@ -1451,7 +1689,11 @@ namespace tksc
         if (!impl->parseTradeDates(merged, tradeDates))
             return false;
 
-        tkd::CInstrumentCenter::instance()->setTradeDates(tradeDates);
+        // 按市场类型分别设置交易日, 避免期货交易日污染股票交易日
+        if (isFutureMarket(strMarket))
+            tkd::CInstrumentCenter::instance()->setFutureTradeDates(tradeDates);
+        else
+            tkd::CInstrumentCenter::instance()->setStockTradeDates(tradeDates);
         return true;
     }
 
@@ -2044,7 +2286,10 @@ namespace tksc
 
         // 构造订阅参数 (参考 CPyProxyQuoteClient::subscribeRealTimeKLine)
         // startTime = 最大交易日 00:00 (ms), timeTag = 最大交易日 16:10 (ms)
-        r_int64 nMaxTradeDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        bool bFuture = isFutureMarket(strMarket);
+        r_int64 nMaxTradeDate = bFuture
+            ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
+            : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         r_int64 nTodayStart = dateToMs(nMaxTradeDate);
 
         json params;
@@ -2052,9 +2297,9 @@ namespace tksc
         params[XT_REQ_MARKET]   = strMarket;
         params[XT_REQ_STOCK]    = strCode;
         params[XT_REQ_META_ID]  = META_ID_L1_KLINE;  // 分时K线 (参考 CPyProxyQuoteClient)
-        params[XT_REQ_COUNT]    = 240;  // 一个交易日240条1分钟线
+        params[XT_REQ_COUNT]    = bFuture ? 600 : 240;  // 期货最多555分钟, 股票240
         params[XT_REQ_PERIOD]   = XT_PERIOD_ONE_MINUTE;
-        params[XT_REQ_START_TIME] = nTodayStart;
+        params[XT_REQ_START_TIME] = bFuture ? (nTodayStart - 3 * 3600 * 1000) : nTodayStart;  // 期货从前一天21:00开始
         params[XT_REQ_TIMETAG]  = nTodayStart + 16 * 3600 * 1000 + 10 * 60 * 1000; // 今天16:10 (参考 demo)
 
         // 订阅推送
@@ -2107,7 +2352,7 @@ namespace tksc
             return true; // 已订阅
 
         // 构造请求参数: startTime = 市场最大交易日, 用 requestByCount 主动获取历史数据
-        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         r_int64 nStartTimeMs = (nMaxDate > 0) ? dateToMs(nMaxDate) : 0;
 
         json params;
@@ -2159,7 +2404,7 @@ namespace tksc
         requestTradeDates(MARKET_SHANGHAI.str);
 
         // 2. Get max trade date
-        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxTradeDate();
+        r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
         if (nMaxDate == 0)
             return;
 

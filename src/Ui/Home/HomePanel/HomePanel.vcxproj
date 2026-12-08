@@ -94,7 +94,7 @@
     <ProjectReference Include="..\..\..\..\librarys\Common\quoter\quoter.vcxproj">
       <Project>{52C1A883-B0A1-45F1-892D-2556ADD84ED7}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\..\ClientManager\ClientManager.vcxproj">
+    <ProjectReference Include="..\..\..\Client\ClientManager\ClientManager.vcxproj">
       <Project>{C0D3D592-EF78-4A1F-A95B-3D5F7E9BEEA9}</Project>
     </ProjectReference>
   </ItemGroup>

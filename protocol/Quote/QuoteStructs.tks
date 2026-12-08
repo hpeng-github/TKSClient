@@ -67,16 +67,20 @@ fields: (
     m_nIpoDate:#i | name=上市日期 | isKey= ;              // 上市日期
 )}
 
-# 期货合约详情 — 合约乘数/交割年月/到期日/主力/持仓主力/近月/夜盘/多空保证金率/昨持仓
+# 期货合约详情 — 品种代码/品种名称/合约乘数/交割年月日/到期日/最小变动价位/主力/持仓主力/近月/夜盘/多空保证金率/昨持仓
 class_CFutureInstrumentDetail: {
 id: 10102
 prop: ptr, proto
 base: CInstrumentDetail
 fields: (
+    m_strVarietyCode:#s | name=品种代码 | isKey= ;        // 品种代码 (如 IF/HO/cu/pb)
+    m_strVarietyName:#s | name=品种名称 | isKey= ;        // 品种名称 (如 300股指/沪铜)
     m_nVolumeMultiple:#i | name=合约乘数 | isKey= ;       // 合约乘数
     m_nDeliveryYear:#i | name=交割年 | isKey= ;           // 交割年
     m_nDeliveryMonth:#i | name=交割月 | isKey= ;          // 交割月
+    m_nDeliveryDay:#i | name=交割日 | isKey= ;            // 交割日
     m_strExpireDate:#s | name=到期日 | isKey= ;           // 到期日
+    m_dTickSize:#d | name=最小变动价位 | isKey= ;         // 最小变动价位
     m_nMainContract:#i | name=主力合约 | isKey= ;         // 主力合约: 0非主力; 1主力
     m_nPositionMainContract:#i | name=持仓主力 | isKey= ; // 持仓主力: 0非; 1是
     m_bIsRecent:#b | name=近月 | isKey= ;                 // 近月

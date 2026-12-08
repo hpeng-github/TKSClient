@@ -63,6 +63,11 @@ namespace tkc
         m_bFakeMode = bFake;
     }
 
+    void CMarketIndexBar::setFutureMode(bool bFuture)
+    {
+        m_bFutureMode = bFuture;
+    }
+
     void CMarketIndexBar::refreshData()
     {
         if (m_bFakeMode)
@@ -86,6 +91,30 @@ namespace tkc
             return;
         }
 
+        // 期货模式: 用 getFuturePrice 取真实期货价格
+        if (m_bFutureMode)
+        {
+            for (r_int32 i = 0; i < m_entries.size(); ++i)
+            {
+                tks::CFutureInstrumentPricePtr pPrice = tkd::CQuotePriceCenter::instance()->getFuturePrice(
+                    std::string(m_entries[i].exchange),
+                    std::string(m_entries[i].code));
+                if (pPrice && pPrice->m_dLastPrice > 0)
+                {
+                    m_data[i].dLastPrice  = pPrice->m_dLastPrice;
+                    m_data[i].dUpDown     = pPrice->m_dUpDown;
+                    m_data[i].dUpDownRate = pPrice->m_dUpDownRate;
+                }
+                else
+                {
+                    m_data[i] = IndexData();
+                }
+            }
+            update();
+            return;
+        }
+
+        // 股票模式: 用 getPrice 取真实股票价格
         for (r_int32 i = 0; i < m_entries.size(); ++i)
         {
             tks::CStockInstrumentPricePtr pPrice = tkd::CQuotePriceCenter::instance()->getPrice(

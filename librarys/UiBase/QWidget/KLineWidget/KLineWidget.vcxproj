@@ -23,6 +23,9 @@
     <ClCompile Include="CKLineGraphWidget.cpp" />
     <ClCompile Include="CKLineMainWidget.cpp" />
     <ClCompile Include="CKLinePainter.cpp" />
+    <ClCompile Include="CTradingSession.cpp" />
+    <ClCompile Include="CStockTradingSession.cpp" />
+    <ClCompile Include="CFutureTradingSession.cpp" />
     <ClCompile Include="CKLineStructs.cpp" />
     <ClCompile Include="CKLineSwitcherWidget.cpp" />
     <ClCompile Include="CKLineWidget.cpp" />
@@ -56,6 +59,9 @@
     <ClInclude Include="CKLineGraphWidget.h" />
     <ClInclude Include="CKLineMainWidget.h" />
     <ClInclude Include="CKLinePainter.h" />
+    <ClInclude Include="CTradingSession.h" />
+    <ClInclude Include="CStockTradingSession.h" />
+    <ClInclude Include="CFutureTradingSession.h" />
     <ClInclude Include="CKLineStructs.h" />
     <ClInclude Include="CKLineSwitcherWidget.h" />
     <ClInclude Include="CKLineWidget.h" />

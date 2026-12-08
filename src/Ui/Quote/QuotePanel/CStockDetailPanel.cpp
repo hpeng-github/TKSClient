@@ -8,6 +8,7 @@
 #include <QWidget/CustomWidget/CGeneralTabControl.h>
 #include <QWidget/CustomWidget/CDraggableContainer.h>
 #include <QWidget/KLineWidget/CKLineMainWidget.h>
+#include <QPointer>
 
 namespace tkc
 {
@@ -26,8 +27,20 @@ namespace tkc
         , m_pKLineMainWidget(nullptr)
         , m_pRelevanceWidget(nullptr)
         , m_pInstantQuoteWidget(nullptr)
+        , m_uCurrentKey(0)
     {
         createUi();
+
+        // 合约列表变更时 (初始异步加载完成/交易日切换重载后), 重新刷新所有子组件
+        QPointer<CStockDetailPanel> pThis(this);
+        m_instrumentsConn = tkd::CInstrumentCenter::instance()->connectInstrumentsChanged([pThis]() {
+            if (!pThis)
+                return;
+            QMetaObject::invokeMethod(pThis.data(), [pThis]() {
+                if (pThis && pThis->m_uCurrentKey != 0)
+                    pThis->setStock(pThis->m_uCurrentKey);
+            }, Qt::QueuedConnection);
+        });
     }
 
     CStockDetailPanel::~CStockDetailPanel()
@@ -37,10 +50,14 @@ namespace tkc
 
     void CStockDetailPanel::setStock(r_uint64 uKey)
     {
+        m_uCurrentKey = uKey;
+        // 股票详情面板只处理股票合约
         tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
         TK_CALLFUNC(m_pKLineMainWidget, setInstrument, ptrIns);
         TK_CALLFUNC(m_pRelevanceWidget, setInstrument, ptrIns);
-        TK_CALLFUNC(m_pInstantQuoteWidget, setInstrument, ptrIns);
+        // 盘口需要 market 字符串来创建策略 (股票详情固定为股票市场)
+        if (ptrIns)
+            TK_CALLFUNC(m_pInstantQuoteWidget, setInstrument, ptrIns, ptrIns->m_stock.m_strExchangeID);
     }
 
     void CStockDetailPanel::createUi()

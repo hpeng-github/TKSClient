@@ -59,7 +59,7 @@ public:
     /// If chain is a single contiguous segment, return zero-copy span
     std::optional<ByteSpan> contiguous() const {
         if (m_segments.size() == 1) {
-            Segment& s = m_segments[0];
+            const Segment& s = m_segments[0];
             return ByteSpan{s.data.get() + s.offset, s.size};
         }
         return std::nullopt;
@@ -69,7 +69,7 @@ public:
     ByteVec flatten() const {
         ByteVec result;
         result.reserve(m_totalSize);
-        for (Segment& s : m_segments) {
+        for (const Segment& s : m_segments) {
             const Byte* p = s.data.get() + s.offset;
             result.insert(result.end(), p, p + s.size);
         }

@@ -19,7 +19,7 @@ namespace tkc
         CQuoteOrderBookPanel(QWidget* parent = nullptr);
         virtual ~CQuoteOrderBookPanel();
 
-        void setStock(r_uint64 uKey);
+        void setStock(r_uint64 uKey, const std::string& strMarket);
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;

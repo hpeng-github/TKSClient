@@ -76,6 +76,11 @@ namespace tkb
         /** 设置指定 ID 的单选标签可见性 */
         void setTabVisible(r_int32 nID, bool bVisible);
 
+        /** 批量更新模式: 在 begin/end 之间, setLayerVisible/setTabVisible
+         *  跳过 updateScrollLayout, endBatchUpdate 时只重算一次. 支持嵌套 (深度计数). */
+        void beginBatchUpdate();
+        void endBatchUpdate();
+
         /** 添加下拉多选标签按钮（弹出菜单，可勾选多项） */
         QToolButton* addDropdown(const QString& label, const QStringList& items,
                                  const QList<bool>& checked = {},
@@ -108,6 +113,9 @@ namespace tkb
         /** 设置某行的可见性 (整行 show/hide, QVBoxLayout 自动重算) */
         void setRowVisible(r_int32 nRow, bool bVisible);
 
+        /** 启用某行的滚动箭头 (品种行标签过多时左右箭头滚动, 每个标签完整显示) */
+        void setScrollableRow(r_int32 nRow);
+
         /** 按分层 ID 显隐整层控件
          *  Tab 按钮通过 ID 前缀匹配 (如 200000 匹配所有 2xxxxx)
          *  Dropdown/Separator 通过注册的 nLayerID 匹配
@@ -120,6 +128,12 @@ namespace tkb
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam,
                                  QString qsParam, void* pParam) override;
+
+        virtual void resizeEvent(QResizeEvent* e) override;
+
+    private:
+        void updateScrollLayout();
+        void scrollTabs(r_int32 nDir);
     };
 } // namespace tkb
 #endif // __TKB_LIBRARY_CUSTOMWIDGET_CFILTERTABBAR_H__

@@ -1,5 +1,6 @@
 ﻿#include "CHpfTableModel.h"
 #include <utils/Algorithm/SortAlgorithm.hpp>
+#include <utils/Func/CMathex.h>
 #include <UiResource/CThemeDef.h>
 
 namespace tkb
@@ -28,7 +29,17 @@ namespace tkb
         {
             if (m_pModel->isCustomSort())
             {
-                nResult = m_pModel->customCompare(left, right);
+                if (m_pModel->sortColumn() >= 0)
+                {
+                    // 列排序: columnCompare 返回自然序, 由 traits 统一应用升降序
+                    nResult = m_pModel->columnCompare(left, right);
+                    if (!m_pModel->isAscendingOrder())
+                        nResult = -nResult;
+                }
+                else
+                {
+                    nResult = m_pModel->customCompare(left, right);
+                }
             }
             else
             {
@@ -45,6 +56,7 @@ namespace tkb
     /************************************************************************/
     CHpfTableModel::CHpfTableModel(r_int8 nSortOrder/* = Qt::DescendingOrder*/)
         : m_nSortOrder(nSortOrder)
+        , m_nSortColumn(TABLE_SORT_COLUMN_NONE)
         , m_nRowHeight(TABLE_DEFAULT_ROW_HEIGHT)
     {
         m_traits = QSharedPointer<CHpfDataCompareTraits>::create(this);
@@ -134,6 +146,14 @@ namespace tkb
         }
     }
 
+    QList<IBaseTableDataQtr> CHpfTableModel::takeAllDatas()
+    {
+        tku::WriteLock lk(m_mutex);
+        QList<IBaseTableDataQtr> result = std::move(m_datas);
+        m_allDatas.clear();
+        return result;
+    }
+
     void CHpfTableModel::updateData(IBaseTableDataQtr qtrData)
     {
         if (qtrData)
@@ -201,6 +221,69 @@ namespace tkb
     bool CHpfTableModel::isAscendingOrder() const
     {
         return Qt::AscendingOrder == m_nSortOrder;
+    }
+
+    r_int32 CHpfTableModel::columnCompare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const
+    {
+        if (!left) return -1;
+        if (!right) return 1;
+
+        r_int32 nCol = m_nSortColumn;
+        QString qsL = left->getDisplayQString(nCol);
+        QString qsR = right->getDisplayQString(nCol);
+
+        // 数值列尝试 double 比较 (去除格式化逗号)
+        if (columnType(nCol) == QVariant::Double)
+        {
+            bool bOkL = false;
+            bool bOkR = false;
+            double dL = qsL.remove(',').toDouble(&bOkL);
+            double dR = qsR.remove(',').toDouble(&bOkR);
+            if (bOkL && bOkR)
+            {
+                if (tku::isLess(dL, dR)) return -1;
+                if (tku::isGreater(dL, dR)) return 1;
+                return 0;
+            }
+        }
+
+        return QString::compare(qsL, qsR);
+    }
+
+    void CHpfTableModel::setSortColumn(r_int32 nColID)
+    {
+        if (m_nSortColumn == nColID)
+        {
+            // 同列三态循环: 降序 → 升序 → 取消排序 → 降序...
+            if (m_nSortOrder == TABLE_SORT_DESCENDING)
+            {
+                m_nSortOrder = TABLE_SORT_ASCENDING;
+            }
+            else
+            {
+                // 升序 → 取消排序 (恢复默认)
+                m_nSortColumn = TABLE_SORT_COLUMN_NONE;
+                m_nSortOrder = TABLE_SORT_DESCENDING;  // 重置, 下次新列先降序
+            }
+        }
+        else
+        {
+            m_nSortColumn = nColID;
+            m_nSortOrder = TABLE_SORT_DESCENDING;  // 新列默认降序
+        }
+        resortData();
+    }
+
+    void CHpfTableModel::resortData()
+    {
+        tku::WriteLock lk(m_mutex);
+        if (m_traits)
+        {
+            std::sort(m_datas.begin(), m_datas.end(),
+                [this](const IBaseTableDataQtr& a, const IBaseTableDataQtr& b) {
+                    return m_traits->compare(a, b) < 0;
+                });
+        }
     }
 
     void CHpfTableModel::doAddData(r_uint64 llHashKey, IBaseTableDataQtr qtrData)

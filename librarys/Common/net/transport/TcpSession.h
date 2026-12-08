@@ -72,6 +72,9 @@ public:
     /// Graceful close (flush send queue then close)
     void close();
 
+    /// Clear all handlers (posted to strand for thread safety)
+    void clearHandlers();
+
     /// Connect to remote (coroutine)
     static boost::asio::awaitable<Ptr> connect(
         boost::asio::io_context& ioc,

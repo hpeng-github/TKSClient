@@ -12,6 +12,7 @@
 #include <QWidget/BaseWidget/CWidget.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include "CKLineGraphWidget.h"
+#include "CTradingSession.h"
 
 namespace tkb
 {
@@ -55,6 +56,7 @@ namespace tkb
         void setKLineMode(EKLineMode mode);
         void setStockKey(r_uint64 uKey);
         void setVisibleRange(r_int64 nMin, r_int64 nMax);
+        void setTradingSession(const CTradingSessionPtr& ptrSession);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;

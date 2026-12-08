@@ -28,7 +28,7 @@ namespace tkc
         CInstantQuoteWidget(QWidget* parent = nullptr);
         virtual ~CInstantQuoteWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns, const std::string& strMarket);
         r_uint64 stockKey() const;
 
     protected:
@@ -38,11 +38,12 @@ namespace tkc
 
         void createUi();
         void refreshPrice();
-        void subscribePrice(r_uint64 uKey);
+        void subscribePrice(r_uint64 uKey, const std::string& strMarket);
         void onPriceRefreshTick();
 
         boost::signals2::scoped_connection m_priceConn;
         r_uint64 m_uSubscribedKey;
+        std::string m_strMarket;        // 当前合约市场 (决定订阅方式)
         QTimer* m_pRefreshTimer;
 
     }; // class CInstantQuoteWidget

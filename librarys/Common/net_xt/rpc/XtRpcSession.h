@@ -48,6 +48,9 @@ public:
 
     ~XtRpcSession() override;
 
+    /// Set up callbacks on TcpSession (call after construction when using shared_ptr)
+    void setupCallbacks();
+
     // ── Connection management ─────────────────────────────
 
     /// Connect to Xt server
@@ -132,6 +135,8 @@ public:
 
 private:
     void handleDecodedMessage(DecodedMessage msg);
+    RpcFuturePtr requestInternal(r_uint16 cmd, ByteSpan payload,
+                                 std::chrono::milliseconds timeout, bool multiResponse);
 
     /// 多分片累积状态（bsonRequestAll 用）
     struct MultiAccum {

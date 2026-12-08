@@ -26,9 +26,11 @@ namespace tkc
         virtual ~CQuoteRelatedListPanel();
 
         void setStock(r_uint64 uKey);
+        void hideForNonStock();   // 期货/期权无关联ETF和成分股, 隐藏面板内容
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
+        virtual void showEvent(QShowEvent* e) override;
         void createUi();
         void fillTable(r_int32 nTableIndex);
 
@@ -41,6 +43,7 @@ namespace tkc
         QSharedPointer<tkb::CHpfTableModel>           m_pContractEtfsModel;
         tkb::CStackedWidget*                        m_pStackedLayout;
         r_uint64                                    m_uCurrentKey;
+        bool                                        m_bPendingFill;
         boost::signals2::connection                 m_etfDataConn;
     }; // class CQuoteRelatedListPanel
 } // namespace tkc

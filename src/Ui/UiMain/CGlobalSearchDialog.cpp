@@ -179,6 +179,7 @@ namespace tkc
         , m_nSelectedMenuID(-1)
         , m_bCacheDirty(true)
     {
+        m_debounceTimer.setSingleShot(true);
         // Qt::Popup: 点外部自动关闭, 不阻塞主窗口 (通达信风格)
         setWindowFlags(Qt::Popup | Qt::FramelessWindowHint);
         setFixedSize(320, 280);
@@ -284,7 +285,15 @@ namespace tkc
 
         QObject::connect(m_pSearchEdit, &QLineEdit::textChanged, this, [this](const QString& qsText) {
             m_pendingText = qsText;
-            performSearch(qsText);
+            // 防抖: 250ms 内连续输入只搜索最后一次
+            m_debounceTimer.start(250);
+        });
+
+        QObject::connect(&m_debounceTimer, &QTimer::timeout, this, [this]() {
+            if (!m_pendingText.isEmpty())
+                performSearch(m_pendingText);
+            else
+                clearResults();
         });
 
         // ── 结果表格 ──

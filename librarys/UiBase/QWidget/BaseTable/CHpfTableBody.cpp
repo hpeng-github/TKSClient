@@ -48,13 +48,14 @@ namespace tkb
     {
         CHpfTableBodyColumn* pColumn = getColumnByIndex(idx);
         TK_CALLFUNC(pColumn, setGeometry, nX, 0, nWidth, height());
+        pColumn->setVisible(nWidth > 0);  // 宽度为0时隐藏, 避免无效绘制
     }
 
     r_int32 CHpfTableBody::getWidth(r_int32 idx) const
     {
         CHpfTableBodyColumn* pColumn = getColumnByIndex(idx);
         if (pColumn)
-            return pColumn->getAdaptiveWidth(false);  // 精确像素测量，不用估算
+            return pColumn->getAdaptiveWidth(true);  // 估算模式: CJK=2/ASCII=1 视觉宽度, 只测最宽字符串
         return 0;
     }
 

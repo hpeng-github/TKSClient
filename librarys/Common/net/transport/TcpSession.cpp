@@ -110,8 +110,12 @@ void TcpSession::stop()
     m_timeoutTimer.cancel(ec);
 
     if (m_protocolHandler) {
-        TcpSession::Ptr self = shared_from_this();
-        m_protocolHandler->onSessionClosing(self);
+        try {
+            TcpSession::Ptr self = shared_from_this();
+            m_protocolHandler->onSessionClosing(self);
+        } catch (const std::bad_weak_ptr&) {
+            // Object is being destroyed — skip notification
+        }
     }
 }
 
@@ -125,10 +129,20 @@ void TcpSession::close()
             self->handleClosed();
         } else {
             // Wait for send queue to drain, then close
-            // Set a flag to close after last send completes
             self->m_running.store(false);  // stop accepting new sends
-            // The handleSend will detect m_running==false and call stop()
+            self->doSend();  // trigger drain of pending queue
         }
+    });
+}
+
+void TcpSession::clearHandlers()
+{
+    TcpSession::Ptr self = shared_from_this();
+    m_strand.post([self]() {
+        self->m_onData = nullptr;
+        self->m_onError = nullptr;
+        self->m_onClose = nullptr;
+        self->m_onDecoded = nullptr;
     });
 }
 
@@ -241,27 +255,29 @@ boost::asio::awaitable<std::size_t> TcpSession::send(ByteSpan data)
     if (!m_connected.load())
         co_return 0;
 
-    // Backpressure check
-    if (m_sendQueue.size() >= m_config.sendHighWatermark) {
-        if (m_config.sendPolicy == SendPolicy::Reject) {
-            co_return 0;  // caller should check return
-        }
-        // For Block policy: spin-wait until below watermark
-        // (proper coroutine suspension would require an awaitable event)
-        while (m_sendQueue.size() >= m_config.sendHighWatermark && m_running.load()) {
-            // Yield to allow send to progress
-            // In production, use a proper async event here
-        }
-    }
+    // Copy data before any suspension (ByteSpan is non-owning view)
+    ByteVec buf(data.begin(), data.end());
 
-    // Copy data into send queue
     TcpSession::Ptr self = shared_from_this();
     co_await boost::asio::post(m_strand, boost::asio::use_awaitable);
 
-    m_sendQueue.insert(m_sendQueue.end(), data.begin(), data.end());
+    // Backpressure check (inside strand — thread-safe)
+    if (m_sendQueue.size() >= m_config.sendHighWatermark) {
+        if (m_config.sendPolicy == SendPolicy::Reject) {
+            co_return 0;
+        }
+        // For Block policy: yield until below watermark
+        while (m_sendQueue.size() >= m_config.sendHighWatermark && m_running.load()) {
+            co_await boost::asio::post(m_strand, boost::asio::use_awaitable);
+        }
+        if (!m_running.load())
+            co_return 0;
+    }
+
+    m_sendQueue.insert(m_sendQueue.end(), buf.begin(), buf.end());
     doSend();
 
-    co_return data.size();
+    co_return buf.size();
 }
 
 void TcpSession::sendAsync(ByteSpan data,
@@ -310,7 +326,8 @@ boost::asio::awaitable<TcpSession::Ptr> TcpSession::connect(
     SessionConfig config)
 {
     boost::asio::any_io_executor executor = co_await boost::asio::this_coro::executor;
-    boost::asio::io_context::strand strand = boost::asio::io_context::strand(pool.getNext());
+    // Use the same io_context for strand and socket to avoid mismatch
+    boost::asio::io_context::strand strand = boost::asio::io_context::strand(ioc);
 
     // Async DNS resolution
     boost::asio::ip::tcp::resolver resolver = boost::asio::ip::tcp::resolver(executor);

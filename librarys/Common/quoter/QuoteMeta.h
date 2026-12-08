@@ -89,5 +89,15 @@ inline bool isOptionMarket(const string& strMarket)
     return isFutureOptionMarket(strMarket) || isStockOptionMarket(strMarket);
 }
 
+// 期货期权市场码 → 父级期货交易所码 (IFO→IF, SFO→SF, DFO→DF)
+// 用于将期权合约归入父级交易所分桶, 使表格按交易所过滤时能同时显示期货和期权
+inline const char* optionMarketToParent(const string& strMarket)
+{
+    if (strMarket == MARKET_IFO) return MARKET_CFFEX.str.c_str();
+    if (strMarket == MARKET_SFO) return MARKET_SHFE.str.c_str();
+    if (strMarket == MARKET_DFO) return MARKET_DCE.str.c_str();
+    return nullptr;
+}
+
 #endif // __TKQ_UTILS_QUOTEMETA_H__
 

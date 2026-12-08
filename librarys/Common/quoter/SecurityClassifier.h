@@ -26,14 +26,19 @@ namespace tkq
 
     /// 判断合约是否匹配指定过滤条件
     /// @param id     classify() 返回的分类 ID
-    /// @param filter 过滤 ID (非零字段才比较: MajorKind 和 Market)
+    /// @param filter 过滤 ID (非零字段才比较: MajorKind/Market/MinorKind)
     /// @return true 如果该合约匹配过滤条件
     DLL_TRANS_QUOTER bool matchCategory(TKSecuClass id, TKSecuClass filter);
 
     /// 获取分类中文名
     /// @param id 分类 ID
-    /// @return 如 "沪A主板"/"创业板"/"ETF"/"债券" 等
+    /// @return 如 "沪A主板"/"创业板"/"ETF"/"债券"/"期货"/"期货期权"/"套利" 等
     DLL_TRANS_QUOTER const char* categoryName(TKSecuClass id);
+
+    /// 期货品种索引 → 品种代码 (如 12 → "IF")
+    /// @param varietyIndex DetailKind 字段的值
+    /// @return 品种代码字符串, 未找到返回 nullptr
+    DLL_TRANS_QUOTER const char* futureVarietyCode(r_uint64 varietyIndex);
 
 } // namespace tkq
 

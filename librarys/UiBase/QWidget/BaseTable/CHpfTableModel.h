@@ -38,6 +38,12 @@ namespace tkb
     using CHpfDataCompareTraitsQtr = QSharedPointer<CHpfDataCompareTraits>;
 
 
+    // 排序方向常量 (避免直接使用 Qt 枚举值作为魔法数字)
+    constexpr r_int8 TABLE_SORT_ASCENDING = 0;    // Qt::AscendingOrder
+    constexpr r_int8 TABLE_SORT_DESCENDING = 1;   // Qt::DescendingOrder
+    constexpr r_int32 TABLE_SORT_COLUMN_NONE = -1; // 未指定排序列(使用默认排序)
+
+
     class DLL_TRANS_BASETABLE CHpfTableModel
     {
     public:
@@ -56,13 +62,33 @@ namespace tkb
         virtual r_int32 rowHeightWithLine() const;
         virtual r_int32 customCompare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
 
+        /// 列排序比较 (sortColumn() >= 0 时由 compare traits 调用)
+        /// 子类可 override 实现按列数据做数值/字符串比较; 默认比较 displayQString
+        virtual r_int32 columnCompare(const IBaseTableDataQtr& left, const IBaseTableDataQtr& right) const;
+
         virtual bool isCustomSort() const;
         virtual bool isAscendingOrder() const;
+
+        // ========== 列排序控制 ==========
+        r_int32 sortColumn() const { return m_nSortColumn; }
+        r_int8 sortOrder() const { return m_nSortOrder; }
+
+        /// 设置排序列 (同列切换升降序, 新列默认降序), 并重新排序已有数据
+        void setSortColumn(r_int32 nColID);
+
+        /// 直接设置排序方向 (不改变排序列, 不触发重排)
+        void setSortOrder(r_int8 nOrder) { m_nSortOrder = nOrder; }
+
+        /// 重新排序已有数据 (sortColumn/sortOrder 变更后调用)
+        void resortData();
 
         void updateData(IBaseTableDataQtr qtrData);
 
         /// 批量替换所有数据: 内部排序一次 O(n log n), 替代逐个 updateData 的 O(n²)
         void reloadData(QList<IBaseTableDataQtr>& datas);
+
+        /// 移出所有数据 (用于对象回收, 调用后 m_datas/m_allDatas 为空)
+        QList<IBaseTableDataQtr> takeAllDatas();
 
         /// 清空所有数据 (用于重新加载/过滤前清理)
         virtual void clearData();
@@ -83,6 +109,7 @@ namespace tkb
     protected:
 
         r_int8                                                          m_nSortOrder;
+        r_int32                                                         m_nSortColumn;   // -1=默认排序(按key)
         CHpfDataCompareTraitsQtr                                        m_traits;
 
         mutable tku::RWMutex                                            m_mutex;

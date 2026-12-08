@@ -1,4 +1,5 @@
 #include "CRelEtfTable.h"
+#include <quoter/QuoteMeta.h>
 #include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeDef.h>
 
@@ -15,7 +16,7 @@ QString CHpfRelEtfData::getDisplayQString(r_int32 nColID) const
     {
     case IDC_Etf_Code:         return m_qsCode;
     case IDC_Etf_Name:         return m_qsName;
-    case IDC_Etf_LastPrice:    return tkb::formatDouble(m_dLastPrice, (m_qsCode.startsWith("51") || m_qsCode.startsWith("15") || m_qsCode.startsWith("52")) ? tku::FNF_PRECISION_3 : tku::FNF_PRECISION_2);
+    case IDC_Etf_LastPrice:    return tkb::formatDouble(m_dLastPrice, tkb::precisionToFlag(m_nPriceDecimals));
     case IDC_Etf_UpDownRate:   return (m_dUpDownRate >= 0 ? "+" : "") + tkb::formatDouble(m_dUpDownRate, tku::FNF_PRECISION_2) + "%";
     case IDC_Etf_Volume:       return m_nVolume > 0 ? QString::number(m_nVolume) : QStringLiteral("--");
     case IDC_Etf_Weight:       return m_dWeight > 0 ? tkb::formatDouble(m_dWeight, tku::FNF_PRECISION_2) + QStringLiteral("%") : QStringLiteral("--");

@@ -125,6 +125,16 @@ namespace tkc
         m_pStatusBar = new CStatusBarManager(m_pMainWidgetList);
         m_pMainWidgetList->addFixedWidget(m_pStatusBar, tkb::WAC_FILL);
 
+        // 连接数据层状态消息 → 转发到状态栏 (进度提示/交易日切换等)
+        tksc::CClientManager::instance()->onStatusMessage(
+            [this](const std::string& strText, r_int32 severity, r_int32 category) {
+                QString qsMsg = QString::fromStdString(strText);
+                QMetaObject::invokeMethod(this, [this, qsMsg, severity, category]() {
+                    if (m_pStatusBar)
+                        m_pStatusBar->addMessage(qsMsg, severity, category);
+                }, Qt::QueuedConnection);
+            });
+
         mainMenuChange(tkb::G_ID_HOME);
 
         // 全局键盘搜索: 拦截键盘事件

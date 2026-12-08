@@ -58,8 +58,10 @@ void TcpServer::start(SessionHandler onAccept)
     if (ec) {
         // Fallback to IPv4
         m_acceptor.open(boost::asio::ip::tcp::v4(), ec);
-        if (ec)
+        if (ec) {
+            m_running.store(false);
             return;
+        }
     }
 
     // Set options
@@ -84,13 +86,17 @@ void TcpServer::start(SessionHandler onAccept)
     }
 
     m_acceptor.bind(endpoint, ec);
-    if (ec)
+    if (ec) {
+        m_running.store(false);
         return;
+    }
 
     // Listen
     m_acceptor.listen(static_cast<r_int32>(m_config.backlog), ec);
-    if (ec)
+    if (ec) {
+        m_running.store(false);
         return;
+    }
 
     // Update actual port (in case port was 0 = automatically assigned)
     m_config.port = m_acceptor.local_endpoint().port();

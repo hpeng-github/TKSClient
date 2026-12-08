@@ -37,6 +37,9 @@ namespace tkb
         r_int32 columnWidth(r_int32 nColID) const { return m_columnWidths.value(nColID); }
         void updateColumnWidth(r_int32 nColID, r_int32 nWidth) { m_columnWidths.update(nColID, nWidth); }
 
+        /// 设置列可见性 (隐藏时列宽设为0并 setVisible(false), 显示时恢复自适应宽度)
+        void setColumnVisible(r_int32 nColID, bool bVisible);
+
         // 用已设置的列宽重新排列列（非自适应模式）
         virtual void applyColumnLayout();
 
@@ -63,6 +66,8 @@ namespace tkb
         virtual void paintEvent(QPaintEvent* e) override;
         virtual void wheelEvent(QWheelEvent* e) override;
         virtual void keyPressEvent(QKeyEvent* e) override;
+        virtual void showEvent(QShowEvent* e) override;
+        virtual void hideEvent(QHideEvent* e) override;
 
         virtual void resetLayout(QSize sz) override;
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;

@@ -30,6 +30,7 @@ namespace tkb
     {
         CHpfTableHeaderColumn* pColumn = getColumnByIndex(idx);
         TK_CALLFUNC(pColumn, setGeometry, nX, 0, nWidth, mHeight());
+        pColumn->setVisible(nWidth > 0);  // 宽度为0时隐藏, 避免无效绘制
     }
 
     void CHpfTableHeader::setTableModel(CHpfTableModelQtr qModel)
@@ -94,9 +95,14 @@ namespace tkb
         bool bSep = flags & TF_SHOW_HEADER_SEPARATOR;
         TK_CALLFUNC(m_pNumberColumn, setShowSeparator, bSep);
         TK_CALLFUNC(m_pPlaceholderColumn, setShowSeparator, bSep);
+
+        bool bResizable = flags & TF_COLUMN_RESIZABLE;
+        bool bSortable = flags & TF_HEADER_SORTABLE;
         for (CHpfTableHeaderColumn* pCol : m_hColumns)
         {
             TK_CALLFUNC(pCol, setShowSeparator, bSep);
+            TK_CALLFUNC(pCol, setResizable, bResizable);
+            TK_CALLFUNC(pCol, setSortable, bSortable);
         }
     }
 

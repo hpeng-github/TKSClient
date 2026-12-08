@@ -8,6 +8,7 @@
 
 #include <QWidget/DockWidget/IDockableWidget.h>
 #include <quoter/SecurityCategory.h>
+#include "CHpfFutureListTable.h"
 #include <boost/signals2.hpp>
 #include <QTimer>
 #include <QHash>
@@ -38,7 +39,8 @@ namespace tkc
         // ── 外部控制接口 (菜单栏移出到 CQuotePanelManager) ──
         void setLocalMarketType(r_int32 nType);                 // 0=股票 1=期货 2=期权
         void setCompactCategoryFilter(tkq::TKSecuClass cat); // 设置分类过滤并刷新
-        void setFutureMarketFilter(const QString& exchange, r_int32 nVarietyIndex = -1); // 期货模式: 按交易所+品种过滤
+        void setFutureMarketFilter(const QString& exchange, r_int32 nFilterType = FVF_ALL,
+                                   const QString& qsFilterCode = QString()); // 期货模式: 按交易所+过滤类型/品种代码过滤
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
@@ -64,7 +66,8 @@ namespace tkc
         r_int32                                         m_nLocalMarketType;
         tkq::TKSecuClass                            m_filterCategory;
         QString                                     m_strFutureExchange;
-        r_int32                                         m_nFutureVarietyIndex;  // -1=全部
+        r_int32                                     m_nFutureVarietyIndex;  // FVF_ALL/FVF_FUTURE/FVF_FUTURE_OPTION/FVF_SPREAD/>=0(品种)
+        QString                                     m_strFilterCode;        // 品种代码或套利品种代码
         QString                                     m_strSearchText;
         QTimer*                                     m_pRefreshTimer;
         bool                                        m_bDataDirty;

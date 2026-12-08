@@ -3,6 +3,7 @@
 #include <utils/Func/STLHelper.h>
 #include <quoter/QuoteFunc.h>
 #include <Quote/tks_QuoteStructs.h>
+#include <utils/Log/CLogCenter.h>
 #include <chrono>
 #include <algorithm>
 
@@ -10,10 +11,10 @@ IMPL_AUTOSINGLETONT(tkd::CInstrumentCenter);
 
 namespace tkd
 {
-    // 组合分类 key: majorKind(6bit) << 12 | market(8bit) << 4 | board(4bit)
-    static r_uint64 categoryKey(r_uint64 major, r_uint64 market, r_uint64 board)
+    // 组合分类 key: majorKind(8bit) << 18 | market(8bit) << 10 | minorKind(10bit)
+    static r_uint64 categoryKey(r_uint64 major, r_uint64 market, r_uint64 minor)
     {
-        return (major << 12) | (market << 4) | board;
+        return (major << 18) | (market << 10) | minor;
     }
 
     /************************************************************************/
@@ -37,13 +38,18 @@ namespace tkd
         boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > m_pFutureInstruments;
         boost::signals2::signal<void()>                              m_sigFutureInstrumentsChanged;
 
+        // 期货按市场独立存储 (IF/SF/DF/ZF/INE/GF 分批到达时互不覆盖)
+        unordered_map<string, unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > m_futureInstrumentsByMarket;
+        // 预构建的按交易所向量快照 (setFutureInstruments 末尾构建, getter 直接返回)
+        unordered_map<string, boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> > > m_futureInstrumentsByExchangeVec;
+
         // 按市场独立存储 (SH/SZ 分批到达时互不覆盖)
         unordered_map<string, unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> > m_instrumentsByMarket;
 
         // 预分桶索引 (setInstruments 时从全部市场重建, getInstrumentsByCategory 时查询)
         vector<tks::CStockInstrumentDetailPtr>                               m_allInstruments;  // filter==0 时返回
         unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >      m_byMajorKind;     // key = majorKind
-        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >      m_byCategory;      // key = categoryKey(major, market, board)
+        unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >      m_byCategory;      // key = categoryKey(major, market, minor)
 
         boost::signals2::signal<void()>                              m_sigInstrumentsChanged;
         boost::signals2::signal<void()>                              m_sigETFDataChanged;
@@ -56,11 +62,18 @@ namespace tkd
         boost::signals2::signal<void(r_uint64)>                         m_sigDailyKLineChanged;
         unordered_map<r_uint64, vector<tks::CTimeShareKLinePtr> >       m_timeShareKLines;
         boost::signals2::signal<void(r_uint64, const string&, const string&)> m_sigTimeShareKLine;
-        set<r_int64>                                                    m_tradeDates;
-        r_int64                                                         m_nMaxTradeDate;
-        boost::signals2::signal<void(r_int64)>                          m_sigTradeDateChanged;
-        boost::signals2::signal<void(r_uint64, bool)>                   m_sigTimeShareSubscribe;
-        boost::signals2::signal<void(r_uint64, r_int64, r_int64)>       m_sigRequestDailyKLine;
+        set<r_int64>                                                    m_stockTradeDates;
+        r_int64                                                         m_nMaxStockTradeDate;
+        boost::signals2::signal<void(r_int64)>                          m_sigStockTradeDateChanged;
+        // 期货交易日 (独立于股票)
+        set<r_int64>                                                    m_futureTradeDates;
+        r_int64                                                         m_nMaxFutureTradeDate;
+        boost::signals2::signal<void(r_int64)>                          m_sigFutureTradeDateChanged;
+        // 全局最大交易日 (取股票/期货中最大的)
+        r_int64                                                         m_nMaxGlobalTradeDate;
+        boost::signals2::signal<void(r_int64)>                          m_sigGlobalTradeDateChanged;
+        boost::signals2::signal<void(const string&, const string&, bool)>   m_sigTimeShareSubscribe;
+        boost::signals2::signal<void(const string&, const string&, r_int64, r_int64)> m_sigRequestDailyKLine;
         std::vector<SRequestStat>                                       m_requestStats;
     };
 
@@ -71,7 +84,9 @@ namespace tkd
     CInstrumentCenter::CInstrumentCenter()
     {
         impl = boost::make_shared<CInstrumentCenterPrivate>(this);
-        impl->m_nMaxTradeDate = 0;
+        impl->m_nMaxStockTradeDate = 0;
+        impl->m_nMaxFutureTradeDate = 0;
+        impl->m_nMaxGlobalTradeDate = 0;
         impl->m_pInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CStockInstrumentDetailPtr> >();
         impl->m_pFutureInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >();
     }
@@ -120,10 +135,10 @@ namespace tkd
                 tkq::SecurityType st(ptrIns->m_stock.m_uSecurityID);
                 r_uint64 nMajor  = st.majorKind();
                 r_uint64 nMarket = st.market();
-                r_uint64 nBoard  = st.board();
+                r_uint64 nMinor  = st.minorKind();
 
                 byMajorKind[nMajor].push_back(ptrIns);
-                byCategory[categoryKey(nMajor, nMarket, nBoard)].push_back(ptrIns);
+                byCategory[categoryKey(nMajor, nMarket, nMinor)].push_back(ptrIns);
             }
         }
 
@@ -185,20 +200,20 @@ namespace tkd
         tkq::SecurityType f(filter);
         r_uint64 nMajor  = f.majorKind();
         r_uint64 nMarket = f.market();
-        r_uint64 nBoard  = f.board();
+        r_uint64 nMinor  = f.minorKind();
 
         // 三字段全非零 → m_byCategory 直接取 O(1)
-        if (nMajor != 0 && nMarket != 0 && nBoard != 0)
+        if (nMajor != 0 && nMarket != 0 && nMinor != 0)
         {
             unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
-                impl->m_byCategory.find(categoryKey(nMajor, nMarket, nBoard));
+                impl->m_byCategory.find(categoryKey(nMajor, nMarket, nMinor));
             if (it != impl->m_byCategory.end())
                 return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >(it->second);
             return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >();
         }
 
         // 只 majorKind 非零 → m_byMajorKind 直接取 O(1)
-        if (nMajor != 0 && nMarket == 0 && nBoard == 0)
+        if (nMajor != 0 && nMarket == 0 && nMinor == 0)
         {
             unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
                 impl->m_byMajorKind.find(nMajor);
@@ -207,7 +222,7 @@ namespace tkd
             return boost::make_shared<const std::vector<tks::CStockInstrumentDetailPtr> >();
         }
 
-        // 部分字段 (majorKind + market 或 majorKind + board) → 桶内过滤
+        // 部分字段 (majorKind + market 或 majorKind + minor) → 桶内过滤
         if (nMajor != 0)
         {
             unordered_map<r_uint64, vector<tks::CStockInstrumentDetailPtr> >::const_iterator it =
@@ -225,7 +240,7 @@ namespace tkd
                     tkq::SecurityType st(ptrIns->m_stock.m_uSecurityID);
                     if (nMarket != 0 && st.market() != nMarket)
                         continue;
-                    if (nBoard != 0 && st.board() != nBoard)
+                    if (nMinor != 0 && st.minorKind() != nMinor)
                         continue;
                     result.push_back(ptrIns);
                 }
@@ -239,9 +254,38 @@ namespace tkd
     // ── 期货合约存储 (独立于股票, 互不影响) ────────────────────────
     void CInstrumentCenter::setFutureInstruments(const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr>& instruments)
     {
+        // 按市场分组 (锁外)
+        unordered_map<string, unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > newByMarket;
+        for (const pair<const r_uint64, tks::CFutureInstrumentDetailPtr>& entry : instruments)
+        {
+            if (!entry.second) continue;
+            newByMarket[entry.second->m_stock.m_strExchangeID][entry.first] = entry.second;
+        }
+
         {
             tku::WriteLock lk(impl->m_mutex);
-            impl->m_pFutureInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >(instruments);
+
+            // 全量替换受影响市场的桶 + vector 快照 (其他市场不受影响)
+            for (const pair<const string, unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >& mp : newByMarket)
+            {
+                impl->m_futureInstrumentsByMarket[mp.first] = mp.second;
+
+                boost::shared_ptr<std::vector<tks::CFutureInstrumentDetailPtr> > ptrVec =
+                    boost::make_shared<std::vector<tks::CFutureInstrumentDetailPtr> >();
+                ptrVec->reserve(mp.second.size());
+                for (const pair<const r_uint64, tks::CFutureInstrumentDetailPtr>& entry : mp.second)
+                    ptrVec->push_back(entry.second);
+                impl->m_futureInstrumentsByExchangeVec[mp.first] = ptrVec;
+            }
+
+            // 从全部市场重建 flat map
+            unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> combined;
+            for (const pair<const string, unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >& mp : impl->m_futureInstrumentsByMarket)
+            {
+                for (const pair<const r_uint64, tks::CFutureInstrumentDetailPtr>& entry : mp.second)
+                    combined[entry.first] = entry.second;
+            }
+            impl->m_pFutureInstruments = boost::make_shared<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> >(combined);
         }
         impl->m_sigFutureInstrumentsChanged();
     }
@@ -263,6 +307,17 @@ namespace tkd
     {
         tku::ReadLock lk(impl->m_mutex);
         return impl->m_pFutureInstruments;
+    }
+
+    boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> >
+    CInstrumentCenter::getFutureInstrumentsByExchange(const std::string& strExchange) const
+    {
+        tku::ReadLock lk(impl->m_mutex);
+        unordered_map<string, boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> > >::const_iterator it =
+            impl->m_futureInstrumentsByExchangeVec.find(strExchange);
+        if (it != impl->m_futureInstrumentsByExchangeVec.end())
+            return it->second;
+        return boost::make_shared<const std::vector<tks::CFutureInstrumentDetailPtr> >();
     }
 
     boost::signals2::connection CInstrumentCenter::connectFutureInstrumentsChanged(std::function<void()> slot)
@@ -384,64 +439,157 @@ namespace tkd
         return impl->m_sigDailyKLineChanged.connect(slot);
     }
 
-    void CInstrumentCenter::setTradeDates(const set<r_int64>& tradeDates)
+    void CInstrumentCenter::setStockTradeDates(const set<r_int64>& tradeDates)
     {
         tku::WriteLock lk(impl->m_mutex);
-        impl->m_tradeDates = tradeDates;
-        if (!impl->m_tradeDates.empty())
+        impl->m_stockTradeDates = tradeDates;
+        if (!impl->m_stockTradeDates.empty())
         {
-            impl->m_nMaxTradeDate = *impl->m_tradeDates.rbegin();
+            impl->m_nMaxStockTradeDate = *impl->m_stockTradeDates.rbegin();
+        }
+        // 更新全局最大交易日
+        r_int64 nNewGlobal = std::max(impl->m_nMaxStockTradeDate, impl->m_nMaxFutureTradeDate);
+        if (nNewGlobal != impl->m_nMaxGlobalTradeDate)
+        {
+            impl->m_nMaxGlobalTradeDate = nNewGlobal;
+            lk.unlock();
+            impl->m_sigGlobalTradeDateChanged(nNewGlobal);
         }
     }
 
-    set<r_int64> CInstrumentCenter::getTradeDates() const
+    set<r_int64> CInstrumentCenter::getStockTradeDates() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return impl->m_tradeDates;
+        return impl->m_stockTradeDates;
     }
 
-    r_int64 CInstrumentCenter::getMaxTradeDate() const
+    r_int64 CInstrumentCenter::getMaxStockTradeDate() const
     {
         tku::ReadLock lk(impl->m_mutex);
-        return impl->m_nMaxTradeDate;
+        return impl->m_nMaxStockTradeDate;
     }
 
-    void CInstrumentCenter::setMaxTradeDate(r_int64 nDate)
+    void CInstrumentCenter::setMaxStockTradeDate(r_int64 nDate)
     {
         tku::WriteLock lk(impl->m_mutex);
-        impl->m_nMaxTradeDate = nDate;
+        impl->m_nMaxStockTradeDate = nDate;
     }
 
-    boost::signals2::connection CInstrumentCenter::connectTradeDateChanged(std::function<void(r_int64)> slot)
+    boost::signals2::connection CInstrumentCenter::connectStockTradeDateChanged(std::function<void(r_int64)> slot)
     {
-        return impl->m_sigTradeDateChanged.connect(slot);
+        return impl->m_sigStockTradeDateChanged.connect(slot);
     }
 
-    void CInstrumentCenter::notifyTradeDateChanged(r_int64 nDate)
+    void CInstrumentCenter::notifyStockTradeDateChanged(r_int64 nDate)
     {
-        setMaxTradeDate(nDate);
-        impl->m_sigTradeDateChanged(nDate);
+        tku::WriteLock lk(impl->m_mutex);
+        if (impl->m_nMaxStockTradeDate == nDate)
+            return;
+        r_int64 nOld = impl->m_nMaxStockTradeDate;
+        impl->m_nMaxStockTradeDate = nDate;
+        // 检查全局最大交易日是否变化
+        r_int64 nNewGlobal = std::max(impl->m_nMaxStockTradeDate, impl->m_nMaxFutureTradeDate);
+        bool bGlobalChanged = (nNewGlobal != impl->m_nMaxGlobalTradeDate);
+        if (bGlobalChanged)
+            impl->m_nMaxGlobalTradeDate = nNewGlobal;
+        lk.unlock();
+        LOGI("[DATA] trade date changed: {} -> {}", nOld, nDate);
+        impl->m_sigStockTradeDateChanged(nDate);
+        if (bGlobalChanged)
+        {
+            LOGI("[DATA] global trade date changed to {}", nNewGlobal);
+            impl->m_sigGlobalTradeDateChanged(nNewGlobal);
+        }
     }
 
-    boost::signals2::connection CInstrumentCenter::connectSubscribeTimeShare(std::function<void(r_uint64, bool)> slot)
+    void CInstrumentCenter::setFutureTradeDates(const set<r_int64>& tradeDates)
+    {
+        tku::WriteLock lk(impl->m_mutex);
+        impl->m_futureTradeDates = tradeDates;
+        if (!impl->m_futureTradeDates.empty())
+        {
+            impl->m_nMaxFutureTradeDate = *impl->m_futureTradeDates.rbegin();
+        }
+        // 更新全局最大交易日
+        r_int64 nNewGlobal = std::max(impl->m_nMaxStockTradeDate, impl->m_nMaxFutureTradeDate);
+        if (nNewGlobal != impl->m_nMaxGlobalTradeDate)
+        {
+            impl->m_nMaxGlobalTradeDate = nNewGlobal;
+            lk.unlock();
+            impl->m_sigGlobalTradeDateChanged(nNewGlobal);
+        }
+    }
+
+    set<r_int64> CInstrumentCenter::getFutureTradeDates() const
+    {
+        tku::ReadLock lk(impl->m_mutex);
+        return impl->m_futureTradeDates;
+    }
+
+    r_int64 CInstrumentCenter::getMaxFutureTradeDate() const
+    {
+        tku::ReadLock lk(impl->m_mutex);
+        return impl->m_nMaxFutureTradeDate;
+    }
+
+    boost::signals2::connection CInstrumentCenter::connectFutureTradeDateChanged(std::function<void(r_int64)> slot)
+    {
+        return impl->m_sigFutureTradeDateChanged.connect(slot);
+    }
+
+    void CInstrumentCenter::notifyFutureTradeDateChanged(r_int64 nDate)
+    {
+        tku::WriteLock lk(impl->m_mutex);
+        if (impl->m_nMaxFutureTradeDate == nDate)
+            return;
+        r_int64 nOld = impl->m_nMaxFutureTradeDate;
+        impl->m_nMaxFutureTradeDate = nDate;
+        // 检查全局最大交易日是否变化
+        r_int64 nNewGlobal = std::max(impl->m_nMaxStockTradeDate, impl->m_nMaxFutureTradeDate);
+        bool bGlobalChanged = (nNewGlobal != impl->m_nMaxGlobalTradeDate);
+        if (bGlobalChanged)
+            impl->m_nMaxGlobalTradeDate = nNewGlobal;
+        lk.unlock();
+        LOGI("[DATA] future trade date changed: {} -> {}", nOld, nDate);
+        impl->m_sigFutureTradeDateChanged(nDate);
+        if (bGlobalChanged)
+        {
+            LOGI("[DATA] global trade date changed to {}", nNewGlobal);
+            impl->m_sigGlobalTradeDateChanged(nNewGlobal);
+        }
+    }
+
+    r_int64 CInstrumentCenter::getMaxGlobalTradeDate() const
+    {
+        tku::ReadLock lk(impl->m_mutex);
+        return impl->m_nMaxGlobalTradeDate;
+    }
+
+    boost::signals2::connection CInstrumentCenter::connectGlobalTradeDateChanged(std::function<void(r_int64)> slot)
+    {
+        return impl->m_sigGlobalTradeDateChanged.connect(slot);
+    }
+
+    boost::signals2::connection CInstrumentCenter::connectSubscribeTimeShare(
+        std::function<void(const string&, const string&, bool)> slot)
     {
         return impl->m_sigTimeShareSubscribe.connect(slot);
     }
 
-    void CInstrumentCenter::subscribeTimeShare(r_uint64 uKey, bool bSubscribe)
+    void CInstrumentCenter::subscribeTimeShare(const string& strMarket, const string& strCode, bool bSubscribe)
     {
-        impl->m_sigTimeShareSubscribe(uKey, bSubscribe);
+        impl->m_sigTimeShareSubscribe(strMarket, strCode, bSubscribe);
     }
 
     boost::signals2::connection CInstrumentCenter::connectRequestDailyKLine(
-        std::function<void(r_uint64, r_int64, r_int64)> slot)
+        std::function<void(const string&, const string&, r_int64, r_int64)> slot)
     {
         return impl->m_sigRequestDailyKLine.connect(slot);
     }
 
-    void CInstrumentCenter::requestDailyKLine(r_uint64 uKey, r_int64 nStartDate, r_int64 nEndDate)
+    void CInstrumentCenter::requestDailyKLine(const string& strMarket, const string& strCode, r_int64 nStartDate, r_int64 nEndDate)
     {
-        impl->m_sigRequestDailyKLine(uKey, nStartDate, nEndDate);
+        impl->m_sigRequestDailyKLine(strMarket, strCode, nStartDate, nEndDate);
     }
 
     void CInstrumentCenter::setETFList(const string& strMarket,

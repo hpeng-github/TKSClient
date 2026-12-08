@@ -11,8 +11,8 @@ namespace tkb
         : IBaseTableDelegate(nColID, pBody)
         , m_colorUp(CLR_TABLE_FlashUp)
         , m_colorDown(CLR_TABLE_FlashDown)
-        , m_nMaxAlpha(120)
-        , m_nDecayMs(2000)    // 2 秒衰变
+        , m_nMaxAlpha(80)
+        , m_nDecayMs(1500)    // 1.5 秒衰变
     {
         m_elapsed.start();
     }

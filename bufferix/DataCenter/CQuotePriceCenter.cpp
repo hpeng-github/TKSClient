@@ -56,6 +56,11 @@ namespace tkd
         unordered_map<r_uint64, tks::CStockInstrumentPricePtr>      m_pending;
         std::mutex                                             m_pendingMutex;
 
+        // ── 期货 strand: 同上, 合并多次期货推送为一次扇出 ──────────
+        tku::CStrandPtr                                        m_pFuturePushStrand;
+        unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> m_pendingFuture;
+        std::mutex                                             m_pendingFutureMutex;
+
         /// 过滤变更价格, 返回匹配当前订阅的价格子集
         vector<tks::CStockInstrumentPricePtr> filterChangedPrices(
             const Subscription& sub,
@@ -96,6 +101,9 @@ namespace tkd
     CQuotePriceCenter::CQuotePriceCenter()
     {
         impl = boost::make_shared<CQuotePriceCenterPrivate>(this);
+        // 提前创建 strand (避免 updatePrices 多线程并发懒初始化竞争)
+        impl->m_pPushStrand = tku::CExecutorHub::instance()->createStrand(tku::POOL_QUOTE);
+        impl->m_pFuturePushStrand = tku::CExecutorHub::instance()->createStrand(tku::POOL_QUOTE);
     }
 
     CQuotePriceCenter::~CQuotePriceCenter()
@@ -172,11 +180,7 @@ namespace tkd
             }
         }
 
-        // 3. 懒初始化 strand
-        if (!impl->m_pPushStrand)
-            impl->m_pPushStrand = tku::CExecutorHub::instance()->createStrand(tku::POOL_QUOTE);
-
-        // 4. post 扇出到 strand (异步, 合并多次推送为一次扇出)
+        // 3. post 扇出到 strand (异步, 合并多次推送为一次扇出)
         impl->m_pPushStrand->post([this]() {
             // swap pending 到本地
             unordered_map<r_uint64, tks::CStockInstrumentPricePtr> localPending;
@@ -193,25 +197,86 @@ namespace tkd
                 tku::ReadLock lk(impl->m_subMutex);
                 subscriptions = impl->m_subscriptions;
             }
+            size_t nSubs = subscriptions.size();
 
-            // 按订阅过滤并分发
+            // 为 STOCK_LIST 订阅构建反向索引: key → [subscription indices]
+            // 避免每个 STOCK_LIST 订阅遍历全部变更价格 (N×M → M×平均匹配数)
+            unordered_map<r_uint64, vector<size_t>> reverseIndex;
+            vector<size_t> allSubIndices;    // ALL 类型订阅索引
+            vector<size_t> catSubIndices;    // CATEGORY 类型订阅索引
             bool bNeedCleanup = false;
-            for (size_t i = 0; i < subscriptions.size(); ++i)
+
+            for (size_t i = 0; i < nSubs; ++i)
             {
                 const boost::shared_ptr<CQuotePriceCenterPrivate::Subscription>& pSub = subscriptions[i];
                 if (!pSub || pSub->signal.empty())
                 {
-                    if (pSub)
-                        bNeedCleanup = true;
+                    if (pSub) bNeedCleanup = true;
                     continue;
                 }
-
-                vector<tks::CStockInstrumentPricePtr> matched =
-                    impl->filterChangedPrices(*pSub, localPending);
-
-                if (!matched.empty())
+                switch (pSub->filterType)
                 {
-                    pSub->signal(matched);
+                case CQuotePriceCenterPrivate::ALL:
+                    allSubIndices.push_back(i);
+                    break;
+                case CQuotePriceCenterPrivate::CATEGORY:
+                    catSubIndices.push_back(i);
+                    break;
+                case CQuotePriceCenterPrivate::STOCK_LIST:
+                    for (r_uint64 key : pSub->stockKeySet)
+                        reverseIndex[key].push_back(i);
+                    break;
+                }
+            }
+
+            // 每个 STOCK_LIST / CATEGORY 订阅的批量结果
+            vector<vector<tks::CStockInstrumentPricePtr>> batches(nSubs);
+
+            // ALL 订阅共用全量列表 (signal 取 const ref, 无需复制多份)
+            vector<tks::CStockInstrumentPricePtr> allPrices;
+            allPrices.reserve(localPending.size());
+
+            // 单次遍历全部变更价格
+            for (const std::pair<const r_uint64, tks::CStockInstrumentPricePtr>& pair : localPending)
+            {
+                const tks::CStockInstrumentPricePtr& pPrice = pair.second;
+                if (!pPrice)
+                    continue;
+
+                allPrices.push_back(pPrice);
+
+                // CATEGORY: 按 m_uSecurityID 过滤 (仅遍历 CATEGORY 订阅, 非 全部订阅)
+                for (size_t subIdx : catSubIndices)
+                {
+                    const auto& pSub = subscriptions[subIdx];
+                    if (tkq::matchCategory(pPrice->m_stock.m_uSecurityID, pSub->categoryFilter))
+                        batches[subIdx].push_back(pPrice);
+                }
+
+                // STOCK_LIST: 反向索引 O(1) 查找
+                auto it = reverseIndex.find(pair.first);
+                if (it != reverseIndex.end())
+                {
+                    for (size_t subIdx : it->second)
+                        batches[subIdx].push_back(pPrice);
+                }
+            }
+
+            // 分发
+            for (size_t i = 0; i < nSubs; ++i)
+            {
+                const boost::shared_ptr<CQuotePriceCenterPrivate::Subscription>& pSub = subscriptions[i];
+                if (!pSub || pSub->signal.empty())
+                    continue;
+
+                if (pSub->filterType == CQuotePriceCenterPrivate::ALL)
+                {
+                    if (!allPrices.empty())
+                        pSub->signal(allPrices);
+                }
+                else if (!batches[i].empty())
+                {
+                    pSub->signal(batches[i]);
                 }
             }
 
@@ -248,26 +313,62 @@ namespace tkd
         return static_cast<r_int32>(impl->m_prices.size());
     }
 
+    void CQuotePriceCenter::clearAllPrices()
+    {
+        clearStockPrices();
+        clearFuturePrices();
+        LOGI("[PRICE] clearAllPrices: all stock + future prices cleared");
+    }
+
+    void CQuotePriceCenter::clearStockPrices()
+    {
+        tku::WriteLock lk(impl->m_priceMutex);
+        impl->m_prices.clear();
+        LOGI("[PRICE] clearStockPrices: stock prices cleared");
+    }
+
+    void CQuotePriceCenter::clearFuturePrices()
+    {
+        tku::WriteLock lk(impl->m_futurePriceMutex);
+        impl->m_futurePrices.clear();
+        LOGI("[PRICE] clearFuturePrices: future prices cleared");
+    }
+
     // ── 期货价格存储 (独立于股票) ────────────────────────────────
     void CQuotePriceCenter::updateFuturePrices(const unordered_map<r_uint64, tks::CFutureInstrumentPricePtr>& changedPrices)
     {
         if (changedPrices.empty())
             return;
 
-        // 1. 合并到存储
-        vector<tks::CFutureInstrumentPricePtr> changedVec;
-        changedVec.reserve(changedPrices.size());
+        // 1. 合并到存储 + 累积到 pending
         {
             tku::WriteLock lk(impl->m_futurePriceMutex);
             for (const std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : changedPrices)
-            {
                 impl->m_futurePrices[pair.first] = pair.second;
-                changedVec.push_back(pair.second);
-            }
+        }
+        {
+            std::lock_guard<std::mutex> lk(impl->m_pendingFutureMutex);
+            for (const std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : changedPrices)
+                impl->m_pendingFuture[pair.first] = pair.second;
         }
 
-        // 2. 通知订阅者
-        impl->m_sigFuturePriceChanged(changedVec);
+        // 2. post 扇出到 strand (异步, 合并多次推送为一次扇出)
+        impl->m_pFuturePushStrand->post([this]() {
+            unordered_map<r_uint64, tks::CFutureInstrumentPricePtr> localPending;
+            {
+                std::lock_guard<std::mutex> lk(impl->m_pendingFutureMutex);
+                localPending.swap(impl->m_pendingFuture);
+            }
+            if (localPending.empty())
+                return;
+
+            vector<tks::CFutureInstrumentPricePtr> changedVec;
+            changedVec.reserve(localPending.size());
+            for (const std::pair<const r_uint64, tks::CFutureInstrumentPricePtr>& pair : localPending)
+                changedVec.push_back(pair.second);
+
+            impl->m_sigFuturePriceChanged(changedVec);
+        });
     }
 
     tks::CFutureInstrumentPricePtr CQuotePriceCenter::getFuturePrice(r_uint64 uKey) const

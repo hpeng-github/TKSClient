@@ -22,6 +22,7 @@
     <ClCompile Include="CInstrumentCenter.cpp" />
     <ClCompile Include="CQuotePriceCenter.cpp" />
     <ClCompile Include="CMarketStatsCollector.cpp" />
+    <ClCompile Include="CFutureStatsCollector.cpp" />
     <ClCompile Include="CWatchlistManager.cpp" />
     <ClCompile Include="DataCenter.cpp" />
     <ClCompile Include="stdafx.cpp">
@@ -39,6 +40,7 @@
     <ClInclude Include="CInstrumentCenter.h" />
     <ClInclude Include="CQuotePriceCenter.h" />
     <ClInclude Include="CMarketStatsCollector.h" />
+    <ClInclude Include="CFutureStatsCollector.h" />
     <ClInclude Include="CWatchlistManager.h" />
     <ClInclude Include="DataCenter.h" />
   </ItemGroup>

@@ -13,7 +13,8 @@
 
 namespace tkc
 {
-    static const r_int32 segIconChars[] = {
+    // 股票默认图标
+    static const r_int32 s_stockIconChars[] = {
         fa::fa_globe,       // 全市场
         fa::fa_chart_line,  // 沪A
         fa::fa_chart_bar,   // 深A
@@ -23,7 +24,24 @@ namespace tkc
         fa::fa_random,      // 可转债
         fa::fa_star,        // 自选
     };
-    static const QColor segIconColors[] = {
+    static const QColor s_stockIconColors[] = {
+        QColor("#4A90D9"), QColor("#E74C3C"), QColor("#3498DB"),
+        QColor("#9B59B6"), QColor("#1ABC9C"), QColor("#2ECC71"),
+        QColor("#E67E22"), QColor("#F39C12"),
+    };
+
+    // 期货图标
+    static const r_int32 s_futureIconChars[] = {
+        fa::fa_globe,       // 全市场
+        fa::fa_building,    // 中金所
+        fa::fa_industry,    // 上期所
+        fa::fa_warehouse,   // 大商所
+        fa::fa_store,       // 郑商所
+        fa::fa_oil_can,     // 能源中心
+        fa::fa_city,        // 广期所
+        fa::fa_star,        // 自选
+    };
+    static const QColor s_futureIconColors[] = {
         QColor("#4A90D9"), QColor("#E74C3C"), QColor("#3498DB"),
         QColor("#9B59B6"), QColor("#1ABC9C"), QColor("#2ECC71"),
         QColor("#E67E22"), QColor("#F39C12"),
@@ -45,9 +63,32 @@ namespace tkc
         for (r_int32 i = 0; i < 8; ++i)
         {
             QVariantMap iconOpts;
-            iconOpts["color"] = QVariant::fromValue(segIconColors[i]);
-            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, segIconChars[i], iconOpts);
+            iconOpts["color"] = QVariant::fromValue(s_stockIconColors[i]);
+            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, s_stockIconChars[i], iconOpts);
         }
+    }
+
+    void CMarketSegmentTable::recacheIcons()
+    {
+        const r_int32* pChars = s_stockIconChars;
+        const QColor* pColors = s_stockIconColors;
+
+        if (m_eDomain == tkq::TKSD_FUTURE || m_eDomain == tkq::TKSD_OPTION)
+        {
+            pChars = s_futureIconChars;
+            pColors = s_futureIconColors;
+        }
+
+        r_int32 nCount = 8;
+        m_cachedIcons.clear();
+        m_cachedIcons.resize(nCount);
+        for (r_int32 i = 0; i < nCount; ++i)
+        {
+            QVariantMap iconOpts;
+            iconOpts["color"] = QVariant::fromValue(pColors[i]);
+            m_cachedIcons[i] = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, pChars[i], iconOpts);
+        }
+        update();
     }
 
     void CMarketSegmentTable::cacheFonts()
@@ -68,6 +109,18 @@ namespace tkc
     {
         m_customNames = names;
         update();
+    }
+
+    void CMarketSegmentTable::setSegmentDefs(const std::vector<tkd::SegmentDef>& segs)
+    {
+        m_segmentDefs = segs;
+        update();
+    }
+
+    void CMarketSegmentTable::setDomain(tkq::ESecurityDomain eDomain)
+    {
+        m_eDomain = eDomain;
+        recacheIcons();
     }
 
     void CMarketSegmentTable::paintEvent(QPaintEvent* e)
@@ -131,8 +184,9 @@ namespace tkc
         p.setPen(QPen(clrLine, 1));
         p.drawLine(nPad, nHeaderH, nW - nPad, nHeaderH);
 
-        // 数据行
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        // 板块定义: 优先使用外部设置的, 否则回退到股票默认
+        const std::vector<tkd::SegmentDef>& segs = m_segmentDefs.empty()
+            ? tkd::CMarketStatsCollector::segments() : m_segmentDefs;
         r_int32 nRows = (r_int32)segs.size();
 
         for (r_int32 i = 0; i < nRows && i < (r_int32)m_segStats.size(); ++i)
@@ -236,7 +290,8 @@ namespace tkc
 
         // 确定行 (板块索引)
         r_int32 nRow = (nY - nHeaderH) / nRowH;
-        const std::vector<tkd::SegmentDef>& segs = tkd::CMarketStatsCollector::segments();
+        const std::vector<tkd::SegmentDef>& segs = m_segmentDefs.empty()
+            ? tkd::CMarketStatsCollector::segments() : m_segmentDefs;
         if (nRow < 0 || nRow >= (r_int32)segs.size())
         {
             tkb::CWidget::mousePressEvent(e);
@@ -288,6 +343,7 @@ namespace tkc
         criteria.nSegmentIndex = nRow;
         criteria.nStatus = nStatus;
         criteria.nBucket = -1;
+        criteria.eDomain = m_eDomain;
 
         QPoint globalPos = e->globalPos();
         CStockFilterPopup* pPopup = new CStockFilterPopup(criteria, globalPos, nullptr);

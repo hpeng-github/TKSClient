@@ -31,6 +31,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cmath>
+#include <fmt/format.h>
 
 namespace tksc
 {
@@ -54,12 +55,17 @@ namespace tksc
     static constexpr const char* FN_VOLUME      = "1";  // 成交量 (INT64)
     static constexpr const char* FN_AVG_PRICE   = "2";  // 均价 (DOUBLE, amount/vol编码)
     static constexpr const char* FN_OPEN_INT    = "3";  // 持仓量 (INT64)
+    static constexpr const char* FN_PE2         = "7";  // 动态市盈率 (放大100倍)
     static constexpr const char* FN_AMOUNT2     = "i";  // 成交额(保留百位, 还原×100)
     static constexpr const char* FN_OPEN        = "8";  // 开盘价 (DOUBLE)
     static constexpr const char* FN_HIGH        = "9";  // 最高价 (DOUBLE)
     static constexpr const char* FN_LOW         = "a";  // 最低价 (DOUBLE)
     static constexpr const char* FN_LAST_CLOSE  = "c";  // 前收价 (DOUBLE)
     static constexpr const char* FN_BID_PRICE   = "d";  // 申买价 (多档 DOUBLE)
+    static constexpr const char* FN_COMM_RATIO  = "113"; // 委比 (放大100倍)
+    static constexpr const char* FN_COMM_DIFF   = "114"; // 委差 (INT64)
+    static constexpr const char* FN_TURNOVER    = "122"; // 换手率 (放大100倍)
+    static constexpr const char* FN_TRADE_COUNT = "5";  // 成交笔数 (INT64)
     static constexpr const char* FN_BID_VOLUME  = "e";  // 申买量 (多档 INT64)
     static constexpr const char* FN_ASK_PRICE   = "f";  // 申卖价 (多档 DOUBLE)
     static constexpr const char* FN_ASK_VOLUME  = "g";  // 申卖量 (多档 INT64)
@@ -143,10 +149,14 @@ namespace tksc
         if (nLen < 12)
             return false;
 
-        // padded buffer (jsoncons 不含 subtype, offset=0 即可)
-        std::vector<r_uint8> padded(nLen + 4096, 0);
-        memcpy(padded.data(), bsv.data(), nLen);
-        const r_uint8* pData = padded.data();
+        // H3: thread_local 复用 padded buffer, 避免每次推送每字段分配 vector
+        static thread_local std::vector<r_uint8> tls_padded;
+        r_uint32 nNeed = nLen + 4096;
+        if (tls_padded.size() < nNeed)
+            tls_padded.resize(nNeed);
+        memset(tls_padded.data() + nLen, 0, 4096);
+        memcpy(tls_padded.data(), bsv.data(), nLen);
+        const r_uint8* pData = tls_padded.data();
 
         // 方法1: decompressNewT (我们服务器全量用此格式, 先试避免误读)
         {
@@ -194,18 +204,23 @@ namespace tksc
     bool CMirrorDecoder::decompressV64(const json& content, const std::string& fieldName,
                                        std::vector<r_int64>& outVec)
     {
-        if (!content.contains(fieldName) || !content[fieldName].is_byte_string())
+        const json& field = content.at_or_null(fieldName);
+        if (!field.is_byte_string())
             return false;
 
-        jsoncons::byte_string_view bsv = content[fieldName].as_byte_string_view();
+        jsoncons::byte_string_view bsv = field.as_byte_string_view();
         r_uint32 nLen = static_cast<r_uint32>(bsv.size());
         if (nLen < 12)
             return false;
 
-        // padded buffer (jsoncons 不含 subtype, offset=0)
-        std::vector<r_uint8> padded(nLen + 4096, 0);
-        memcpy(padded.data(), bsv.data(), nLen);
-        const r_uint8* pData = padded.data();
+        // padded buffer — thread_local 复用, 避免每次推送每字段分配 vector
+        static thread_local std::vector<r_uint8> tls_padded64;
+        r_uint32 nNeed = nLen + 4096;
+        if (tls_padded64.size() < nNeed)
+            tls_padded64.resize(nNeed);
+        memset(tls_padded64.data() + nLen, 0, 4096);
+        memcpy(tls_padded64.data(), bsv.data(), nLen);
+        const r_uint8* pData = tls_padded64.data();
 
         // 方法1: decompressNewT (我们服务器全量用此格式, 先试避免误读)
         {
@@ -281,8 +296,7 @@ namespace tksc
     // ═══════════════════════════════════════════════════════════════════
 
     bool CMirrorDecoder::decompressField(const FieldInfo& fi, const json& content,
-                                         std::vector<r_int64>& out64,
-                                         std::vector<r_int32>& out32)
+                                         std::vector<r_int64>& out64)
     {
         if (fi.b64)
         {
@@ -290,6 +304,7 @@ namespace tksc
         }
         else
         {
+            std::vector<r_int32> out32;
             bool bOk = decompressV32(content, fi.name, out32);
             if (bOk && !out32.empty())
             {
@@ -380,23 +395,49 @@ namespace tksc
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    //  applyFields — 对齐 demo handler 循环
+    //  buildFieldData — 预解析字段数据指针
+    //  一次遍历 m_fields, 从 v64Map 中取出每个字段的 vector 指针,
+    //  消除 applyFields 内每股票每字段的字符串 map 查找
+    // ═══════════════════════════════════════════════════════════════════
+
+    std::vector<CMirrorDecoder::FieldData> CMirrorDecoder::buildFieldData(
+        const std::unordered_map<std::string, std::vector<r_int64> >& v64Map)
+    {
+        std::vector<FieldData> result;
+        result.reserve(m_fields.size());
+
+        for (const FieldInfo& field : m_fields)
+        {
+            FieldData fd;
+            fd.fi = &field;
+
+            std::unordered_map<std::string, std::vector<r_int64> >::const_iterator it =
+                v64Map.find(field.name);
+            if (it != v64Map.end())
+                fd.data = &it->second;
+
+            if (!field.refField.empty())
+            {
+                std::unordered_map<std::string, std::vector<r_int64> >::const_iterator refIt =
+                    v64Map.find(field.refField);
+                if (refIt != v64Map.end())
+                    fd.refData = &refIt->second;
+            }
+
+            result.push_back(fd);
+        }
+        return result;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    //  applyFields — 对齐 demo handler 循环 (优化: 用预解析 FieldData)
     //  bIncremental=false: 全量/新股票, 所有字段直接赋值 (bInc=false)
     //  bIncremental=true:  增量, 按字段级 field.bInc 决定累加/替换 (Bug 1)
-    //
-    //  修复清单:
-    //    Bug 1:  按字段级 bInc 决定累加/替换 (不再全局 bUseFieldInc)
-    //    Bug 2:  增量模式循环所有 m_size 档位 (不再只更新 level 0)
-    //    Bug 3:  成交额 ×100 因子 (amount = tick * dPT * vol * 100)
-    //    Bug 4:  增量成交额: 累积 raw tick 到 snap.m_nAmountPriceTick, 再计算 amount
-    //    Bug 6:  delta-from-any refField (不再只处理 refField=="a")
-    //    Bug 10: INVALID_TICK (-5000) 检查
     // ═══════════════════════════════════════════════════════════════════
 
     void CMirrorDecoder::applyFields(bool bIncremental, r_int64 id, r_int32 index,
                                      StockSnap& snap, tks::CStockInstrumentPricePtr& ptrPrice,
-                                     const std::map<std::string, std::vector<r_int32> >& v32Map,
-                                     const std::map<std::string, std::vector<r_int64> >& v64Map)
+                                     const std::vector<FieldData>& fieldDataList)
     {
         // 全部 per-stock 状态直接从 snap 取 (一次 find 搞定)
         double dPT = snap.m_dPT;
@@ -405,7 +446,7 @@ namespace tksc
         // Bug 5: 档位数来自 m_size (从 F["N"] 解析), 限制为 CStockInstrumentPrice 的 5 档
         r_int32 nLevels = (m_size < 5) ? m_size : 5;
 
-        // 全量模式: 初始化买卖盘为 0 (CStockInstrumentPrice 不保证零初始化)
+        // 全量模式: 初始化买卖盘为 0 (CStockInstrumentPrice 构造函数用 max() 做哨兵)
         if (!bIncremental)
         {
             ptrPrice->m_dBidPrice1 = 0; ptrPrice->m_dBidPrice2 = 0;
@@ -421,6 +462,8 @@ namespace tksc
             ptrPrice->m_dAskVolume3 = 0; ptrPrice->m_dAskVolume4 = 0;
             ptrPrice->m_dAskVolume5 = 0;
             ptrPrice->m_dAmount = 0;
+            // 委比/委差: 由下方 calcCommRatioDiff 用五档买卖量本地计算, 无需初始化
+            // 换手率: NewMirror 不推送, 保留构造函数 max() 哨兵, UI 判断后显示 "--"
         }
 
         // 买卖盘指针
@@ -450,162 +493,163 @@ namespace tksc
         bool bHasAmountDirect = false;
         bool bAmountDirectInc = false;
 
-        for (const FieldInfo& field : m_fields)
+        for (const FieldData& fd : fieldDataList)
         {
+            const FieldInfo& field = *fd.fi;
             const std::string& name = field.name;
 
-            // Bug 1: 按字段级 bInc 决定累加/替换
-            // bIncremental=false (全量): bInc 始终 false → 直接赋值
-            // bIncremental=true  (增量): bInc = field.bInc → 该字段是否为增量
             bool bInc = bIncremental ? field.bInc : false;
 
-            // 查找字段数据
-            std::map<std::string, std::vector<r_int64> >::const_iterator it = v64Map.find(name);
-            if (it == v64Map.end() || index >= (r_int32)it->second.size())
+            // 直接用预解析指针, 不做字符串 map 查找
+            if (!fd.data || index >= (r_int32)fd.data->size())
                 continue;
-            r_int64 tickVal = it->second[index];
+            r_int64 tickVal = (*fd.data)[index];
 
-            // Bug 6: delta-from-any refField — 查找参考字段的 raw tick 值
+            // 存储原始字段值 (H5: 固定结构替代 std::map, 避免 per-tick 堆分配)
+            // bInc 字段需累加 (增量推送时 tickVal 是 delta, 不是绝对值)
+            if (name.size() == 1)
+            {
+                switch (name[0])
+                {
+                case '3':
+                    if (bInc) snap.rawFields.nOpenInterest += tickVal;
+                    else      snap.rawFields.nOpenInterest = tickVal;
+                    snap.rawFields.bHasOI = true;
+                    break;
+                case '4':
+                    if (bInc) snap.rawFields.nLastSettlement += tickVal;
+                    else      snap.rawFields.nLastSettlement = tickVal;
+                    snap.rawFields.bHasPreSettle = true;
+                    break;
+                case 'b':
+                    if (bInc) snap.rawFields.nSettlement += tickVal;
+                    else      snap.rawFields.nSettlement = tickVal;
+                    snap.rawFields.bHasSettle = true;
+                    break;
+                case 'q':
+                    if (bInc) snap.rawFields.nEstSettlement += tickVal;
+                    else      snap.rawFields.nEstSettlement = tickVal;
+                    snap.rawFields.bHasEstSettle = true;
+                    break;
+                default: break;
+                }
+            }
+
+            // Bug 6: delta-from-any refField — 用预解析指针
             r_int64 nRef = 0;
-            if (!field.refField.empty())
-            {
-                std::map<std::string, std::vector<r_int64> >::const_iterator refIt = v64Map.find(field.refField);
-                if (refIt != v64Map.end() && index < (r_int32)refIt->second.size())
-                    nRef = refIt->second[index];
-            }
+            if (!field.refField.empty() && fd.refData && index < (r_int32)fd.refData->size())
+                nRef = (*fd.refData)[index];
 
-            // ── delta-from-other 价格字段 (lastPrice "0", open "8", high "9") ──
-            // 全量: price = (nRef + tickVal) * dPT
-            // 增量+bInc:    price += tickVal * dPT  (不加 nRef, 纯 delta)
-            // 增量+!bInc:   price = (nRef + tickVal) * dPT  (绝对值, 需 nRef)
-            if (name == FN_LAST_PRICE)  // "0"
+            // H6: switch 替代 if-else 字段名比较链 (单字符字段)
+            if (name.size() != 1)
+                continue;
+
+            switch (name[0])
             {
-                // Bug 10: 无效值检查
-                if (tickVal == INVALID_TICK)
-                    continue;
-                if (bInc)
-                    ptrPrice->m_dLastPrice += tickVal * dPT;
-                else
-                    ptrPrice->m_dLastPrice = (nRef + tickVal) * dPT;
-            }
-            else if (name == FN_OPEN)  // "8"
-            {
-                if (tickVal == INVALID_TICK)
-                    continue;
-                if (bInc)
-                    ptrPrice->m_dOpenPrice += tickVal * dPT;
-                else
-                    ptrPrice->m_dOpenPrice = (nRef + tickVal) * dPT;
-            }
-            else if (name == FN_HIGH)  // "9"
-            {
-                if (tickVal == INVALID_TICK)
-                    continue;
-                if (bInc)
-                    ptrPrice->m_dHighestPrice += tickVal * dPT;
-                else
-                    ptrPrice->m_dHighestPrice = (nRef + tickVal) * dPT;
-            }
-            // ── 绝对值价格字段 (low "a", lastClose "c") ──
-            // 这些字段没有 refField, 直接 tickVal * dPT
-            else if (name == FN_LOW)  // "a"
-            {
-                // Bug 10: restoreInvalid 返回 0 表示无效
-                double val = restoreInvalid(tickVal, dPT);
-                if (bInc)
-                    ptrPrice->m_dLowestPrice += val;
-                else
-                    ptrPrice->m_dLowestPrice = val;
-            }
-            else if (name == FN_LAST_CLOSE)  // "c"
-            {
-                double val = restoreInvalid(tickVal, dPT);
-                if (bInc)
-                    dLastClose += val;
-                else
-                    dLastClose = val;
-            }
-            // ── 成交额字段 "2" — amount/(dPT*vol*100) 编码的 tick 值 ──
-            else if (name == FN_AVG_PRICE)  // "2"
-            {
-                if (bInc)
-                    avgPriceTickDelta += tickVal;
-                else
-                    avgPriceTickAbs = tickVal;
+            case '0': // FN_LAST_PRICE — delta-from-other
+                if (tickVal == INVALID_TICK) break;
+                if (bInc) ptrPrice->m_dLastPrice += tickVal * dPT;
+                else      ptrPrice->m_dLastPrice = (nRef + tickVal) * dPT;
+                break;
+            case '8': // FN_OPEN — delta-from-other
+                if (tickVal == INVALID_TICK) break;
+                if (bInc) ptrPrice->m_dOpenPrice += tickVal * dPT;
+                else      ptrPrice->m_dOpenPrice = (nRef + tickVal) * dPT;
+                break;
+            case '9': // FN_HIGH — delta-from-other
+                if (tickVal == INVALID_TICK) break;
+                if (bInc) ptrPrice->m_dHighestPrice += tickVal * dPT;
+                else      ptrPrice->m_dHighestPrice = (nRef + tickVal) * dPT;
+                break;
+            case 'a': // FN_LOW — 绝对值
+                {
+                    double val = restoreInvalid(tickVal, dPT);
+                    if (bInc) ptrPrice->m_dLowestPrice += val;
+                    else      ptrPrice->m_dLowestPrice = val;
+                }
+                break;
+            case 'c': // FN_LAST_CLOSE — 绝对值
+                {
+                    double val = restoreInvalid(tickVal, dPT);
+                    if (bInc) dLastClose += val;
+                    else      dLastClose = val;
+                }
+                break;
+            case '2': // FN_AVG_PRICE — 成交额 tick
+                if (bInc) avgPriceTickDelta += tickVal;
+                else      avgPriceTickAbs = tickVal;
                 bHasAvgPrice = true;
                 bAvgPriceInc = bInc;
-            }
-            // ── 成交额字段 "i" — amount/100 编码的 tick 值 ──
-            else if (name == FN_AMOUNT2)  // "i"
-            {
-                double val = static_cast<double>(tickVal) * 100.0;
-                if (bInc)
-                    amountDirectDelta += val;
-                else
-                    amountDirectAbs = val;
-                bHasAmountDirect = true;
-                bAmountDirectInc = bInc;
-            }
-            // ── 成交量 (INT64) ──
-            else if (name == FN_VOLUME)  // "1"
-            {
-                double val = static_cast<double>(tickVal);
-                if (bInc)
-                    ptrPrice->m_dVolume += val;
-                else
-                    ptrPrice->m_dVolume = val;
-            }
-            // ── NewMirror 交错格式: 字段 "d" 包含 [bidP,askP,bidV,askV] × N档 ──
-            // packSize=4, 每只股票占 PACK * nLevels 个元素
-            // Level 0: 绝对值; Level j>0: 价格=前档±delta, 量=绝对值
-            else if (name == FN_BID_PRICE)  // "d"
-            {
-                const r_int32 PACK = 4;    // bidP, askP, bidV, askV
-                const r_int32 STRIDE = PACK * nLevels;
-
-                r_int32 base = index * STRIDE;
-
-                if (bInc)
+                break;
+            case 'i': // FN_AMOUNT2 — 成交额/100 tick
                 {
-                    // Bug 2: 增量模式循环所有档位 (不再只更新 level 0)
-                    for (r_int32 lv = 0; lv < nLevels; ++lv)
-                    {
-                        r_int32 off = base + lv * PACK;
-                        if (off + PACK > (r_int32)it->second.size())
-                            break;
-                        *pBidP[lv] += restoreInvalid(it->second[off + 0], dPT);
-                        *pAskP[lv] += restoreInvalid(it->second[off + 1], dPT);
-                        *pBidV[lv] += static_cast<double>(it->second[off + 2]);
-                        *pAskV[lv] += static_cast<double>(it->second[off + 3]);
-                    }
+                    double val = static_cast<double>(tickVal) * 100.0;
+                    if (bInc) amountDirectDelta += val;
+                    else      amountDirectAbs = val;
+                    bHasAmountDirect = true;
+                    bAmountDirectInc = bInc;
                 }
-                else
+                break;
+            case '1': // FN_VOLUME
                 {
-                    // 全量: 解码全部 nLevels 档
-                    if (base + STRIDE <= (r_int32)it->second.size())
+                    double val = static_cast<double>(tickVal);
+                    if (bInc) ptrPrice->m_dVolume += val;
+                    else      ptrPrice->m_dVolume = val;
+                }
+                break;
+            case '7': // FN_PE2 (放大100倍)
+                ptrPrice->m_dPE2 = static_cast<double>(tickVal) / 100.0;
+                break;
+            case '5': // FN_TRADE_COUNT (未声明, 跳过)
+                break;
+            case 'd': // FN_BID_PRICE — 交错格式 [bidP,askP,bidV,askV] × N档
+                {
+                    const r_int32 PACK = 4;
+                    const r_int32 STRIDE = PACK * nLevels;
+                    r_int32 base = index * STRIDE;
+                    const std::vector<r_int64>& dvec = *fd.data;
+
+                    if (bInc)
                     {
-                        r_int64 bidP = it->second[base + 0];
-                        r_int64 askP = it->second[base + 1];
-
-                        *pBidP[0] = restoreInvalid(bidP, dPT);
-                        *pAskP[0] = restoreInvalid(askP, dPT);
-                        *pBidV[0] = static_cast<double>(it->second[base + 2]);
-                        *pAskV[0] = static_cast<double>(it->second[base + 3]);
-
-                        for (r_int32 lv = 1; lv < nLevels; ++lv)
+                        for (r_int32 lv = 0; lv < nLevels; ++lv)
                         {
                             r_int32 off = base + lv * PACK;
-                            bidP -= it->second[off + 0];  // 买价递减
-                            askP += it->second[off + 1];  // 卖价递增
-                            *pBidP[lv] = restoreInvalid(bidP, dPT);
-                            *pAskP[lv] = restoreInvalid(askP, dPT);
-                            *pBidV[lv] = static_cast<double>(it->second[off + 2]);
-                            *pAskV[lv] = static_cast<double>(it->second[off + 3]);
+                            if (off + PACK > (r_int32)dvec.size())
+                                break;
+                            *pBidP[lv] += restoreInvalid(dvec[off + 0], dPT);
+                            *pAskP[lv] += restoreInvalid(dvec[off + 1], dPT);
+                            *pBidV[lv] += static_cast<double>(dvec[off + 2]);
+                            *pAskV[lv] += static_cast<double>(dvec[off + 3]);
+                        }
+                    }
+                    else
+                    {
+                        if (base + STRIDE <= (r_int32)dvec.size())
+                        {
+                            r_int64 bidP = dvec[base + 0];
+                            r_int64 askP = dvec[base + 1];
+                            *pBidP[0] = restoreInvalid(bidP, dPT);
+                            *pAskP[0] = restoreInvalid(askP, dPT);
+                            *pBidV[0] = static_cast<double>(dvec[base + 2]);
+                            *pAskV[0] = static_cast<double>(dvec[base + 3]);
+
+                            for (r_int32 lv = 1; lv < nLevels; ++lv)
+                            {
+                                r_int32 off = base + lv * PACK;
+                                bidP -= dvec[off + 0];
+                                askP += dvec[off + 1];
+                                *pBidP[lv] = restoreInvalid(bidP, dPT);
+                                *pAskP[lv] = restoreInvalid(askP, dPT);
+                                *pBidV[lv] = static_cast<double>(dvec[off + 2]);
+                                *pAskV[lv] = static_cast<double>(dvec[off + 3]);
+                            }
                         }
                     }
                 }
+                break;
+            default:
+                break;
             }
-            // 其他字段 (stockStatus "h", openInt "3", PE2 "7", iopv "n", priceEx "j" 等) 忽略
         }
 
         // ── 成交额结算 (Bug 3 & 4) ──
@@ -644,6 +688,20 @@ namespace tksc
         {
             ptrPrice->m_dUpDown = ptrPrice->m_dLastPrice - dLastClose;
             ptrPrice->m_dUpDownRate = (ptrPrice->m_dUpDown / dLastClose) * 100.0;
+        }
+
+        // ── 本地计算委比/委差 (NewMirror 不推送 "113"/"114") ──────────
+        // 委差 = Σ(五档委买量) - Σ(五档委卖量)
+        // 委比 = 委差 / (Σ(五档委买量) + Σ(五档委卖量)) × 100
+        {
+            double dBidVolSum = *pBidV[0] + *pBidV[1] + *pBidV[2] + *pBidV[3] + *pBidV[4];
+            double dAskVolSum = *pAskV[0] + *pAskV[1] + *pAskV[2] + *pAskV[3] + *pAskV[4];
+            ptrPrice->m_dCommDiff = dBidVolSum - dAskVolSum;
+            double dTotal = dBidVolSum + dAskVolSum;
+            if (dTotal > 0)
+                ptrPrice->m_dCommRatio = (ptrPrice->m_dCommDiff / dTotal) * 100.0;
+            else
+                ptrPrice->m_dCommRatio = 0;
         }
     }
 
@@ -719,12 +777,23 @@ namespace tksc
 
         // ── 3. 解析 code 映射 ──
         bool bCodeToInt = false;
-        char cFormat[32] = "%06d";
+        r_int32 nCodeLen = 0;
+        std::vector<std::string> vStrCodes;  // "S" 字符串代码数组 (期货等非数字代码)
         if (info.contains(XT_KEY_CODELEN))
         {
             bCodeToInt = true;
-            r_int32 nCodeLen = info[XT_KEY_CODELEN].as<r_int32>();
-            std::snprintf(cFormat, sizeof(cFormat), "%%0%dd", nCodeLen);
+            nCodeLen = info[XT_KEY_CODELEN].as<r_int32>();
+        }
+        else if (info.contains("S") && info["S"].is_array())
+        {
+            // 期货等非数字代码: 从 "S" 字符串数组读取
+            for (const json& codeVal : info["S"].array_range())
+            {
+                if (codeVal.is_string())
+                    vStrCodes.push_back(codeVal.as<std::string>());
+                else
+                    vStrCodes.emplace_back();
+            }
         }
 
         // ── 4. 解压 IDs ──
@@ -749,7 +818,6 @@ namespace tksc
             LOGE("[DECODE] decodeFull: idCount={} != codeSize={}, offset misread", idCount, codeSize);
             return false;
         }
-        LOGI("[DECODE] decodeFull: market={} codeSize={} idCount={}", strMarket, codeSize, idCount);
 
         // ── 5. 解压 P 列 (per-stock priceTick) ──
         m_vPriceTicks.clear();
@@ -757,23 +825,25 @@ namespace tksc
             decompressV64(content, "P", m_vPriceTicks);
 
         // ── 6. 解压所有字段列 (Bug 7: 使用 decompressField 按 b64 选择 V32/V64) ──
-        std::map<std::string, std::vector<r_int32> > v32Map;
-        std::map<std::string, std::vector<r_int64> > v64Map;
+        std::unordered_map<std::string, std::vector<r_int64> > v64Map;
 
         for (const FieldInfo& field : m_fields)
         {
             std::vector<r_int64> out64;
-            std::vector<r_int32> out32;
-            if (decompressField(field, content, out64, out32) && !out64.empty())
+            if (decompressField(field, content, out64) && !out64.empty())
                 v64Map[field.name] = std::move(out64);
-            // ref 字段 (i/v/k/l 等) 可能不在 content 中, demo 同样静默跳过
         }
+
+        // 预解析字段数据指针 (消除 applyFields 内字符串 map 查找)
+        std::vector<FieldData> fieldDataList = buildFieldData(v64Map);
 
         // ── 7. 构建 CStockInstrumentPrice (对齐 demo doDecompressFull 循环) ──
         m_idToKey.clear();
         m_snapMap.clear();
+        m_idToKey.reserve(codeSize);
+        m_keyToId.reserve(codeSize);
+        m_snapMap.reserve(codeSize);
 
-        char cBuf[32];
         for (r_uint32 i = 0; i < idCount; ++i)
         {
             r_int64 id = vIds[i];
@@ -783,21 +853,24 @@ namespace tksc
             if (!m_vPriceTicks.empty() && i < m_vPriceTicks.size() && m_nPT > 0)
                 snap.m_dPT = static_cast<double>(m_vPriceTicks[i]) / static_cast<double>(m_nPT);
 
-            // code 字符串
+            // code 字符串 (用 fmt 替代 snprintf, 快 3-5 倍)
             std::string strCode;
             if (bCodeToInt)
             {
-                std::snprintf(cBuf, sizeof(cBuf), cFormat, static_cast<r_int32>(id));
-                strCode = cBuf;
+                strCode = fmt::format("{:0{}}", static_cast<r_int64>(id), nCodeLen);
+            }
+            else if (!vStrCodes.empty() && i < vStrCodes.size())
+            {
+                strCode = vStrCodes[i];
             }
             else
             {
-                std::snprintf(cBuf, sizeof(cBuf), "%lld", static_cast<r_int64>(id));
-                strCode = cBuf;
+                strCode = fmt::format("{}", id);
             }
 
             r_uint64 uKey = tkq::stockHash(strMarket, strCode);
             m_idToKey[id] = uKey;
+            m_keyToId[uKey] = id;
 
             // 创建 CStockInstrumentPrice
             tks::CStockInstrumentPricePtr ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>();
@@ -813,7 +886,7 @@ namespace tksc
             }
 
             // 应用字段 (全量: bIncremental=false)
-            applyFields(false, id, static_cast<r_int32>(i), snap, ptrPrice, v32Map, v64Map);
+            applyFields(false, id, static_cast<r_int32>(i), snap, ptrPrice, fieldDataList);
 
             // 如果 lastClose 没有从字段获取, 用合约信息的前收价
             if (snap.m_dLastClose <= 0 && ptrIns && ptrIns->m_dPrevClosePrice > 0)
@@ -862,16 +935,17 @@ namespace tksc
         r_uint32 idCount = static_cast<r_uint32>(vIds.size());
 
         // 解压所有字段列 (Bug 7: 使用 decompressField 按 b64 选择 V32/V64)
-        std::map<std::string, std::vector<r_int32> > v32Map;
-        std::map<std::string, std::vector<r_int64> > v64Map;
+        std::unordered_map<std::string, std::vector<r_int64> > v64Map;
 
         for (const FieldInfo& field : m_fields)
         {
             std::vector<r_int64> out64;
-            std::vector<r_int32> out32;
-            if (decompressField(field, content, out64, out32) && !out64.empty())
+            if (decompressField(field, content, out64) && !out64.empty())
                 v64Map[field.name] = std::move(out64);
         }
+
+        // 预解析字段数据指针 (消除 applyFields 内字符串 map 查找)
+        std::vector<FieldData> fieldDataList = buildFieldData(v64Map);
 
         // 遍历每条记录 (对齐 demo doDecompressInc 循环)
         // 注意: ptrPrice 更新在循环后批量执行, 避免同一条推送内重复累加
@@ -880,6 +954,12 @@ namespace tksc
         for (r_uint32 i = 0; i < idCount; ++i)
         {
             r_int64 id = vIds[i];
+
+            // key 查找一次, 供新股票路径和输出共用
+            std::unordered_map<r_int64, r_uint64>::const_iterator keyIt = m_idToKey.find(id);
+            if (keyIt == m_idToKey.end())
+                continue;
+            r_uint64 uKey = keyIt->second;
 
             // 查找缓存快照 (一次 find 取全部状态: ptrPrice + dPT + dLastClose + nAmountPriceTick)
             std::unordered_map<r_int64, StockSnap>::iterator snapIt = m_snapMap.find(id);
@@ -893,21 +973,17 @@ namespace tksc
                 ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>(*snap.m_pPrice);
 
                 // 按字段级 bInc 标志应用 (Bug 1: bIncremental=true)
-                applyFields(true, id, static_cast<r_int32>(i), snap, ptrPrice, v32Map, v64Map);
+                applyFields(true, id, static_cast<r_int32>(i), snap, ptrPrice, fieldDataList);
             }
             else
             {
                 // 新股票 (增量推送中首次出现): 创建新 snap, bIncremental=false
-                std::unordered_map<r_int64, r_uint64>::const_iterator keyIt = m_idToKey.find(id);
-                if (keyIt == m_idToKey.end())
-                    continue;
-
                 StockSnap& snap = m_snapMap[id];
 
                 ptrPrice = boost::make_shared<tks::CStockInstrumentPrice>();
                 ptrPrice->m_stock.m_strExchangeID = strMarket;
 
-                tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(keyIt->second);
+                tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
                 if (ptrIns)
                 {
                     ptrPrice->m_stock.m_strInstrumentID = ptrIns->m_stock.m_strInstrumentID;
@@ -915,16 +991,14 @@ namespace tksc
                     ptrPrice->m_stock.m_uSecurityID = ptrIns->m_stock.m_uSecurityID;
                 }
 
-                applyFields(false, id, static_cast<r_int32>(i), snap, ptrPrice, v32Map, v64Map);
+                applyFields(false, id, static_cast<r_int32>(i), snap, ptrPrice, fieldDataList);
             }
 
             // 存入本地 map (批量更新, 避免同一条推送内重复累加)
             newPriceMap[id] = ptrPrice;
 
-            // 输出
-            std::unordered_map<r_int64, r_uint64>::const_iterator keyIt = m_idToKey.find(id);
-            if (keyIt != m_idToKey.end())
-                outPrices[keyIt->second] = ptrPrice;
+            // 输出 (key 已在循环顶部查到)
+            outPrices[uKey] = ptrPrice;
         }
 
         // 批量更新快照 ptrPrice (对齐 demo m_mapQuoterInc = m_mapQuoterAll)

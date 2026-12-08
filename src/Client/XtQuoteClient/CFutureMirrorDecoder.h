@@ -19,6 +19,7 @@
 #include <boost/shared_ptr.hpp>
 #include <string>
 #include <unordered_map>
+#include <mutex>
 
 namespace tksc
 {
@@ -35,6 +36,9 @@ namespace tksc
             const std::string& strMarket, const jsoncons::json& params);
 
         bool isInitialized() const;
+
+        /// per-decoder 互斥锁 (CXtQuoteClient 缩小 WriteLock 范围用)
+        mutable std::mutex m_decodeMutex;
 
     private:
         /// 内部复用股票解码器进行基础解码

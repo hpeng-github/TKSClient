@@ -1,5 +1,6 @@
 ﻿#include "CStatusBarManager.h"
 #include "CQuoteConfigDialog.h"
+#include "CMessageDialog.h"
 #include <UiResource/CThemeManager.h>
 #include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CQuotePriceCenter.h>
@@ -8,6 +9,7 @@
 #include <utils/Func/strings.h>
 #include <utils/Func/CMathex.h>
 #include <quoter/QuoteMeta.h>
+#include <Quote/tks_QuoteStructs.h>
 #include <QPainter>
 #include <QDateTime>
 #include <QMenu>
@@ -17,6 +19,8 @@
 #include <QPixmap>
 #include <QPainterPath>
 #include <QMessageBox>
+#include <QClipboard>
+#include <QApplication>
 #include <QStringList>
 #include <QPointer>
 #include <functional>
@@ -199,7 +203,9 @@ namespace tkc
             m_indexKeys, [this](const std::vector<tks::CStockInstrumentPricePtr>&) {
                 QPointer<CStatusBarManager> pThis(this);
                 QMetaObject::invokeMethod(this, [pThis]() {
-                    if (pThis) pThis->refreshIndices();
+                    if (!pThis || !pThis->isVisible()) return;
+                    pThis->m_bPriceDirty = true;
+                    pThis->ensureRefreshTimer();
                 }, Qt::QueuedConnection);
             });
 
@@ -208,19 +214,19 @@ namespace tkc
         m_watchlistChangedConn = tkd::CWatchlistManager::instance()->connectChanged([this]() {
             QPointer<CStatusBarManager> pThis(this);
             QMetaObject::invokeMethod(this, [pThis]() {
-                if (pThis)
-                {
-                    pThis->refreshWatchlist();
-                    // 重新订阅自选股价格
-                    pThis->m_watchlistPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
-                        tkd::CWatchlistManager::instance()->getWatchlist(),
-                        [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
-                            QPointer<CStatusBarManager> pInner(pThis);
-                            QMetaObject::invokeMethod(pThis, [pInner]() {
-                                if (pInner) pInner->refreshWatchlist();
-                            }, Qt::QueuedConnection);
-                        });
-                }
+                if (!pThis || !pThis->isVisible()) return;
+                pThis->refreshWatchlist();
+                // 重新订阅自选股价格
+                pThis->m_watchlistPriceConn = tkd::CQuotePriceCenter::instance()->connectPriceChanged(
+                    tkd::CWatchlistManager::instance()->getWatchlist(),
+                    [pThis](const std::vector<tks::CStockInstrumentPricePtr>&) {
+                        QPointer<CStatusBarManager> pInner(pThis);
+                        QMetaObject::invokeMethod(pThis, [pInner]() {
+                            if (!pInner || !pInner->isVisible()) return;
+                            pInner->m_bPriceDirty = true;
+                            pInner->ensureRefreshTimer();
+                        }, Qt::QueuedConnection);
+                    });
             }, Qt::QueuedConnection);
         });
 
@@ -230,7 +236,9 @@ namespace tkc
             [this](const std::vector<tks::CStockInstrumentPricePtr>&) {
                 QPointer<CStatusBarManager> pThis(this);
                 QMetaObject::invokeMethod(this, [pThis]() {
-                    if (pThis) pThis->refreshWatchlist();
+                    if (!pThis || !pThis->isVisible()) return;
+                    pThis->m_bPriceDirty = true;
+                    pThis->ensureRefreshTimer();
                 }, Qt::QueuedConnection);
             });
 
@@ -243,6 +251,74 @@ namespace tkc
         });
         // 初始状态评估
         updateQuoteConnState();
+
+        // ── 期货指数 ──
+        m_bFutureDomain = false;
+        m_stockIndices = m_indices;  // 备份股票指数
+
+        // 订阅期货价格变更 (仅当变更价格包含状态栏显示的指数合约时才唤醒 GUI)
+        m_futurePriceConn = tkd::CQuotePriceCenter::instance()->connectFuturePriceChanged(
+            [this](const std::vector<tks::CFutureInstrumentPricePtr>& prices) {
+                if (m_futureIndexKeySet.empty())
+                    return;
+                bool bMatch = false;
+                for (const tks::CFutureInstrumentPricePtr& ptr : prices)
+                {
+                    if (!ptr) continue;
+                    r_uint64 uKey = tku::hash(ptr->m_stock.m_strExchangeID + ptr->m_stock.m_strInstrumentID);
+                    if (m_futureIndexKeySet.count(uKey))
+                    {
+                        bMatch = true;
+                        break;
+                    }
+                }
+                if (!bMatch)
+                    return;
+                QPointer<CStatusBarManager> pThis(this);
+                QMetaObject::invokeMethod(this, [pThis]() {
+                    if (!pThis || !pThis->isVisible()) return;
+                    pThis->m_bPriceDirty = true;
+                    pThis->ensureRefreshTimer();
+                }, Qt::QueuedConnection);
+            });
+
+        // 期货合约加载后重建主力合约 keys
+        m_futureInstrumentsConn = tkd::CInstrumentCenter::instance()->connectFutureInstrumentsChanged(
+            [this]() {
+                QPointer<CStatusBarManager> pThis(this);
+                QMetaObject::invokeMethod(this, [pThis]() {
+                    if (!pThis) return;
+                    pThis->rebuildFutureIndexKeys();
+                    if (pThis->m_bFutureDomain)
+                        pThis->refreshFutureIndices();
+                }, Qt::QueuedConnection);
+            });
+        rebuildFutureIndexKeys();
+
+        // 域切换: 股票 ↔ 期货
+        m_securityDomainConn = tksc::CClientManager::instance()->connectSecurityDomainChanged(
+            [this]() {
+                QPointer<CStatusBarManager> pThis(this);
+                QMetaObject::invokeMethod(this, [pThis]() {
+                    if (!pThis) return;
+                    bool bFuture = false;  // 状态栏始终展示股票指数, 不切换期货指数
+                    if (bFuture == pThis->m_bFutureDomain) return;
+                    pThis->m_bFutureDomain = bFuture;
+                    if (bFuture)
+                    {
+                        pThis->m_indices = pThis->m_futureIndices;
+                        if (pThis->m_nCurIndex >= pThis->m_indices.size())
+                            pThis->m_nCurIndex = 0;
+                    }
+                    else
+                    {
+                        pThis->m_indices = pThis->m_stockIndices;
+                        if (pThis->m_nCurIndex >= pThis->m_indices.size())
+                            pThis->m_nCurIndex = 0;
+                    }
+                    pThis->update();
+                }, Qt::QueuedConnection);
+            });
     }
 
     CStatusBarManager::~CStatusBarManager()
@@ -302,6 +378,103 @@ namespace tkc
         update();
     }
 
+    void CStatusBarManager::rebuildFutureIndexKeys()
+    {
+        m_futureIndexKeys.clear();
+        m_futureIndexKeySet.clear();
+        m_futureIndices.clear();
+
+        // 从 CInstrumentCenter 获取主力合约
+        boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > pFutures =
+            tkd::CInstrumentCenter::instance()->getFutureInstruments();
+        if (!pFutures || pFutures->empty())
+            return;
+
+        // 按交易所分组, 每个交易所取一个代表合约
+        // 优先取 m_nMainContract == 1 的主力合约; 若无主力标记, 取该交易所第一个合约
+        unordered_map<string, tks::CFutureInstrumentDetailPtr> mainByExchange;
+        unordered_map<string, tks::CFutureInstrumentDetailPtr> fallbackByExchange;
+        for (const auto& entry : *pFutures)
+        {
+            if (!entry.second) continue;
+            const string& strMarket = entry.second->m_stock.m_strExchangeID;
+            if (entry.second->m_nMainContract == 1)
+            {
+                if (mainByExchange.find(strMarket) == mainByExchange.end())
+                    mainByExchange[strMarket] = entry.second;
+            }
+            else
+            {
+                if (fallbackByExchange.find(strMarket) == fallbackByExchange.end())
+                    fallbackByExchange[strMarket] = entry.second;
+            }
+        }
+
+        // 合并: 有主力则用主力, 否则用 fallback
+        for (const auto& mp : mainByExchange)
+        {
+            const tks::CFutureInstrumentDetailPtr& ptrIns = mp.second;
+            if (!ptrIns) continue;
+            r_uint64 uKey = tku::hash(ptrIns->m_stock.m_strExchangeID +
+                                       ptrIns->m_stock.m_strInstrumentID);
+            m_futureIndexKeys.push_back(uKey);
+            m_futureIndexKeySet.insert(uKey);
+            m_futureIndices.append({
+                tkb::sToTr(ptrIns->m_stock.m_strInstrumentName),
+                QStringLiteral("--"), QStringLiteral("--"), QStringLiteral("--"), CLR_TXT_Normal
+            });
+        }
+        for (const auto& mp : fallbackByExchange)
+        {
+            if (mainByExchange.find(mp.first) != mainByExchange.end())
+                continue;  // 该交易所已有主力合约
+            const tks::CFutureInstrumentDetailPtr& ptrIns = mp.second;
+            if (!ptrIns) continue;
+            r_uint64 uKey = tku::hash(ptrIns->m_stock.m_strExchangeID +
+                                       ptrIns->m_stock.m_strInstrumentID);
+            m_futureIndexKeys.push_back(uKey);
+            m_futureIndexKeySet.insert(uKey);
+            m_futureIndices.append({
+                tkb::sToTr(ptrIns->m_stock.m_strInstrumentName),
+                QStringLiteral("--"), QStringLiteral("--"), QStringLiteral("--"), CLR_TXT_Normal
+            });
+        }
+    }
+
+    void CStatusBarManager::refreshFutureIndices()
+    {
+        if (m_futureIndexKeys.empty())
+            return;
+
+        tkd::CQuotePriceCenter* pPrice = tkd::CQuotePriceCenter::instance();
+        if (!pPrice) return;
+
+        for (size_t i = 0; i < m_futureIndexKeys.size() && i < (size_t)m_futureIndices.size(); ++i)
+        {
+            tks::CFutureInstrumentPricePtr ptrPrice = pPrice->getFuturePrice(m_futureIndexKeys[i]);
+            if (!ptrPrice || tku::isLessEqual(ptrPrice->m_dLastPrice, 0.0))
+                continue;
+
+            r_int32 nDecimals = 2;  // 期货默认2位小数
+            m_futureIndices[(r_int32)i].value = QString::number(ptrPrice->m_dLastPrice, 'f', nDecimals);
+            double dUpDown = ptrPrice->m_dUpDown;
+            m_futureIndices[(r_int32)i].colorID = tku::isGreater(dUpDown, 0.0) ? CLR_Price_Up
+                                   : tku::isLess(dUpDown, 0.0)  ? CLR_Price_Down
+                                  : CLR_TXT_Normal;
+            m_futureIndices[(r_int32)i].change = (tku::isGreater(dUpDown, 0.0) ? "+" : "") + QString::number(dUpDown, 'f', nDecimals);
+            m_futureIndices[(r_int32)i].changePct = QString::number(ptrPrice->m_dUpDownRate, 'f', 2) + "%";
+        }
+
+        // 如果当前在期货域, 同步到 m_indices
+        if (m_bFutureDomain)
+        {
+            m_indices = m_futureIndices;
+            if (m_nCurIndex >= m_indices.size())
+                m_nCurIndex = 0;
+        }
+        update();
+    }
+
     void CStatusBarManager::refreshWatchlist()
     {
         std::vector<r_uint64> watchKeys = tkd::CWatchlistManager::instance()->getWatchlist();
@@ -346,15 +519,16 @@ namespace tkc
         update();
     }
 
-    void CStatusBarManager::addMessage(const QString& text, r_int32 severity)
+    void CStatusBarManager::addMessage(const QString& text, r_int32 severity, r_int32 category)
     {
         NotificationItem item;
         item.text = text;
         item.time = QDateTime::currentDateTime();
         item.severity = severity;
+        item.category = category;
         m_notifications.append(item);
-        // 保留最近 50 条
-        while (m_notifications.size() > 50)
+        // 保留最近 500 条
+        while (m_notifications.size() > 500)
             m_notifications.removeFirst();
         ++m_nUnread;
         // 新消息立即展示
@@ -386,7 +560,7 @@ namespace tkc
     void CStatusBarManager::ensureScrollTimer(bool bNeedScroll)
     {
         if (bNeedScroll && m_nScrollTimerID < 0)
-            m_nScrollTimerID = startTimer(30);
+            m_nScrollTimerID = startTimer(50);  // 20fps: 平衡滚动流畅度与 CPU 开销 (原 30ms/33fps 过重)
         else if (!bNeedScroll && m_nScrollTimerID >= 0)
         {
             killTimer(m_nScrollTimerID);
@@ -399,7 +573,10 @@ namespace tkc
         if (m_bPriceDirty)
         {
             m_bPriceDirty = false;
-            refreshIndices();      // 内部调用 update()
+            if (m_bFutureDomain)
+                refreshFutureIndices();
+            else
+                refreshIndices();      // 内部调用 update()
             refreshWatchlist();    // 内部调用 update()
         }
         else
@@ -569,18 +746,24 @@ namespace tkc
             if (!m_notifications.isEmpty())
             {
                 const NotificationItem& msg = m_notifications[m_nCurMsg % m_notifications.size()];
-                QString qsLvlText = (msg.severity == NOTIF_SEVERITY_ERROR) ? QStringLiteral("错误")
-                                 : (msg.severity == NOTIF_SEVERITY_WARN) ? QStringLiteral("警告")
-                                 : QStringLiteral("提示");
-                QColor lvlClr = (msg.severity == NOTIF_SEVERITY_ERROR) ? TK_CLR(CLR_StatusDanger)
-                               : (msg.severity == NOTIF_SEVERITY_WARN) ? TK_CLR(CLR_PrimaryNormal)
-                               : clrText;
+                QString qsCatText;
+                QColor catClr = clrText;
+                switch (msg.category)
+                {
+                case tksc::MSG_CAT_INIT:   qsCatText = QStringLiteral("初始化"); break;
+                case tksc::MSG_CAT_QUOTE:  qsCatText = QStringLiteral("行情");   catClr = TK_CLR(CLR_PrimaryNormal); break;
+                case tksc::MSG_CAT_TRADE:  qsCatText = QStringLiteral("交易");   catClr = TK_CLR(CLR_PrimaryNormal); break;
+                case tksc::MSG_CAT_SYSTEM: qsCatText = QStringLiteral("系统");   break;
+                default:                   qsCatText = QStringLiteral("提示");   break;
+                }
+                if (msg.severity == NOTIF_SEVERITY_ERROR)      catClr = TK_CLR(CLR_StatusDanger);
+                else if (msg.severity == NOTIF_SEVERITY_WARN)  catClr = TK_CLR(CLR_PrimaryNormal);
 
-                // 级别标签（着色）
+                // 分类标签（着色）
                 p.setFont(fontLabel);
-                p.setPen(lvlClr);
-                p.drawText(zx, nCenterY, qsLvlText);
-                zx += fmL.horizontalAdvance(qsLvlText) + 8;
+                p.setPen(catClr);
+                p.drawText(zx, nCenterY, qsCatText);
+                zx += fmL.horizontalAdvance(qsCatText) + 8;
 
                 // 消息正文（超出宽度省略）
                 r_int32 badgeSpace = (m_nUnread > 0 ? 24 : 0) + 8;
@@ -835,60 +1018,10 @@ namespace tkc
 
         if (e->button() == Qt::LeftButton && m_bellRect.contains(e->pos()))
         {
-            QMenu menu(this);
-
-            // 标题项
-            QAction* pTitle = menu.addAction(QStringLiteral("消息"));
-            QFont titleFont = pTitle->font();
-            titleFont.setBold(true);
-            pTitle->setFont(titleFont);
-            pTitle->setEnabled(false);
-            menu.addSeparator();
-
-            // 最近 10 条（倒序）
-            r_int32 nStart = m_notifications.size() - 1;
-            r_int32 nEnd = qMax(0, m_notifications.size() - 10);
-            for (r_int32 i = nStart; i >= nEnd; --i)
-            {
-                const NotificationItem& n = m_notifications[i];
-                QColor clr;
-                if (n.severity == NOTIF_SEVERITY_ERROR)      clr = TK_CLR(CLR_StatusDanger);
-                else if (n.severity == NOTIF_SEVERITY_WARN) clr = TK_CLR(CLR_PrimaryNormal);
-                else                      clr = TK_CLR(CLR_TXT_Normal);
-
-                QPixmap pix(10, 10);
-                pix.fill(Qt::transparent);
-                {
-                    QPainter pp(&pix);
-                    pp.setRenderHint(QPainter::Antialiasing);
-                    pp.setBrush(clr);
-                    pp.setPen(Qt::NoPen);
-                    pp.drawRoundedRect(0, 0, 10, 10, 2, 2);
-                }
-                QString qsText = QStringLiteral("[%1] %2")
-                    .arg(n.time.toString("HH:mm"), n.text);
-                QAction* pAct = menu.addAction(QIcon(pix), qsText);
-                pAct->setEnabled(false);  // 仅展示，不触发动作
-            }
-
-            if (m_notifications.isEmpty())
-            {
-                QAction* pEmpty = menu.addAction(QStringLiteral("暂无消息"));
-                pEmpty->setEnabled(false);
-            }
-
-            menu.addSeparator();
-            QAction* pReadAll = menu.addAction(QStringLiteral("全部已读"));
-            QAction* pClear   = menu.addAction(QStringLiteral("清空"));
-            QObject::connect(pReadAll, &QAction::triggered, this, [this]() { markAllRead(); });
-            QObject::connect(pClear, &QAction::triggered, this, [this]() { clearMessages(); });
-            // 菜单关闭即视为已查看
-            QObject::connect(&menu, &QMenu::aboutToHide, this, [this]() { markAllRead(); });
-
-            // 紧贴消息区域上方弹出
-            QSize menuSize = menu.sizeHint();
-            QPoint popupPos = mapToGlobal(m_bellRect.topLeft() - QPoint(0, menuSize.height() + 4));
-            menu.exec(popupPos);
+            CMessageDialog dlg(this);
+            dlg.setNotifications(m_notifications);
+            dlg.exec();
+            markAllRead();
             return;
         }
 
@@ -924,7 +1057,7 @@ namespace tkc
             }
             if (qsMsg.isEmpty())
                 qsMsg = QStringLiteral("行情源未连接");
-            addMessage(QStringLiteral("行情源：%1").arg(qsMsg), NOTIF_SEVERITY_INFO);
+            addMessage(QStringLiteral("行情源：%1").arg(qsMsg), NOTIF_SEVERITY_INFO, tksc::MSG_CAT_QUOTE);
         }
     }
 

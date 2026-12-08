@@ -93,6 +93,9 @@ namespace tksc
         // ── ETF 清单本地缓存 ──
         bool saveETFListCache(const string& strMarket, r_int64 nDate);
         bool loadETFListCache(const string& strMarket, r_int64 nDate);
+        // ── 期货合约列表本地缓存 ──
+        bool saveFutureListCache(const string& strMarket, r_int64 nDate);
+        bool loadFutureListCache(const string& strMarket, r_int64 nDate);
         // ── 缓存路径 + 清理 ──
         string cacheFilePath(const string& strMarket, r_int64 nDate, const string& strType) const;
         void cleanOldCacheFiles(const string& strMarket, r_int64 nDate) const;
@@ -101,7 +104,9 @@ namespace tksc
         CompleteCallback   m_onComplete;
         volatile DataInitState m_eState;
         volatile bool      m_bCancel;
-        boost::signals2::connection m_tradeDateConn;
+        boost::signals2::connection m_stockTradeDateConn;
+        boost::signals2::connection m_futureTradeDateConn;
+        boost::signals2::connection m_globalTradeDateConn;
         boost::signals2::connection m_timeShareSubConn;
         boost::signals2::connection m_dailyKLineReqConn;
     };

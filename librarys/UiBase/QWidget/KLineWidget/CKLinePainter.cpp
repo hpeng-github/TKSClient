@@ -431,6 +431,7 @@ namespace tkb
     // =========================================================
     void CKLinePainter::drawTimeShare(QPainter* painter, const QRect& rect,
                                       const vector<tks::CTimeShareKLinePtr>& klines,
+                                      const CTradingSessionPtr& ptrSession,
                                       double dPreClose /*= 0.0*/, double dHalfRange /*= 0.0*/)
     {
         painter->save();
@@ -490,20 +491,20 @@ namespace tkb
             return rectBottom - (p - dLo) / dSpan * rectHeight;
         };
 
-        // 固定 240 分钟交易日 (9:30-11:30: 120 分, 13:00-15:00: 120 分)
-        // 数据按实际时间映射到 x 轴, 不按数据条数拉伸
-        const r_int32 nTotalSlots = 240;
-        std::function<r_int32(r_int64)> timeToSlot = [](r_int64 nTimeMs) -> r_int32 {
+        // 交易会话: 总slot数和时间→slot映射 (股票240, 期货含夜盘最多555)
+        const r_int32 nTotalSlots = ptrSession ? ptrSession->totalSlots() : 240;
+        std::function<r_int32(r_int64)> timeToSlot = [&](r_int64 nTimeMs) -> r_int32 {
+            if (ptrSession)
+                return ptrSession->timeToSlot(nTimeMs);
+            // 回退: A股时段
             QDateTime dt = QDateTime::fromMSecsSinceEpoch(nTimeMs);
             QTime t = dt.time();
             r_int32 nHour = t.hour();
             r_int32 nMin = t.minute();
             if (nHour < 12) {
-                // 上午: 9:30 → slot 0, 11:30 → slot 120
                 r_int32 slot = (nHour - 9) * 60 + (nMin - 30);
                 return qBound(0, slot, 119);
             } else {
-                // 下午: 13:00 → slot 120, 15:00 → slot 240
                 r_int32 slot = (nHour - 13) * 60 + nMin + 120;
                 return qBound(120, slot, nTotalSlots - 1);
             }

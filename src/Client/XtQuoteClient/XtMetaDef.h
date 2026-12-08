@@ -182,14 +182,22 @@ namespace tksc
     #define XT_FIELD_FUTURE_RECENT         "31"    // 近月
     #define XT_FIELD_FUTURE_NIGHT          "34"    // 夜盘
     #define XT_FIELD_FUTURE_POS_MAIN       "58"    // 持仓主力: 0非; 1是
+    #define XT_FIELD_FUTURE_VARIETY        "10"    // 品种代码 (如 IF/HO/cu/pb)
+    #define XT_FIELD_FUTURE_VARIETY_NAME   "128"   // 品种名称 (如 300股指/沪铜)
+    #define XT_FIELD_FUTURE_DELIV_DAY      "14"    // 交割日
+    #define XT_FIELD_FUTURE_TICK_SIZE      "113"   // 最小变动价位
 
     // ── FUTURE_LIST 字段 ID 枚举 ──
     enum XtFutureListFieldID : r_int32
     {
+        XT_FUTURE_FIELD_VARIETY      = 10,  // 品种代码
+        XT_FUTURE_FIELD_VARIETY_NAME = 128, // 品种名称
         XT_FUTURE_FIELD_VOL_MULT     = 9,   // 合约乘数
         XT_FUTURE_FIELD_DELIV_YEAR   = 12,  // 交割年
         XT_FUTURE_FIELD_DELIV_MONTH  = 13,  // 交割月
+        XT_FUTURE_FIELD_DELIV_DAY    = 14,  // 交割日
         XT_FUTURE_FIELD_EXPIRE_DATE  = 21,  // 到期日
+        XT_FUTURE_FIELD_TICK_SIZE    = 113, // 最小变动价位
         XT_FUTURE_FIELD_LONG_MARGIN  = 28,  // 多头保证金率
         XT_FUTURE_FIELD_SHORT_MARGIN = 29,  // 空头保证金率
         XT_FUTURE_FIELD_MAIN         = 30,  // 主力合约
@@ -292,10 +300,16 @@ namespace tksc
     #define XT_MQ_FIELD_LOW              "a"   // 最低价
     #define XT_MQ_FIELD_SETTLE           "b"   // 今结算
     #define XT_MQ_FIELD_PRE_CLOSE        "c"   // 前收盘 (preClose)
-    #define XT_MQ_FIELD_BID_PRICE        "d"   // 多档委买价
-    #define XT_MQ_FIELD_BID_VOLUME       "e"   // 多档委买量
-    #define XT_MQ_FIELD_ASK_PRICE        "f"   // 多档委卖价
-    #define XT_MQ_FIELD_ASK_VOLUME       "g"   // 多档委卖量
+    // ── 盘口字段 (NewMirror 格式) ────────────────────────────────────
+    // NewMirror 格式下 "d" 的 packSize=4, 服务器将 [bidP, askP, bidV, askV] × N档
+    // 打包到 "d" 单个 p4delta 列中。只需订阅 "d" 即可获取完整五档买卖价量。
+    // CMirrorDecoder::applyFields 对 "d" 做交错解包 (PACK=4, stride=N档×4)。
+    // "e"/"f"/"g" 为旧 3000 格式分离字段, NewMirror 下不需单独订阅。
+    // 参考: NewMirrorDataDef.cpp NewMirrorQuoterL1::getFieldPackSize
+    #define XT_MQ_FIELD_BID_PRICE        "d"   // 盘口五档 (packSize=4: [bidP,askP,bidV,askV]×N档)
+    #define XT_MQ_FIELD_BID_VOLUME       "e"   // 旧3000格式: 多档委买量 (NewMirror下不单独订阅)
+    #define XT_MQ_FIELD_ASK_PRICE        "f"   // 旧3000格式: 多档委卖价 (NewMirror下不单独订阅)
+    #define XT_MQ_FIELD_ASK_VOLUME       "g"   // 旧3000格式: 多档委卖量 (NewMirror下不单独订阅)
     #define XT_MQ_FIELD_STATUS           "h"   // 证券状态
     #define XT_MQ_FIELD_AMOUNT_DIFF      "i"   // 成交额(保留百位, 还原×100)
     #define XT_MQ_FIELD_PRICE_EX         "j"   // 综合成交最新价
@@ -305,6 +319,13 @@ namespace tksc
     #define XT_MQ_FIELD_EST_SETTLE       "q"   // 估结算
     #define XT_MQ_FIELD_EST_SETTLE1      "r"   // 估结算1
     #define XT_MQ_FIELD_EXCHANGE_TIME    "z"   // 交易所时间
+    // ── 以下为 L1_QUOTE (metaId=3000) BSON 请求字段, 非 NewMirror 订阅字段 ──
+    // NewMirror mapCodefield 只注册单字符 "0"~"z", 服务器不推送多数字段。
+    // 委比/委差由 CMirrorDecoder::applyFields 用五档买卖量本地计算, 不需订阅。
+    // 换手率由 UI 层用 成交量/流通股本 本地计算 (CInstantQuoteParts.cpp)。
+    #define XT_MQ_FIELD_COMM_RATIO       "113" // 委比 (L1_QUOTE BSON 字段, 非 NewMirror, 不订阅)
+    #define XT_MQ_FIELD_COMM_DIFF        "114" // 委差 (L1_QUOTE BSON 字段, 非 NewMirror, 不订阅)
+    #define XT_MQ_FIELD_TURNOVER_RATE    "122" // 换手率 (L1_QUOTE BSON 字段, 非 NewMirror, 不订阅)
 
     /*==================================================================
      *  4b. L1_KLINE 字段 ID (metaId=3001)                              *

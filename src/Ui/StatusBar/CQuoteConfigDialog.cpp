@@ -877,24 +877,35 @@ namespace tkc
 
     // ── 市场订阅面板 (右侧, 三列: 勾选/市场/状态) ──
 
-    struct MarketRowDef { const char* name; const char* codes; };
+    struct MarketRowDef { const char* name; const tku::HString* const* markets; r_int32 nMarketCount; };
     struct MarketGroup { const char* title; const char* iconPath; const MarketRowDef* rows; r_int32 nCount; };
 
+    static const tku::HString* const s_sh_markets[] = { &MARKET_SHANGHAI };
+    static const tku::HString* const s_sz_markets[] = { &MARKET_SHENZHEN };
+    static const tku::HString* const s_cffex_markets[] = { &MARKET_CFFEX, &MARKET_IFO };
+    static const tku::HString* const s_shfe_markets[] = { &MARKET_SHFE, &MARKET_SFO };
+    static const tku::HString* const s_dce_markets[] = { &MARKET_DCE, &MARKET_DFO };
+    static const tku::HString* const s_czce_markets[] = { &MARKET_CZCE };
+    static const tku::HString* const s_ine_markets[] = { &MARKET_INE };
+    static const tku::HString* const s_gfex_markets[] = { &MARKET_GFEX };
+    static const tku::HString* const s_sho_markets[] = { &MARKET_SHO };
+    static const tku::HString* const s_szo_markets[] = { &MARKET_SZO };
+
     static const MarketRowDef s_stockRows[] = {
-        { "上交所",   "SH" },
-        { "深交所",   "SZ" },
+        { "上交所",   s_sh_markets,  1 },
+        { "深交所",   s_sz_markets,  1 },
     };
     static const MarketRowDef s_futureRows[] = {
-        { "中金所",   "IF,IFO" },
-        { "上期所",   "SF,SFO" },
-        { "大商所",   "DF,DFO" },
-        { "郑商所",   "ZF" },
-        { "能源中心", "INE" },
-        { "广期所",   "GF" },
+        { "中金所",   s_cffex_markets, 2 },
+        { "上期所",   s_shfe_markets,  2 },
+        { "大商所",   s_dce_markets,   2 },
+        { "郑商所",   s_czce_markets,  1 },
+        { "能源中心", s_ine_markets,   1 },
+        { "广期所",   s_gfex_markets,  1 },
     };
     static const MarketRowDef s_optionRows[] = {
-        { "上交所期权", "SHO" },
-        { "深交所期权", "SZO" },
+        { "上交所期权", s_sho_markets, 1 },
+        { "深交所期权", s_szo_markets, 1 },
     };
     static const MarketGroup s_groups[] = {
         { "股票", ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock.svg",  s_stockRows,  2 },
@@ -977,15 +988,19 @@ namespace tkc
             {
                 const MarketRowDef& rowDef = grp.rows[r];
 
-                string strCodes(rowDef.codes);
                 bool bSelected = true;
                 bool bInitialized = true;
                 for (const tksc::MarketSelectionItem& item : m_marketItems)
                 {
-                    if (strCodes.find(item.strMarket) != string::npos)
+                    r_uint64 uHash = tku::hash(item.strMarket);
+                    for (r_int32 m = 0; m < rowDef.nMarketCount; ++m)
                     {
-                        if (!item.bSelected)    bSelected = false;
-                        if (!item.bInitialized) bInitialized = false;
+                        if (rowDef.markets[m]->hash == uHash)
+                        {
+                            if (!item.bSelected)    bSelected = false;
+                            if (!item.bInitialized) bInitialized = false;
+                            break;
+                        }
                     }
                 }
 
@@ -1051,11 +1066,17 @@ namespace tkc
                     bChecked = m_marketChecks[nCheckIdx]->isChecked();
                 ++nCheckIdx;
 
-                string strCodes(rowDef.codes);
                 for (tksc::MarketSelectionItem& item : m_marketItems)
                 {
-                    if (strCodes.find(item.strMarket) != string::npos)
-                        item.bSelected = bChecked;
+                    r_uint64 uHash = tku::hash(item.strMarket);
+                    for (r_int32 m = 0; m < rowDef.nMarketCount; ++m)
+                    {
+                        if (rowDef.markets[m]->hash == uHash)
+                        {
+                            item.bSelected = bChecked;
+                            break;
+                        }
+                    }
                 }
             }
         }

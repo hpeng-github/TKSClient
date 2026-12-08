@@ -100,6 +100,7 @@ void ConnectionPool::startHealthCheck(std::chrono::seconds interval)
     if (m_healthCheckRunning)
         return;
     m_healthCheckRunning = true;
+    m_healthCheckInterval = interval;
 
     m_healthTimer.expires_from_now(interval);
     doHealthCheck();
@@ -130,7 +131,7 @@ void ConnectionPool::doHealthCheck()
         lk.unlock();
 
         // Schedule next check
-        m_healthTimer.expires_from_now(std::chrono::seconds(30));
+        m_healthTimer.expires_from_now(m_healthCheckInterval);
         doHealthCheck();
     });
 }

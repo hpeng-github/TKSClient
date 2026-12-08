@@ -17,39 +17,39 @@
                 "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "IF",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "SF",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "DF",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "ZF",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "INE",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "GF",
-                "selected": false
+                "selected": true
             },
             {
-                "initialized": false,
+                "initialized": true,
                 "market": "IFO",
-                "selected": false
+                "selected": true
             },
             {
                 "initialized": false,

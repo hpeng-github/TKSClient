@@ -25,6 +25,9 @@
     <ClCompile Include="CInstantQuoteParts.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CPriceTierStrategy.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="CStockDetailPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -38,6 +41,12 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CHpfStockListTableModel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfFutureListTable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfFutureListTableModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CQuoteNavTreePanel.cpp">
@@ -81,6 +90,9 @@
     <ClInclude Include="CInstantQuoteParts.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="IPriceTierStrategy.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="CStockDetailPanel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -94,6 +106,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CHpfStockListTableModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfFutureListTable.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfFutureListTableModel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CQuoteNavTreePanel.h">

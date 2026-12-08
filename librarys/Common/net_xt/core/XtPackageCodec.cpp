@@ -43,6 +43,15 @@ XtPackageCodec::~XtPackageCodec()
         ZSTD_freeDDict(static_cast<ZSTD_DDict*>(m_zstdDDict));
         m_zstdDDict = nullptr;
     }
+    // Free reusable contexts
+    if (m_zstdCCtx) {
+        ZSTD_freeCCtx(static_cast<ZSTD_CCtx*>(m_zstdCCtx));
+        m_zstdCCtx = nullptr;
+    }
+    if (m_zstdDCtx) {
+        ZSTD_freeDCtx(static_cast<ZSTD_DCtx*>(m_zstdDCtx));
+        m_zstdDCtx = nullptr;
+    }
 #endif
 }
 
@@ -251,18 +260,22 @@ ByteVec XtPackageCodec::compressZstd(ByteSpan data)
 
     size_t outLen;
 
+    std::lock_guard<std::mutex> zlk(m_zstdCtxMutex);
     if (m_zstdCDict) {
         // Dictionary mode — optimized for small messages
-        ZSTD_CCtx* cctx = ZSTD_createCCtx();
+        if (!m_zstdCCtx)
+            m_zstdCCtx = ZSTD_createCCtx();
         outLen = ZSTD_compress_usingCDict(
-            cctx,
+            static_cast<ZSTD_CCtx*>(m_zstdCCtx),
             out.data(), out.size(),
             data.data(), data.size(),
             static_cast<ZSTD_CDict*>(m_zstdCDict));
-        ZSTD_freeCCtx(cctx);
     } else {
         // Standard mode
-        outLen = ZSTD_compress(
+        if (!m_zstdCCtx)
+            m_zstdCCtx = ZSTD_createCCtx();
+        outLen = ZSTD_compressCCtx(
+            static_cast<ZSTD_CCtx*>(m_zstdCCtx),
             out.data(), out.size(),
             data.data(), data.size(),
             m_zstdLevel);
@@ -297,23 +310,24 @@ ByteVec XtPackageCodec::decompressZstd(ByteSpan data)
         if (outLen < 256) outLen = 256;
     }
 
-    ByteVec out;
-    size_t ret = ZSTD_CONTENTSIZE_ERROR;
+    std::lock_guard<std::mutex> zlk(m_zstdCtxMutex);
+    if (!m_zstdDCtx)
+        m_zstdDCtx = ZSTD_createDCtx();
 
-    while (ret == ZSTD_CONTENTSIZE_ERROR || ret > outLen) {
-        out.resize(outLen);
+    while (true) {
+        ByteVec out(outLen);
 
+        size_t ret;
         if (m_zstdDDict) {
             // Dictionary mode
-            ZSTD_DCtx* dctx = ZSTD_createDCtx();
             ret = ZSTD_decompress_usingDDict(
-                dctx,
+                static_cast<ZSTD_DCtx*>(m_zstdDCtx),
                 out.data(), out.size(),
                 data.data(), data.size(),
                 static_cast<ZSTD_DDict*>(m_zstdDDict));
-            ZSTD_freeDCtx(dctx);
         } else {
-            ret = ZSTD_decompress(
+            ret = ZSTD_decompressDCtx(
+                static_cast<ZSTD_DCtx*>(m_zstdDCtx),
                 out.data(), out.size(),
                 data.data(), data.size());
         }
@@ -322,6 +336,13 @@ ByteVec XtPackageCodec::decompressZstd(ByteSpan data)
             out.resize(ret);
             return out;
         }
+
+        // If we know the content size and buffer is already large enough,
+        // it's data corruption — don't retry with larger buffer
+        if (frameContentSize != ZSTD_CONTENTSIZE_UNKNOWN &&
+            frameContentSize != ZSTD_CONTENTSIZE_ERROR &&
+            outLen >= static_cast<size_t>(frameContentSize))
+            break;
 
         // Grow buffer and retry
         outLen *= 2;

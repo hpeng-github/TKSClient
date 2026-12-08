@@ -22,6 +22,12 @@
     <ClCompile Include="CQuotePriceCenter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CMarketStatsCollector.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CFutureStatsCollector.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="CWatchlistManager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -34,6 +40,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CQuotePriceCenter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CMarketStatsCollector.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CFutureStatsCollector.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CWatchlistManager.h">

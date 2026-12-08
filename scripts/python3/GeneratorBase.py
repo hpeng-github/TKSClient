@@ -669,6 +669,11 @@ class TKSParser:
             # operator=
             struct += f'{c.name}& {c.name}::operator=(const {c.name}& right)\n'
             struct += '{\n'
+            struct += '    if (this == &right) return *this;\n'
+            if hasBase:
+                struct += f'    {c.base}::operator=(right);\n'
+            for f in c.fields:
+                struct += f'    {f.vname} = right.{f.vname};\n'
             struct += '    return *this;\n'
             struct += '}\n\n'
 

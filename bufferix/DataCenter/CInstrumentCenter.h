@@ -58,6 +58,8 @@ namespace tkd
         tks::CFutureInstrumentDetailPtr getFutureInstrument(r_uint64 uKey) const;
         tks::CFutureInstrumentDetailPtr getFutureInstrument(const string& strMarket, const string& strCode) const;
         boost::shared_ptr<const unordered_map<r_uint64, tks::CFutureInstrumentDetailPtr> > getFutureInstruments() const;
+        /// 按交易所获取期货合约列表 (预分桶, 无需遍历全部交易所)
+        boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> > getFutureInstrumentsByExchange(const std::string& strExchange) const;
         boost::signals2::connection connectFutureInstrumentsChanged(std::function<void()> slot);
         r_int32 getFutureInstrumentCount() const;
 
@@ -131,30 +133,41 @@ namespace tkd
         /// slot 参数: uKey
         boost::signals2::connection connectDailyKLineChanged(std::function<void(r_uint64)> slot);
 
-        void setTradeDates(const set<r_int64>& tradeDates);
-        set<r_int64> getTradeDates() const;
-        r_int64 getMaxTradeDate() const;
-        void setMaxTradeDate(r_int64 nDate);
+        void setStockTradeDates(const set<r_int64>& tradeDates);
+        set<r_int64> getStockTradeDates() const;
+        r_int64 getMaxStockTradeDate() const;       // 股票最大交易日
+        void setMaxStockTradeDate(r_int64 nDate);
 
-        /// 连接交易日变更信号 (notifyTradeDateChanged 触发)
+        /// 连接股票交易日变更信号
         /// slot 参数: nDate
-        boost::signals2::connection connectTradeDateChanged(std::function<void(r_int64)> slot);
+        boost::signals2::connection connectStockTradeDateChanged(std::function<void(r_int64)> slot);
 
-        /// 通知交易日变更 (内调 setMaxTradeDate 后 emit 信号)
-        void notifyTradeDateChanged(r_int64 nDate);
+        /// 通知股票交易日变更
+        void notifyStockTradeDateChanged(r_int64 nDate);
+
+        // ── 期货交易日 (独立于股票, 期货有夜盘, 交易日划分不同) ──
+        void setFutureTradeDates(const set<r_int64>& tradeDates);
+        set<r_int64> getFutureTradeDates() const;
+        r_int64 getMaxFutureTradeDate() const;  // 期货最大交易日
+        boost::signals2::connection connectFutureTradeDateChanged(std::function<void(r_int64)> slot);
+        void notifyFutureTradeDateChanged(r_int64 nDate);
+
+        // ── 全局最大交易日 (取股票/期货中最大的, 用于全局UI) ──
+        r_int64 getMaxGlobalTradeDate() const;
+        boost::signals2::connection connectGlobalTradeDateChanged(std::function<void(r_int64)> slot);
 
         /// 连接分时订阅请求信号 (UI 层经此请求订阅/退订, Client 层接信号执行)
-        /// slot 参数: (uKey, bSubscribe=true订阅/false退订)
-        boost::signals2::connection connectSubscribeTimeShare(std::function<void(r_uint64, bool)> slot);
+        /// slot 参数: (strMarket, strCode, bSubscribe=true订阅/false退订)
+        boost::signals2::connection connectSubscribeTimeShare(std::function<void(const string&, const string&, bool)> slot);
         /// 订阅/退订某合约分时 (emit 信号, 由 Client 层执行实际订阅)
-        void subscribeTimeShare(r_uint64 uKey, bool bSubscribe);
+        void subscribeTimeShare(const string& strMarket, const string& strCode, bool bSubscribe);
 
         /// 连接日线请求信号 (UI 层经此请求日线数据, Client 层接信号执行网络请求)
-        /// slot 参数: (uKey, nStartDate, nEndDate)
+        /// slot 参数: (strMarket, strCode, nStartDate, nEndDate)
         boost::signals2::connection connectRequestDailyKLine(
-            std::function<void(r_uint64, r_int64, r_int64)> slot);
+            std::function<void(const string&, const string&, r_int64, r_int64)> slot);
         /// 请求某合约日线数据 (emit 信号, 由 Client 层执行 requestByCount)
-        void requestDailyKLine(r_uint64 uKey, r_int64 nStartDate, r_int64 nEndDate);
+        void requestDailyKLine(const string& strMarket, const string& strCode, r_int64 nStartDate, r_int64 nEndDate);
 
         // ── 请求统计 ────────────────────────────────────────────────
         void recordRequestStat(const string& strName, r_int32 nCount, r_int64 nTimeMs);

@@ -6,14 +6,18 @@
 #include <QtWidgets/QFrame>
 #include <QtWidgets/QHBoxLayout>
 #include <QtCore/QMap>
+#include <QtCore/QHash>
 #include <QtWidgets/QButtonGroup>
 #include <QtGui/QAction>
 #include <QtGui/QIcon>
 #include <QtGui/QMouseEvent>
+#include <QtGui/QResizeEvent>
 #include <QtCore/QSize>
 #include <QtSvg/QSvgRenderer>
 #include <QtGui/QPainter>
 #include <QtGui/QPixmap>
+#include <QtAwesome/QtAwesome.h>
+#include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -117,6 +121,29 @@ namespace tkb
         // 非 Tab 控件 (Dropdown/Separator) 的分层注册
         QMap<r_int32, QList<QWidget*> > layerWidgets;
 
+        // 滚动行支持
+        r_int32            scrollRow = -1;       // 启用滚动的行索引 (-1=未启用)
+        r_int32            scrollOffset = 0;     // 当前滚动位置 (首个可见标签索引)
+        r_int32            scrollTabStart = 0;   // singleTabBtns 中属于该行的起始索引
+        r_int32            scrollTabEnd = 0;     // singleTabBtns 中属于该行的结束索引 (exclusive)
+        QToolButton*       btnScrollLeft = nullptr;
+        QToolButton*       btnScrollRight = nullptr;
+
+        // 批量更新: 延迟 updateScrollLayout 到 endBatchUpdate
+        r_int32            m_nBatchDepth = 0;
+        bool               m_bLayoutDirty = false;
+
+        // Tab 宽度缓存 (button ID → 自然宽度, 首次计算后缓存)
+        QHash<r_int32, int> m_cachedTabWidths;
+
+        /// 获取按钮自然宽度 (带缓存)
+        int cachedTabWidth(CPushButton* btn)
+        {
+            int w = m_cachedTabWidths.value(btn->id(), -1);
+            if (w < 0) { w = btn->sizeHint().width(); m_cachedTabWidths[btn->id()] = w; }
+            return w;
+        }
+
         void addLayerWidget(r_int32 nLayerID, QWidget* pW)
         {
             if (nLayerID > 0)
@@ -208,9 +235,33 @@ namespace tkb
         {
             if (impl->singleTabBtns[i]->id() == nID)
             {
+                impl->singleTabBtns[i]->setProperty("layerHidden", !bVisible);
                 impl->singleTabBtns[i]->setVisible(bVisible);
                 break;
             }
+        }
+        if (impl->scrollRow >= 0)
+        {
+            if (impl->m_nBatchDepth > 0)
+                impl->m_bLayoutDirty = true;
+            else
+                updateScrollLayout();
+        }
+    }
+
+    void CFilterTabBar::beginBatchUpdate()
+    {
+        impl->m_nBatchDepth++;
+    }
+
+    void CFilterTabBar::endBatchUpdate()
+    {
+        if (impl->m_nBatchDepth > 0)
+            impl->m_nBatchDepth--;
+        if (impl->m_nBatchDepth == 0 && impl->m_bLayoutDirty)
+        {
+            impl->m_bLayoutDirty = false;
+            updateScrollLayout();
         }
     }
 
@@ -342,6 +393,16 @@ namespace tkb
         }
         impl->singleTabBtns.clear();
         impl->layerWidgets.clear();
+        impl->m_cachedTabWidths.clear();
+
+        // 重置滚动状态 (箭头按钮随行控件已删除)
+        impl->scrollRow = -1;
+        impl->scrollOffset = 0;
+        impl->scrollTabStart = 0;
+        impl->scrollTabEnd = 0;
+        impl->btnScrollLeft = nullptr;
+        impl->btnScrollRight = nullptr;
+
         newRow();
     }
 
@@ -412,6 +473,11 @@ namespace tkb
             "}"
         );
 
+        // 整个按钮点击都弹出菜单 (不仅限于右侧箭头区)
+        QObject::connect(pBtn, &QToolButton::clicked, pBtn, [pBtn]() {
+            pBtn->showMenu();
+        });
+
         // 菜单 — 向上弹出, 单选
         UpwardMenu* pMenu = new UpwardMenu(pBtn);
         pMenu->setObjectName("filter_tab_menu");
@@ -449,6 +515,229 @@ namespace tkb
             impl->rowWidgets[nRow]->setVisible(bVisible);
     }
 
+    void CFilterTabBar::setScrollableRow(r_int32 nRow)
+    {
+        if (nRow < 0 || nRow >= impl->rowWidgets.size())
+            return;
+
+        impl->scrollRow = nRow;
+        // setScrollableRow 在所有品种标签 addTab 完成后、newRow 之前调用,
+        // 此时 singleTabBtns 全部属于该行
+        impl->scrollTabStart = 0;
+        impl->scrollTabEnd = impl->singleTabBtns.size();
+        impl->scrollOffset = 0;
+
+        // 创建左右滚动箭头
+        if (!impl->btnScrollLeft)
+        {
+            // 暗色背景下高可见度滚动箭头
+            const char* scrollBtnQss =
+                "QToolButton {"
+                "  background-color: rgba(255, 255, 255, 15);"
+                "  border: 1px solid rgba(255, 255, 255, 30);"
+                "  border-radius: 4px;"
+                "  padding: 0px;"
+                "}"
+                "QToolButton:hover {"
+                "  background-color: rgba(64, 158, 255, 60);"
+                "  border: 1px solid rgba(64, 158, 255, 120);"
+                "}"
+                "QToolButton:pressed {"
+                "  background-color: rgba(64, 158, 255, 100);"
+                "}"
+                "QToolButton:disabled {"
+                "  background-color: transparent;"
+                "  border: 1px solid rgba(255, 255, 255, 10);"
+                "}";
+
+            // QtAwesome <> 箭头图标 (angle_left / angle_right)
+            tkb::CQtAwesomeHelper::instance()->init();
+            QVariantMap iconOpts{
+                {"color", QVariant::fromValue(QColor("#C9D0D6"))},
+                {"color-active", QVariant::fromValue(QColor("#FFFFFF"))},
+                {"color-disabled", QVariant::fromValue(QColor("#555555"))},
+                {"size", 14}};
+
+            impl->btnScrollLeft = new QToolButton(this);
+            impl->btnScrollLeft->setObjectName("filter_tab_scroll_left");
+            impl->btnScrollLeft->setFixedSize(24, 28);
+            impl->btnScrollLeft->setCursor(Qt::PointingHandCursor);
+            impl->btnScrollLeft->setAutoRaise(false);
+            impl->btnScrollLeft->setStyleSheet(scrollBtnQss);
+            impl->btnScrollLeft->setIcon(tkb::CQtAwesomeHelper::instance()->icon(
+                fa::fa_solid, fa::fa_angle_left, iconOpts));
+            impl->btnScrollLeft->setIconSize(QSize(14, 14));
+            impl->btnScrollLeft->setVisible(false);
+
+            impl->btnScrollRight = new QToolButton(this);
+            impl->btnScrollRight->setObjectName("filter_tab_scroll_right");
+            impl->btnScrollRight->setFixedSize(24, 28);
+            impl->btnScrollRight->setCursor(Qt::PointingHandCursor);
+            impl->btnScrollRight->setAutoRaise(false);
+            impl->btnScrollRight->setStyleSheet(scrollBtnQss);
+            impl->btnScrollRight->setIcon(tkb::CQtAwesomeHelper::instance()->icon(
+                fa::fa_solid, fa::fa_angle_right, iconOpts));
+            impl->btnScrollRight->setIconSize(QSize(14, 14));
+            impl->btnScrollRight->setVisible(false);
+
+            QObject::connect(impl->btnScrollLeft, &QToolButton::clicked, this, [this]() {
+                scrollTabs(-1);
+            });
+            QObject::connect(impl->btnScrollRight, &QToolButton::clicked, this, [this]() {
+                scrollTabs(1);
+            });
+        }
+
+        // 将箭头插入行布局: 左箭头在最前(index 0), 右箭头在最末(stretch 之后)
+        QHBoxLayout* rowLayout = qobject_cast<QHBoxLayout*>(impl->rowWidgets[nRow]->layout());
+        if (rowLayout)
+        {
+            rowLayout->insertWidget(0, impl->btnScrollLeft);
+            rowLayout->addWidget(impl->btnScrollRight);  // 追加到 stretch 之后, 固定最右
+        }
+
+        updateScrollLayout();
+    }
+
+    void CFilterTabBar::updateScrollLayout()
+    {
+        if (impl->scrollRow < 0 || !impl->btnScrollLeft || !impl->btnScrollRight)
+            return;
+
+        CWidget* rowWidget = impl->rowWidgets.value(impl->scrollRow, nullptr);
+        if (!rowWidget || !rowWidget->isVisible())
+            return;
+
+        QHBoxLayout* rowLayout = qobject_cast<QHBoxLayout*>(rowWidget->layout());
+        if (!rowLayout)
+            return;
+
+        const int arrowW = 24;
+        const int spacing = rowLayout->spacing();
+
+        int availWidth = width()
+            - impl->mainLayout->contentsMargins().left()
+            - impl->mainLayout->contentsMargins().right();
+        if (availWidth <= 0)
+            return;
+
+        const int start = impl->scrollTabStart;
+        const int end = impl->scrollTabEnd;
+        const int tabCount = end - start;
+        if (tabCount <= 0)
+            return;
+
+        // 计算所有 "layer-visible" 标签的总宽度, 并锁定每个标签的自然宽度
+        int totalW = 0;
+        int visibleCount = 0;
+        for (int i = start; i < end; ++i)
+        {
+            CPushButton* btn = impl->singleTabBtns[i];
+            if (btn->property("layerHidden").toBool())
+                continue;
+            int w = impl->cachedTabWidth(btn);
+            btn->setMinimumWidth(w);  // 防止压缩
+            totalW += w;
+            ++visibleCount;
+        }
+        if (visibleCount > 1)
+            totalW += spacing * (visibleCount - 1);
+
+        if (visibleCount == 0)
+        {
+            impl->btnScrollLeft->setVisible(false);
+            impl->btnScrollRight->setVisible(false);
+            return;
+        }
+
+        // 不溢出: 显示全部 layer-visible 标签, 隐藏箭头
+        if (totalW <= availWidth)
+        {
+            impl->btnScrollLeft->setVisible(false);
+            impl->btnScrollRight->setVisible(false);
+            for (int i = start; i < end; ++i)
+            {
+                CPushButton* btn = impl->singleTabBtns[i];
+                if (btn->property("layerHidden").toBool())
+                    btn->setVisible(false);
+                else
+                    btn->setVisible(true);
+            }
+            impl->scrollOffset = 0;
+            return;
+        }
+
+        // 溢出: 显示箭头
+        impl->btnScrollLeft->setVisible(true);
+        impl->btnScrollRight->setVisible(true);
+
+        int effectiveW = availWidth - arrowW * 2 - spacing * 2;
+        if (effectiveW <= 0)
+            effectiveW = availWidth - arrowW * 2;
+
+        // 构建 layer-visible 标签的索引列表 (相对于 singleTabBtns)
+        QList<int> visIdx;
+        for (int i = start; i < end; ++i)
+        {
+            if (!impl->singleTabBtns[i]->property("layerHidden").toBool())
+                visIdx.append(i);
+        }
+        const int visN = visIdx.size();
+        if (visN == 0)
+            return;
+
+        // 限制 scrollOffset 到有效范围
+        if (impl->scrollOffset < 0)
+            impl->scrollOffset = 0;
+        if (impl->scrollOffset >= visN)
+            impl->scrollOffset = visN - 1;
+
+        // 从 scrollOffset 开始, 累加宽度直到放不下
+        int curX = 0;
+        int lastVisible = impl->scrollOffset;  // 最后一个能完整显示的 visIdx 索引
+        for (int vi = impl->scrollOffset; vi < visN; ++vi)
+        {
+            CPushButton* btn = impl->singleTabBtns[visIdx[vi]];
+            int w = impl->cachedTabWidth(btn);
+            if (curX > 0 && curX + w > effectiveW)
+                break;  // 此标签放不下, 停止
+            curX += w;
+            if (vi > impl->scrollOffset)
+                curX += spacing;
+            lastVisible = vi;
+        }
+
+        // 设置可见性: scrollOffset..lastVisible 显示, 其余隐藏
+        for (int vi = 0; vi < visN; ++vi)
+        {
+            CPushButton* btn = impl->singleTabBtns[visIdx[vi]];
+            btn->setVisible(vi >= impl->scrollOffset && vi <= lastVisible);
+        }
+
+        // 启用/禁用箭头
+        impl->btnScrollLeft->setEnabled(impl->scrollOffset > 0);
+        impl->btnScrollRight->setEnabled(lastVisible < visN - 1);
+    }
+
+    void CFilterTabBar::scrollTabs(r_int32 nDir)
+    {
+        if (impl->scrollRow < 0)
+            return;
+
+        if (nDir < 0)
+            impl->scrollOffset = qMax(0, impl->scrollOffset - 1);
+        else
+            impl->scrollOffset = impl->scrollOffset + 1;
+
+        updateScrollLayout();
+    }
+
+    void CFilterTabBar::resizeEvent(QResizeEvent* e)
+    {
+        CWidget::resizeEvent(e);
+        updateScrollLayout();
+    }
+
     void CFilterTabBar::setLayerVisible(r_int32 nLayerID, bool bVisible)
     {
         // 6位ID: MMXXPP (菜单/市场/品种)
@@ -469,6 +758,7 @@ namespace tkb
             // 市场层操作跳过市场标签本身 (市场标签始终可见)
             if (divisor == 100 && btnID == nLayerID)
                 continue;
+            impl->singleTabBtns[i]->setProperty("layerHidden", !bVisible);
             impl->singleTabBtns[i]->setVisible(bVisible);
         }
 
@@ -478,6 +768,15 @@ namespace tkb
         {
             for (QWidget* pW : it.value())
                 pW->setVisible(bVisible);
+        }
+
+        // 滚动行受影响时重算布局
+        if (impl->scrollRow >= 0)
+        {
+            if (impl->m_nBatchDepth > 0)
+                impl->m_bLayoutDirty = true;
+            else
+                updateScrollLayout();
         }
     }
 

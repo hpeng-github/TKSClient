@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="CStatusBarManager.cpp" />
     <ClCompile Include="CQuoteConfigDialog.cpp" />
+    <ClCompile Include="CMessageDialog.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -47,6 +48,7 @@
   <ItemGroup>
     <ClInclude Include="CStatusBarManager.h" />
     <ClInclude Include="CQuoteConfigDialog.h" />
+    <ClInclude Include="CMessageDialog.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\librarys\UiBase\QWidget\BaseWidget\BaseWidget.vcxproj">

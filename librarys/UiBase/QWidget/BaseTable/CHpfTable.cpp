@@ -139,6 +139,22 @@ namespace tkb
         IBaseTable::keyPressEvent(e);
     }
 
+    void CHpfTable::showEvent(QShowEvent* e)
+    {
+        // 变为可见时恢复定时器 (不可见时已暂停)
+        if (m_pRefreshTimer && m_nRefreshInterval > 0 && !m_pRefreshTimer->isActive())
+            m_pRefreshTimer->start();
+        IBaseTable::showEvent(e);
+    }
+
+    void CHpfTable::hideEvent(QHideEvent* e)
+    {
+        // 不可见时暂停定时器, 避免无意义的数据遍历和重绘
+        if (m_pRefreshTimer)
+            m_pRefreshTimer->stop();
+        IBaseTable::hideEvent(e);
+    }
+
     void CHpfTable::resetLayout(QSize sz)
     {
         recalcAndUpdate(sz);
@@ -151,6 +167,37 @@ namespace tkb
         case EVT_TABLE_COLUMN_ORDER_CHANGE:
             {
                 recalcAndUpdate(size());
+            }
+            return true;
+        case EVT_TABLE_COLUMN_RESIZE:
+            {
+                // nSenderID = 新列宽, uIntParam = 列ID
+                r_int32 nColID = static_cast<r_int32>(uIntParam);
+                r_int32 nNewWidth = nSenderID;
+                updateColumnWidth(nColID, nNewWidth);
+                applyColumnLayout();
+            }
+            return true;
+        case EVT_TABLE_SORT_REQUEST:
+            {
+                // uIntParam = 列ID
+                r_int32 nColID = static_cast<r_int32>(uIntParam);
+                if (m_pModel)
+                {
+                    m_pModel->setSortColumn(nColID);
+                    if (m_body)
+                        m_body->updateColumns();
+                    if (m_header)
+                    {
+                        // 刷新所有表头列 (排序箭头可能从一个列移到另一个列)
+                        const QVector<CHpfTableHeaderColumn*>& cells = m_header->getHCells();
+                        for (CHpfTableHeaderColumn* pCol : cells)
+                        {
+                            if (pCol)
+                                pCol->update();
+                        }
+                    }
+                }
             }
             return true;
         case EVT_SCROLLBAR_VALUE_CHANGED:
@@ -191,6 +238,14 @@ namespace tkb
 
         m_pVScrollBar->setMinimum(0);
         m_pVScrollBar->setMaximum(m_body->rowTotalHeight());
+
+        // 行数减少时，旧滚动偏移可能超出新数据范围，重置到顶部
+        r_int32 nMaxOffset = qMax(0, m_body->rowTotalHeight() - m_body->height());
+        if (m_nVOffset > nMaxOffset)
+        {
+            setVOffset(0);
+            m_pVScrollBar->setValue(0);
+        }
 
         r_int32 nBodyWidth = sz.width();
         nBodyWidth -= (m_pVScrollBar && m_pVScrollBar->isVisible()) ? m_pVScrollBar->width() : 0;
@@ -289,6 +344,21 @@ namespace tkb
     void CHpfTable::applyColumnLayout()
     {
         moveColumns(0, false);
+    }
+
+    void CHpfTable::setColumnVisible(r_int32 nColID, bool bVisible)
+    {
+        if (!bVisible)
+        {
+            // 隐藏: 记录原宽度(首次), 设为0, 重新布局
+            updateColumnWidth(nColID, 0);
+            applyColumnLayout();
+        }
+        else
+        {
+            // 显示: 恢复自适应宽度
+            moveColumns(0, true);
+        }
     }
 
     void CHpfTable::clear()

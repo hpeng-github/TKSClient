@@ -25,7 +25,7 @@ namespace tkb
         CKLineMainWidget(QWidget* parent = nullptr);
         virtual ~CKLineMainWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;

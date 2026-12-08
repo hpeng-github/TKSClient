@@ -1,47 +1,58 @@
 ﻿#include "CQuoteSnapshotWidget.h"
 #include "CHpfStockListTable.h"
 #include "CHpfStockListTableModel.h"
+#include "CHpfFutureListTable.h"
+#include "CHpfFutureListTableModel.h"
 #include <quoter/QuoteFunc.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
+#include <QtWidgets/QStackedWidget>
 
 namespace tkc
 {
     /************************************************************************/
     /* class CQuoteSnapshotWidget                                           */
     /************************************************************************/
-    CQuoteSnapshotWidget::CQuoteSnapshotWidget(QWidget* parent /*= nullptr*/)
+    CQuoteSnapshotWidget::CQuoteSnapshotWidget(QWidget* parent /* = nullptr*/)
         : tkb::CWidget("quote_snapshot_widget", parent)
-        , m_pTable(nullptr)
+        , m_pStockTable(nullptr)
+        , m_pFutureTable(nullptr)
+        , m_pStack(nullptr)
     {
         createUi();
     }
 
     CQuoteSnapshotWidget::~CQuoteSnapshotWidget()
     {
-
     }
 
     void CQuoteSnapshotWidget::setCategoryFilter(tkq::TKSecuClass id)
     {
-        if (m_pTable)
-            m_pTable->setCategoryFilter(id);
+        if (m_pStack)
+            m_pStack->setCurrentIndex(0);  // 切换到股票表格
+        if (m_pStockTable)
+            m_pStockTable->setCategoryFilter(id);
     }
 
     void CQuoteSnapshotWidget::setWatchlistMode(bool bWatchlist)
     {
-        if (m_pTable)
+        if (m_pStack)
+            m_pStack->setCurrentIndex(0);  // 切换到股票表格
+        if (m_pStockTable)
         {
             if (bWatchlist)
-                m_pTable->loadWatchlist();
+                m_pStockTable->loadWatchlist();
             else
-                m_pTable->setCategoryFilter(tkq::TKSecuClass(0));
+                m_pStockTable->setCategoryFilter(tkq::TKSecuClass(0));
         }
     }
 
-    void CQuoteSnapshotWidget::setFutureMarket(const QString& exchange, r_int32 nVarietyIndex)
+    void CQuoteSnapshotWidget::setFutureMarket(const QString& exchange, r_int32 nVarietyIndex,
+                                               const QString& qsSpreadFilter)
     {
-        if (m_pTable)
-            m_pTable->loadFakeFutures(exchange, nVarietyIndex);
+        if (m_pStack)
+            m_pStack->setCurrentIndex(1);  // 切换到期货表格
+        if (m_pFutureTable)
+            m_pFutureTable->loadFutureInstruments(exchange, nVarietyIndex, qsSpreadFilter);
     }
 
     void CQuoteSnapshotWidget::paintEvent(QPaintEvent* e)
@@ -55,13 +66,28 @@ namespace tkc
         {
         case tkb::EVT_TABLE_ROW_DOUBLE_CLICKED:
             {
-                if (m_pTable)
+                if (m_pStack && m_pStack->currentIndex() == 1 && m_pFutureTable)
                 {
-                    CHpfStockListDataQtr qtrData = m_pTable->getDataByIndex(uIntParam);
+                    // 期货表格双击
+                    CHpfFutureListDataQtr qtrData = m_pFutureTable->getDataByIndex(uIntParam);
                     if (qtrData && qtrData->m_pInstrument)
                     {
-                        const r_uint64& uStockKey = tkq::stockHash(qtrData->m_pInstrument->m_stock.m_strExchangeID, qtrData->m_pInstrument->m_stock.m_strInstrumentID);
-                        deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uStockKey);
+                        const r_uint64& uKey = tkq::stockHash(qtrData->m_pInstrument->m_stock.m_strExchangeID,
+                                                              qtrData->m_pInstrument->m_stock.m_strInstrumentID);
+                        deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uKey,
+                            QString::fromStdString(qtrData->m_pInstrument->m_stock.m_strExchangeID));
+                    }
+                }
+                else if (m_pStockTable)
+                {
+                    // 股票表格双击
+                    CHpfStockListDataQtr qtrData = m_pStockTable->getDataByIndex(uIntParam);
+                    if (qtrData && qtrData->m_pInstrument)
+                    {
+                        const r_uint64& uKey = tkq::stockHash(qtrData->m_pInstrument->m_stock.m_strExchangeID,
+                                                              qtrData->m_pInstrument->m_stock.m_strInstrumentID);
+                        deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uKey,
+                            QString::fromStdString(qtrData->m_pInstrument->m_stock.m_strExchangeID));
                     }
                 }
             }
@@ -77,9 +103,17 @@ namespace tkc
         tkb::CWidgetList* pMainList = new tkb::CWidgetList(Qt::Vertical, this);
         pMainList->setMargin(0, 0, 0, 0);
 
-        m_pTable = new CHpfStockListTable(1, pMainList);
-        pMainList->setInnerStretchWidget(m_pTable);
+        // QStackedWidget 切换股票/期货表格
+        m_pStack = new QStackedWidget(pMainList);
 
+        m_pStockTable = new CHpfStockListTable(1, m_pStack);
+        m_pFutureTable = new CHpfFutureListTable(2, m_pStack);
+
+        m_pStack->addWidget(m_pStockTable);    // index 0: 股票
+        m_pStack->addWidget(m_pFutureTable);   // index 1: 期货
+        m_pStack->setCurrentIndex(0);          // 默认显示股票
+
+        pMainList->setInnerStretchWidget(m_pStack);
         setInnerStretchWidget(pMainList);
     }
 }

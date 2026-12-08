@@ -25,7 +25,7 @@ namespace tkc
 
     void CQuotePanelManager::showDetail(r_uint64 uKey)
     {
-        enterDetailMode(uKey);
+        enterDetailMode(uKey, "");  // 搜索对话框仅查股票, market 为空时走股票分支
     }
 
     void CQuotePanelManager::switchToMainList()
@@ -45,7 +45,7 @@ namespace tkc
         switch (nEventID)
         {
         case tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL:
-            enterDetailMode(uIntParam);
+            enterDetailMode(uIntParam, qsParam.toStdString());
             return true;
         default:
             break;
@@ -78,10 +78,15 @@ namespace tkc
         m_pCenterArea = setCentralWidget(m_pStackedWidget);
     }
 
-    void CQuotePanelManager::enterDetailMode(r_uint64 uKey)
+    void CQuotePanelManager::enterDetailMode(r_uint64 uKey, const std::string& strMarket)
     {
+        // 已在详情模式时, 不重置简表菜单 (保留用户当前选中的分类)
+        r_int32 nMarketIndex = -1;
+        if (!m_bDetailMode && m_pStockListPanel)
+            nMarketIndex = m_pStockListPanel->getMarketDropdownIndex();
+
         if (m_pChartPanel)
-            m_pChartPanel->enterChartMode(uKey);
+            m_pChartPanel->enterChartMode(uKey, strMarket, nMarketIndex);
 
         if (m_pStackedWidget)
             m_pStackedWidget->setCurrentIndex(1);

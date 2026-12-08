@@ -14,6 +14,7 @@
 #include <boost/asio/steady_timer.hpp>
 
 #include <map>
+#include <unordered_map>
 #include <atomic>
 #include <mutex>
 
@@ -46,6 +47,7 @@ private:
 
     boost::asio::steady_timer m_timer;
     std::map<std::chrono::steady_clock::time_point, std::vector<Entry> > m_entries;
+    std::unordered_map<TimerID, std::chrono::steady_clock::time_point> m_index;
     std::mutex m_mutex;
     std::atomic<TimerID> m_nextID{1};
 };

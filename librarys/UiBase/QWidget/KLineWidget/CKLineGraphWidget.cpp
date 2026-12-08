@@ -4,6 +4,8 @@
 #include "CKLineDataModel.h"
 #include <UiResource/CThemeManager.h>
 #include <DataCenter/CInstrumentCenter.h>
+#include <quoter/QuoteMeta.h>
+#include <quoter/QuoteFunc.h>
 #include <QMouseEvent>
 #include <QPointer>
 
@@ -62,32 +64,28 @@ namespace tkb
 
     }
 
-    void CKLineGraphWidget::setStockKey(r_uint64 uKey)
+    void CKLineGraphWidget::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
-        m_uStockKey = uKey;
-        m_dailyCache = tkd::CInstrumentCenter::instance()->getKLine(uKey);
-        m_timeShareCache = tkd::CInstrumentCenter::instance()->getTimeShareKLine(uKey);
-        // 取昨收价 (盘中不变, 缓存一份)
-        m_dPreClose = 0;
-        m_dCachedHalfRange = 0;  // 切换股票时重置Y轴范围
+        if (!ptrIns)
+            return;
+        // 从合约详情提取全部信息 (市场/代码/名称/昨收价)
+        const std::string& strMarket = ptrIns->m_stock.m_strExchangeID;
+        const std::string& strCode   = ptrIns->m_stock.m_strInstrumentID;
+        m_uStockKey = tkq::stockHash(strMarket, strCode);
+        m_strExchange = QString::fromStdString(strMarket);
+        m_strInstrumentName = QString::fromStdString(ptrIns->m_stock.m_strInstrumentName);
+        // 加载数据
+        m_dailyCache = tkd::CInstrumentCenter::instance()->getKLine(m_uStockKey);
+        m_timeShareCache = tkd::CInstrumentCenter::instance()->getTimeShareKLine(m_uStockKey);
+        // 昨收价/前结算价 (直接从合约详情取, 不再二次查 CInstrumentCenter)
+        m_dPreClose = ptrIns->m_dPrevClosePrice > 0
+            ? ptrIns->m_dPrevClosePrice
+            : ptrIns->m_dPrevSettlementPrice;  // 期货: 前结算价
+        m_dCachedHalfRange = 0;  // 切换合约时重置Y轴范围
         m_bStaticDirty = true;
-        tks::CStockInstrumentDetailPtr ptrInst = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
-        if (ptrInst)
-            m_dPreClose = ptrInst->m_dPrevClosePrice;
         update();
     }
 
-    void CKLineGraphWidget::setExchangeName(const QString& strExchange)
-    {
-        m_strExchange = strExchange;
-        update();
-    }
-
-    void CKLineGraphWidget::setInstrumentName(const QString& strName)
-    {
-        m_strInstrumentName = strName;
-        update();
-    }
 
     void CKLineGraphWidget::setKLineMode(EKLineMode mode)
     {
@@ -108,6 +106,14 @@ namespace tkb
     {
         m_bCrossVisible = bVisible;
         m_crossPos = pos;
+        update();
+    }
+
+    void CKLineGraphWidget::setTradingSession(const CTradingSessionPtr& ptrSession)
+    {
+        m_ptrSession = ptrSession;
+        m_dCachedHalfRange = 0;
+        m_bStaticDirty = true;
         update();
     }
 
@@ -135,6 +141,19 @@ namespace tkb
                 m_bStaticDirty = true;
             }
         }
+
+        // 预计算可见范围 (drawYAxis 和 drawGraph 都需要)
+        r_int32 nCount = (KLINE_MODE_TIMESHARE == m_nKLineMode)
+            ? (r_int32)m_timeShareCache.size() : (r_int32)m_dailyCache.size();
+        r_int32 nStart = 0;
+        r_int32 nEnd = nCount;
+        if (KLINE_MODE_TIMESHARE != m_nKLineMode && m_nVisibleBars > 0 && m_nVisibleBars < nCount)
+        {
+            nStart = nCount - m_nVisibleBars;
+            nEnd = nCount;
+        }
+        m_nViewStart = nStart;
+        m_nViewEnd = nEnd;
 
         // 重建静态层 (背景+网格+Y轴), 仅在脏时执行
         if (m_bStaticDirty || m_staticPixmap.size() != size())
@@ -201,32 +220,14 @@ namespace tkb
 
     void CKLineGraphWidget::drawGraph(QPainter* painter, const QRect& rt, r_int32 nPriceTick /*= -1*/)
     {
-        r_int32 nCount = 0;
-        if (KLINE_MODE_TIMESHARE == m_nKLineMode)
-            nCount = (r_int32)m_timeShareCache.size();
-        else
-            nCount = (r_int32)m_dailyCache.size();
-
-        r_int32 nStart = 0;
-        r_int32 nEnd = nCount;
-
-        // 日线模式: 滚轮缩放, 只显示最近 m_nVisibleBars 根
-        if (KLINE_MODE_TIMESHARE != m_nKLineMode && m_nVisibleBars > 0 && m_nVisibleBars < nCount)
-        {
-            nStart = nCount - m_nVisibleBars;
-            nEnd = nCount;
-        }
-
-        m_nViewStart = nStart;
-        m_nViewEnd = nEnd;
-
-        drawGraphItem(painter, rt, nStart, nEnd, nPriceTick);
+        // m_nViewStart/m_nViewEnd 已在 paintEvent 中预计算
+        drawGraphItem(painter, rt, m_nViewStart, m_nViewEnd, nPriceTick);
     }
 
     void CKLineGraphWidget::drawGraphItem(QPainter* painter, const QRect& rt, r_int32 nStart, r_int32 nEnd, r_int32 nPriceTick /*= -1*/)
     {
         if (KLINE_MODE_TIMESHARE == m_nKLineMode)
-            CKLinePainter::drawTimeShare(painter, rt, m_timeShareCache, m_dPreClose, m_dCachedHalfRange);
+            CKLinePainter::drawTimeShare(painter, rt, m_timeShareCache, m_ptrSession, m_dPreClose, m_dCachedHalfRange);
         else
             CKLinePainter::drawKLine(painter, rt, nStart, nEnd, m_dailyCache, m_nKLineMode);
     }
@@ -349,9 +350,36 @@ namespace tkb
         r_int32 idx = -1;
         if (KLINE_MODE_TIMESHARE == m_nKLineMode)
         {
-            double dRatio = (double)(nCount - 1) / rt.width();
-            idx = (r_int32)((m_crossPos.x() - rt.left()) * dRatio + 0.5);
-            idx = qBound(0, idx, nCount - 1);  // 边界保护
+            if (m_ptrSession)
+            {
+                // 像素X → slot → 最近的数据索引
+                r_int32 nTotalSlots = m_ptrSession->totalSlots();
+                double dSlotRatio = (double)(nTotalSlots - 1) / rt.width();
+                r_int32 targetSlot = (r_int32)((m_crossPos.x() - rt.left()) * dSlotRatio + 0.5);
+                targetSlot = qBound(0, targetSlot, nTotalSlots - 1);
+
+                // 在分时缓存中找slot最接近的数据点
+                r_int32 nBestIdx = 0;
+                r_int32 nBestDelta = 0x7FFFFFFF;
+                for (r_int32 i = 0; i < nCount; ++i)
+                {
+                    r_int32 slot = m_ptrSession->timeToSlot(m_timeShareCache[i]->m_nTime);
+                    if (slot < 0) continue;
+                    r_int32 delta = qAbs(slot - targetSlot);
+                    if (delta < nBestDelta)
+                    {
+                        nBestDelta = delta;
+                        nBestIdx = i;
+                    }
+                }
+                idx = nBestIdx;
+            }
+            else
+            {
+                double dRatio = (double)(nCount - 1) / rt.width();
+                idx = (r_int32)((m_crossPos.x() - rt.left()) * dRatio + 0.5);
+                idx = qBound(0, idx, nCount - 1);  // 边界保护
+            }
         }
         else
         {

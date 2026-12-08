@@ -2,6 +2,7 @@
 #include "CInstantQuoteWidget.h"
 #include <DataCenter/CInstrumentCenter.h>
 #include <Quote/tks_QuoteStructs.h>
+#include <quoter/QuoteFunc.h>
 
 namespace tkc
 {
@@ -19,17 +20,20 @@ namespace tkc
     {
     }
 
-    void CQuoteOrderBookPanel::setStock(r_uint64 uKey)
+    void CQuoteOrderBookPanel::setStock(r_uint64 uKey, const std::string& strMarket)
     {
         if (!m_pInstantQuoteWidget)
             return;
 
-        // 通过 CInstrumentCenter 查询合约详情，转发给即时行情组件
-        tks::CStockInstrumentDetailPtr ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+        // 从 market 明确判断合约类型, 直接调对应的查询方法 (不试错)
+        tks::CInstrumentDetailPtr ptrIns;
+        if (isFutureMarket(strMarket))
+            ptrIns = tkd::CInstrumentCenter::instance()->getFutureInstrument(uKey);
+        else
+            ptrIns = tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+
         if (ptrIns)
-        {
-            m_pInstantQuoteWidget->setInstrument(ptrIns);
-        }
+            m_pInstantQuoteWidget->setInstrument(ptrIns, strMarket);
     }
 
     bool CQuoteOrderBookPanel::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)

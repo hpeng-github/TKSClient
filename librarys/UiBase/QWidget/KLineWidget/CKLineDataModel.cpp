@@ -36,7 +36,7 @@ namespace tkb
 
     }
 
-    void CKLineDataModel::setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns)
+    void CKLineDataModel::setInstrument(const tks::CInstrumentDetailPtr& ptrIns)
     {
 
     }

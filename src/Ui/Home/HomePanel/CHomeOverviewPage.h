@@ -32,6 +32,7 @@ namespace tkc
 
         void onSecurityDomainChanged();
         void refreshDisplay();
+        void setupFutureIndices();  // 从主力合约构建期货指数条目
     };
 }
 #endif

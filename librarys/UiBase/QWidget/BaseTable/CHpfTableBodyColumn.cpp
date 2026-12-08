@@ -66,8 +66,20 @@ namespace tkb
         }
 
         r_int32 nMaxTextLength = 0;
+        r_int32 nMaxPxWidth = 0;   // 缓存最宽文本的实际像素宽度
         QString qsMaxLengthText = "";
         QFontMetrics fm(TK_FNT(m_pBody->columnFont(m_nID)));
+
+        // 估算视觉宽度: CJK 字符算 2, ASCII 算 1
+        struct VisualWidth {
+            r_int32 operator()(const QString& s) const {
+                r_int32 w = 0;
+                for (const QChar& ch : s)
+                    w += (ch.unicode() >= 0x4E00 && ch.unicode() <= 0x9FFF) ? 2 : 1;
+                return w;
+            }
+        };
+        VisualWidth visualWidth;
 
         r_int32 nIndex = 0;
         if (TABLE_NUMBER_COL_ID == m_nID)
@@ -81,22 +93,36 @@ namespace tkb
         for (; nIndex < nCheckLimit; ++nIndex)
         {
             const QString& qsText = TK_GETFUNC(m_pBody, getDisplayQString, "", m_nID, nIndex);
-            if (bEstimate)
+            // 多行文本 ('\n' 分隔): 取最宽的一行测列宽, 而非整体拼接
+            QStringList lines = qsText.split('\n');
+            for (const QString& qsLine : lines)
             {
-                r_int32 nLength = qsText.size();
-                if (nLength <= nMaxTextLength)
+                if (bEstimate)
                 {
-                    continue;
+                    r_int32 nLength = visualWidth(qsLine);
+                    if (nLength < nMaxTextLength)
+                        continue;
+                    if (nLength == nMaxTextLength)
+                    {
+                        r_int32 nPx = fm.horizontalAdvance(qsLine);
+                        if (nPx <= nMaxPxWidth)
+                            continue;
+                        nMaxPxWidth = nPx;
+                    }
+                    else
+                    {
+                        nMaxPxWidth = fm.horizontalAdvance(qsLine);
+                    }
+                    nMaxTextLength = nLength;
+                    qsMaxLengthText = qsLine;
                 }
-                nMaxTextLength = nLength;
-                qsMaxLengthText = qsText;
-            }
-            else
-            {
-                r_int32 nWidth = fm.horizontalAdvance(qsText);
-                if (nWidth > nAdaptiveWidth)
+                else
                 {
-                    nAdaptiveWidth = nWidth;
+                    r_int32 nWidth = fm.horizontalAdvance(qsLine);
+                    if (nWidth > nAdaptiveWidth)
+                    {
+                        nAdaptiveWidth = nWidth;
+                    }
                 }
             }
         }
@@ -115,7 +141,16 @@ namespace tkb
         const QString& qsText = TK_GETFUNC(m_pBody, getDisplayQString, "", m_nID, nRowIndex);
 
         QFontMetrics fm(TK_FNT(m_pBody->columnFont(m_nID)));
-        return fm.horizontalAdvance(qsText);
+        // 多行文本: 取最宽的一行
+        r_int32 nMaxWidth = 0;
+        QStringList lines = qsText.split('\n');
+        for (const QString& qsLine : lines)
+        {
+            r_int32 nWidth = fm.horizontalAdvance(qsLine);
+            if (nWidth > nMaxWidth)
+                nMaxWidth = nWidth;
+        }
+        return nMaxWidth;
     }
 
     r_int32 CHpfTableBodyColumn::vOffset() const

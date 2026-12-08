@@ -5,6 +5,7 @@
 #include <DataCenter/CInstrumentCenter.h>
 #include <QPointer>
 #include <QTimer>
+#include "CTradingSession.h"
 
 namespace tkb
 {
@@ -40,6 +41,7 @@ namespace tkb
         r_int32                                     m_nGridCount;
         EKLineMode                                  m_nKLineMode;
         r_uint64                                    m_uStockKey;
+        CTradingSessionPtr                          m_ptrSession;
         boost::signals2::connection                 m_dailyConn;
     };
 
@@ -103,7 +105,9 @@ namespace tkb
     {
         impl->m_nKLineMode = mode;
         impl->m_nMinDspIndex = 0;
-        impl->m_nMaxDspIndex = (mode == KLINE_MODE_TIMESHARE) ? 240 : 0;  // 分时固定240, 日线=自动查询
+        impl->m_nMaxDspIndex = (mode == KLINE_MODE_TIMESHARE)
+            ? (impl->m_ptrSession ? impl->m_ptrSession->maxDspIndex() : 240)
+            : 0;  // 分时用session, 日线=自动查询
         impl->m_nPeriod = (mode == KLINE_MODE_TIMESHARE) ? 0 : F_DAY;
         if (!impl->m_axisPixmap.isNull())
         {
@@ -127,7 +131,23 @@ namespace tkb
     {
         impl->m_uStockKey = uKey;
         impl->m_nMinDspIndex = 0;
-        impl->m_nMaxDspIndex = (KLINE_MODE_TIMESHARE == impl->m_nKLineMode) ? 240 : 0;  // 分时固定240, 日线=自动
+        impl->m_nMaxDspIndex = (KLINE_MODE_TIMESHARE == impl->m_nKLineMode)
+            ? (impl->m_ptrSession ? impl->m_ptrSession->maxDspIndex() : 240)
+            : 0;  // 分时用session, 日线=自动
+        if (!impl->m_axisPixmap.isNull())
+        {
+            impl->m_axisPixmap.makeRedraw();
+        }
+        update();
+    }
+
+    void CTimeLineWidget::setTradingSession(const CTradingSessionPtr& ptrSession)
+    {
+        impl->m_ptrSession = ptrSession;
+        if (KLINE_MODE_TIMESHARE == impl->m_nKLineMode && ptrSession)
+        {
+            impl->m_nMaxDspIndex = ptrSession->maxDspIndex();
+        }
         if (!impl->m_axisPixmap.isNull())
         {
             impl->m_axisPixmap.makeRedraw();
@@ -231,9 +251,26 @@ namespace tkb
 
     void CTimeLineWidget::buildTimeTicks(QVector<TimeTick>& ticks, r_int32 start, r_int32 end, r_int32 unit)
     {
-        // 分时模式: 固定30分钟间隔时间标签
+        // 分时模式: 使用交易会话的时间标签
         if (KLINE_MODE_TIMESHARE == impl->m_nKLineMode)
         {
+            if (impl->m_ptrSession)
+            {
+                QVector<STimeTick> sessionTicks = impl->m_ptrSession->fixedTicks();
+                for (const STimeTick& st : sessionTicks)
+                {
+                    if (st.nIdx < start || st.nIdx > end)
+                        continue;
+                    TimeTick t;
+                    t.x = getXAxisByIndex(st.nIdx, start, end);
+                    t.text = st.sText;
+                    t.level = LEVEL_MIN;
+                    t.dt = impl->m_ptrSession->dateTimeByIndex(st.nIdx);
+                    ticks.push_back(t);
+                }
+                return;
+            }
+            // 回退: A股固定标签
             struct FixedTick { r_int32 idx; const char* text; };
             static const FixedTick fixedTicks[] = {
                 { 0,   "09:30" },
@@ -403,7 +440,10 @@ namespace tkb
         // Mock 数据
         if (KLINE_MODE_TIMESHARE == impl->m_nKLineMode)
         {
-            // 分时: 09:30 开始, 240 根 (上午120分钟 + 下午120分钟)
+            // 分时: 使用交易会话的时间映射
+            if (impl->m_ptrSession)
+                return impl->m_ptrSession->dateTimeByIndex(idx);
+            // 回退: A股时段 09:30 开始, 240 根
             QDate today = QDate::currentDate();
             if (idx < 120)
                 return QDateTime(today, QTime(9, 30).addSecs(idx * 60));

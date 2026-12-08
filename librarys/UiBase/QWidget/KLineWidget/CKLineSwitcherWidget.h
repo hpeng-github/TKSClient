@@ -25,7 +25,7 @@ namespace tkb
         CKLineSwitcherWidget(QWidget* parent = nullptr);
         virtual ~CKLineSwitcherWidget();
 
-        void setInstrument(const tks::CStockInstrumentDetailPtr& ptrIns);
+        void setInstrument(const tks::CInstrumentDetailPtr& ptrIns);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
