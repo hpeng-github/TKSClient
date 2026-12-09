@@ -106,13 +106,9 @@ namespace tkb
             // 选股后请求日线数据 + 订阅分时 (经信号 → CDataInitializer → 集中行情客户端)
             // 信号直接传 market/code, Client 层无需反查合约表
             tkd::CInstrumentCenter::instance()->subscribeTimeShare(strMarket, strCode, true);
-            if (KLINE_MODE_DAILY == impl->m_nKLineMode)  // 仅日线模式下才请求日线
+            if (KLINE_MODE_DAILY == impl->m_nKLineMode)  // 仅日线模式下才订阅日线
             {
-                // 从 market 判断合约类型, 选对应的交易日
-                r_int64 nMaxDate = isFutureMarket(strMarket)
-                    ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
-                    : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
-                tkd::CInstrumentCenter::instance()->requestDailyKLine(strMarket, strCode, 0, nMaxDate);
+                tkd::CInstrumentCenter::instance()->subscribeDailyKLine(strMarket, strCode, true);
             }
         }
     }
@@ -202,14 +198,10 @@ namespace tkb
                 TK_CALLFUNC(impl->m_pTimeLineWidget, setKLineMode, KLINE_MODE_DAILY);
                 // 同步可见根数到子控件 (价格图+量图)
                 TK_CALLFUNC(impl->m_pKLineWidget, setVisibleBars, impl->m_nVisibleBars);
-                // 切换到日线时请求日线数据 (如果还没加载)
+                // 切换到日线时订阅日线推送 (先推历史, 后续实时更新)
                 if (impl->m_uStockKey != 0)
                 {
-                    // 从 market 判断合约类型, 选对应的交易日
-                    r_int64 nMaxDate = isFutureMarket(impl->m_strMarket)
-                        ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
-                        : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
-                    tkd::CInstrumentCenter::instance()->requestDailyKLine(impl->m_strMarket, impl->m_strCode, 0, nMaxDate);
+                    tkd::CInstrumentCenter::instance()->subscribeDailyKLine(impl->m_strMarket, impl->m_strCode, true);
                     // 如果数据已加载, 立即同步时间轴范围
                     r_int32 nTotal = tkd::CInstrumentCenter::instance()->getKLineCount(impl->m_uStockKey);
                     if (nTotal > 0 && impl->m_nVisibleBars > 0 && impl->m_nVisibleBars < nTotal)

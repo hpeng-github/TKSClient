@@ -60,9 +60,6 @@ namespace tkc
 
         r_int32 loadRefreshInterval() const;
 
-        // 品种过滤辅助: 检查合约代码是否属于指定品种 (修复短前缀误匹配)
-        static bool matchVariety(const QString& qsCode, const QString& qsPrefix);
-
         // 未知品种检测: 发现不在品种定义中的新品种时界面提示一次
         void detectUnknownVarieties(const QString& exchange, r_int32 nExchIdx,
             boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> > futures);

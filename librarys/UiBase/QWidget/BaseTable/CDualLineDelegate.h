@@ -31,6 +31,9 @@ namespace tkb
         /// 设置行字体 (空 QFont = 用列字体)
         void setLineFont(r_int32 nLine, const QFont& font);
 
+        /// 设置两行间距 (px), 默认 2
+        void setLineSpacing(r_int32 nSpacing) { m_nLineSpacing = nSpacing; }
+
         virtual void handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect,
                                  r_uint64 fntHash, const QFont& fnt, const IBaseTableDataQtr& qData) override;
 
@@ -47,6 +50,7 @@ namespace tkb
         };
 
         LineSpec m_specs[2];  // 0=上行, 1=下行
+        r_int32 m_nLineSpacing = 2;  // 两行间距 (px)
     };
 }
 

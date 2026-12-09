@@ -169,6 +169,12 @@ namespace tkd
         /// 请求某合约日线数据 (emit 信号, 由 Client 层执行 requestByCount)
         void requestDailyKLine(const string& strMarket, const string& strCode, r_int64 nStartDate, r_int64 nEndDate);
 
+        /// 连接日线订阅信号 (UI 层经此请求订阅/退订, Client 层接信号执行)
+        /// slot 参数: (strMarket, strCode, bSubscribe=true订阅/false退订)
+        boost::signals2::connection connectSubscribeDailyKLine(std::function<void(const string&, const string&, bool)> slot);
+        /// 订阅/退订某合约日线 (emit 信号, 由 Client 层执行实际订阅)
+        void subscribeDailyKLine(const string& strMarket, const string& strCode, bool bSubscribe);
+
         // ── 请求统计 ────────────────────────────────────────────────
         void recordRequestStat(const string& strName, r_int32 nCount, r_int64 nTimeMs);
         std::vector<SRequestStat> getRequestStats() const;

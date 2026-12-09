@@ -40,6 +40,11 @@ namespace tkq
     /// @return 品种代码字符串, 未找到返回 nullptr
     DLL_TRANS_QUOTER const char* futureVarietyCode(r_uint64 varietyIndex);
 
+    /// 从 categoryID 取品种代码 (同时匹配 market + varietyIndex, 避免跨交易所索引冲突)
+    /// @param id 完整的 TKSecuClass (m_uSecurityID)
+    /// @return 品种代码字符串, 未找到返回 nullptr
+    DLL_TRANS_QUOTER const char* futureVarietyCodeById(TKSecuClass id);
+
 } // namespace tkq
 
 #endif // __TKQ_SECURITY_CLASSIFIER_H__

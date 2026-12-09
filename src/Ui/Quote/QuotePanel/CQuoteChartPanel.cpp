@@ -81,9 +81,12 @@ namespace tkc
         {
             m_pKLineWidget->setInstrument(ptrIns);
 
-            // 退订上一个合约的分时 (setInstrument 内部已订阅新合约, 此处仅退订旧合约)
+            // 退订上一个合约的分时和日线 (setInstrument 内部已订阅新合约, 此处仅退订旧合约)
             if (m_uPrevTimeShareKey != 0 && m_uPrevTimeShareKey != uKey)
+            {
                 pCenter->subscribeTimeShare(m_strPrevMarket, m_strPrevCode, false);
+                pCenter->subscribeDailyKLine(m_strPrevMarket, m_strPrevCode, false);
+            }
             m_uPrevTimeShareKey = uKey;
             m_strPrevMarket = strMarket;
             m_strPrevCode = ptrIns->m_stock.m_strInstrumentID;
@@ -189,10 +192,17 @@ namespace tkc
                     m_pCompactListPanel->setFutureMarketFilter(itSp.value().first, tkc::FVF_SPREAD, itSp.value().second);
                 else
                 {
-                    // 常规品种标签
-                    QMap<r_int32, QPair<QString,QString>>::iterator it = m_compactVarietyTabMap.find(nSenderID);
-                    if (it != m_compactVarietyTabMap.end() && m_pCompactListPanel)
-                        m_pCompactListPanel->setFutureMarketFilter(it.value().first, 0, it.value().second);
+                    // 期权品种标签 → FVF_FUTURE_OPTION + 品种码
+                    QMap<r_int32, QPair<QString,QString>>::iterator itOpt = m_compactOptionVarietyTabMap.find(nSenderID);
+                    if (itOpt != m_compactOptionVarietyTabMap.end() && m_pCompactListPanel)
+                        m_pCompactListPanel->setFutureMarketFilter(itOpt.value().first, tkc::FVF_FUTURE_OPTION, itOpt.value().second);
+                    else
+                    {
+                        // 期货品种标签 → FVF_FUTURE + 品种码
+                        QMap<r_int32, QPair<QString,QString>>::iterator it = m_compactVarietyTabMap.find(nSenderID);
+                        if (it != m_compactVarietyTabMap.end() && m_pCompactListPanel)
+                            m_pCompactListPanel->setFutureMarketFilter(it.value().first, tkc::FVF_FUTURE, it.value().second);
+                    }
                 }
                 return true;
             }
@@ -257,7 +267,7 @@ namespace tkc
         pHSplitter->addWidget(m_pOrderBookPanel);
 
         // 初始尺寸：左精简列表310 | 右盘口300 | 中间K线取剩余全部
-        pHSplitter->setSizes({ 310, 660, 300 });
+        pHSplitter->setSizes({ 340, 650, 300 });
         pHSplitter->setStretchFactor(0, 0);
         pHSplitter->setStretchFactor(1, 1);
         pHSplitter->setStretchFactor(2, 0);
@@ -358,8 +368,13 @@ namespace tkc
                 QString qsLabel = QString::fromLatin1(s_varSets[i].items[j].code) +
                     QStringLiteral(" ") + QString::fromUtf8(s_varSets[i].items[j].name);
                 pBar->addTab(nTabID, qsLabel, true);
-                m_compactVarietyTabMap[nTabID] = qMakePair(QString::fromLatin1(s_varSets[i].exchange),
-                                                            QString::fromLatin1(s_varSets[i].items[j].code));
+                QPair<QString,QString> entry = qMakePair(QString::fromLatin1(s_varSets[i].exchange),
+                                                         QString::fromLatin1(s_varSets[i].items[j].code));
+                // 期权品种和期货品种分开存储, 过滤时区分
+                if (s_varSets[i].items[j].isOption)
+                    m_compactOptionVarietyTabMap[nTabID] = entry;
+                else
+                    m_compactVarietyTabMap[nTabID] = entry;
             }
             pBar->setLayerVisible(nLayerBase, false);
         }

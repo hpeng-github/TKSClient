@@ -100,7 +100,8 @@ namespace tkc
         QToolButton*                           m_pCompactMktBtn;
         tkq::TKSecuClass                       m_compactTabFilters[8];
         r_int32                                m_nCompactTabCount;
-        QMap<r_int32, QPair<QString,QString> > m_compactVarietyTabMap;  // tabID → (exchange, varietyCode)
+        QMap<r_int32, QPair<QString,QString> > m_compactVarietyTabMap;  // tabID → (exchange, varietyCode) 期货品种
+        QMap<r_int32, QPair<QString,QString> > m_compactOptionVarietyTabMap;  // tabID → (exchange, varietyCode) 期权品种
         QMap<r_int32, QPair<QString,QString> > m_compactSpreadTabMap;  // tabID → (exchange, varietyCode)
         QString                                m_strCompactExchange;
         bool                                   m_bOptionMode = false;  // 期权模式 (品种行"全部期权")

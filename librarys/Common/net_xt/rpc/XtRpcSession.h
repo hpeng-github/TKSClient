@@ -105,25 +105,25 @@ public:
                                const jsoncons::json& params,
                                std::chrono::milliseconds timeout = std::chrono::seconds(30));
 
-    /// BSON 订阅（多响应推送）
-    /// 构建 {func, params} BSON，发送后每条响应解码为 JSON 并调用 callback
+    /// 订阅（多响应推送）
+    /// 构建 {func, params} 请求, 发送后每条响应解码为 JSON 并调用 callback
     /// @return 订阅 future（可用于超时检测）
-    RpcFuturePtr bsonSubscribe(const std::string& strFunc,
-                               const jsoncons::json& params,
-                               std::function<void(const jsoncons::json&)> callback);
+    RpcFuturePtr subscribe(const std::string& strFunc,
+                           const jsoncons::json& params,
+                           std::function<void(const jsoncons::json&)> callback);
 
-    /// BSON 通知（单向，无响应）
-    void bsonNotify(const std::string& strFunc,
-                    const jsoncons::json& params);
+    /// 通知（单向，无响应）
+    void notify(const std::string& strFunc,
+                const jsoncons::json& params);
 
-    /// BSON RPC 请求（多分片累积，同步等待）
-    /// 服务器把大响应按 marker 分片发送（同 seq 多包，marker=0 继续 / marker=1 结束）。
+    /// RPC 请求（多分片累积，同步等待）
+    /// 服务器把大响应按 marker 分片发送（同 seq 多包, marker=0 继续 / marker=1 结束）。
     /// 本方法累积所有分片直到 marker=1（或无 marker 的单包），返回每个分片的 params JSON。
     /// 注意：每个分片是独立压缩的，调用方需自行解码并合并各分片数据。
     /// @return 各分片 params JSON 数组；超时或失败返回空数组
-    std::vector<jsoncons::json> bsonRequestAll(const std::string& strFunc,
-                                               const jsoncons::json& params,
-                                               std::chrono::milliseconds timeout = std::chrono::seconds(30));
+    std::vector<jsoncons::json> requestAll(const std::string& strFunc,
+                                           const jsoncons::json& params,
+                                           std::chrono::milliseconds timeout = std::chrono::seconds(30));
 
     // ── Accessors ─────────────────────────────────────────
 
@@ -138,7 +138,7 @@ private:
     RpcFuturePtr requestInternal(r_uint16 cmd, ByteSpan payload,
                                  std::chrono::milliseconds timeout, bool multiResponse);
 
-    /// 多分片累积状态（bsonRequestAll 用）
+    /// 多分片累积状态（requestAll 用）
     struct MultiAccum {
         std::mutex mtx;
         std::condition_variable cv;
@@ -155,7 +155,7 @@ private:
     std::mutex                             m_pendingMutex;
     std::atomic<r_uint32>             m_nextSeq{1};
 
-    // Multi-shard accumulation: seq → state (bsonRequestAll)
+    // Multi-shard accumulation: seq → state (requestAll)
     std::unordered_map<r_uint32, std::shared_ptr<MultiAccum> > m_multiAccum;
     std::mutex                             m_multiMutex;
 

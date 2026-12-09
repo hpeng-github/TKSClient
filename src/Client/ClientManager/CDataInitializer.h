@@ -108,6 +108,7 @@ namespace tksc
         boost::signals2::connection m_futureTradeDateConn;
         boost::signals2::connection m_globalTradeDateConn;
         boost::signals2::connection m_timeShareSubConn;
+        boost::signals2::connection m_dailyKLineSubConn;
         boost::signals2::connection m_dailyKLineReqConn;
     };
 }

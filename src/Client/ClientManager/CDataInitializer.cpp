@@ -157,7 +157,25 @@ namespace tksc
                 }).detach();
             });
 
-        const r_int32 nTotalSteps = 12;  // 5 stock/etf + 6 futures markets + 1 trade_date_signal
+        // 尽早连接日线订阅信号: UI 选股时订阅日线推送
+        m_dailyKLineSubConn.disconnect();
+        m_dailyKLineSubConn = tkd::CInstrumentCenter::instance()->connectSubscribeDailyKLine(
+            [](const string& strMarket, const string& strCode, bool bSubscribe) {
+                std::thread([strMarket, strCode, bSubscribe]() {
+                    CXtQuoteClient* pQuoteClient = CClientManager::instance()->quoteClientCentralized();
+                    if (!pQuoteClient || !pQuoteClient->isLogined())
+                    {
+                        LOGW("[INIT] subscribeDailyKLine: centralized client not ready");
+                        return;
+                    }
+                    if (bSubscribe)
+                        pQuoteClient->subscribeDailyKLine(strMarket, strCode);
+                    else
+                        pQuoteClient->unsubscribeDailyKLine(strMarket, strCode);
+                }).detach();
+            });
+
+        const r_int32 nTotalSteps = 12;  // 5 stock/ettf + 6 futures markets + 1 trade_date_signal
         r_int32 nStep = 0;
         tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
 

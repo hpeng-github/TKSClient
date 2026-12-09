@@ -99,11 +99,13 @@ namespace tksc
                 pFuture->m_stock.m_strInstrumentName = ptrDetail->m_stock.m_strInstrumentName;
                 pFuture->m_dUpperLimitPrice = ptrDetail->m_dLimitUpPrice;
                 pFuture->m_dLowerLimitPrice = ptrDetail->m_dLimitDownPrice;
-                // 昨结算无效时用合约列表的前结算价补
-                if (pFuture->m_dPreSettlementPrice <= 0)
+                // 昨结算无效时用合约列表的前结算价补 (未推送时值为 max_double, 不是 0)
+                if (tku::isInvalidValue(pFuture->m_dPreSettlementPrice) || pFuture->m_dPreSettlementPrice <= 0)
                     pFuture->m_dPreSettlementPrice = ptrDetail->m_dPrevSettlementPrice;
                 // 涨跌/涨跌幅无效时 (服务器未推前收价), 用昨结算价补算
-                if (tku::isInvalidValue(pFuture->m_dUpDown) && pFuture->m_dPreSettlementPrice > 0 && pFuture->m_dLastPrice > 0)
+                if (tku::isInvalidValue(pFuture->m_dUpDown) &&
+                    !tku::isInvalidValue(pFuture->m_dPreSettlementPrice) && pFuture->m_dPreSettlementPrice > 0 &&
+                    !tku::isInvalidValue(pFuture->m_dLastPrice) && pFuture->m_dLastPrice > 0)
                 {
                     pFuture->m_dUpDown = pFuture->m_dLastPrice - pFuture->m_dPreSettlementPrice;
                     pFuture->m_dUpDownRate = (pFuture->m_dUpDown / pFuture->m_dPreSettlementPrice) * 100.0;

@@ -5,8 +5,10 @@
 #include <Client/ClientManager/CClientManager.h>
 #include <Quote/tks_QuoteStructs.h>
 #include <quoter/SecurityCategory.h>
+#include <quoter/SecurityClassifier.h>
 #include <quoter/QuoteFunc.h>
 #include <quoter/QuoteMeta.h>
+#include <utils/Func/commonFunc.h>
 #include <UiResource/CThemeManager.h>
 #include <UiResource/CThemeDef.h>
 #include <QWidget/BaseWidget/CWidget.h>
@@ -88,9 +90,12 @@ public:
             // 名称与代码相同时只显示一行 (期权/套利场景)
             return (m_qsName.isEmpty() || m_qsName == m_qsCode) ? m_qsCode : (m_qsCode + QStringLiteral("\n") + m_qsName);
         case IDC_Compact_Price:
-            return m_dLastPrice > 0 ? QString::number(m_dLastPrice, 'f', m_nPriceDecimals) : QStringLiteral("--");
+            return (!tku::isInvalidValue(m_dLastPrice) && m_dLastPrice > 0)
+                ? QString::number(m_dLastPrice, 'f', m_nPriceDecimals) : QStringLiteral("--");
         case IDC_Compact_Change:
             {
+                if (tku::isInvalidValue(m_dUpDown) || tku::isInvalidValue(m_dUpDownRate))
+                    return QStringLiteral("--\n--");
                 QString qsUpDown = QString("%1%2").arg(m_dUpDown >= 0 ? "+" : "").arg(m_dUpDown, 0, 'f', m_nPriceDecimals);
                 QString qsRate = QString("%1%2%").arg(m_dUpDownRate >= 0 ? "+" : "").arg(m_dUpDownRate, 0, 'f', 2);
                 return qsUpDown + QStringLiteral("\n") + qsRate;
@@ -181,6 +186,17 @@ public:
         setPartBackgroundColor(tkb::IBaseTable::TP_BODY, tkb::CLR_Quote_Canvas);
         if (m_pBodyWidgetList)
             m_pBodyWidgetList->setBackgroundColor(tkb::CLR_Quote_Canvas);
+    }
+
+    // 固定列宽: 最新价=90, 涨跌=85, 合约=剩余
+    void adjustColumnWidth() override
+    {
+        updateColumnWidth(IDC_Compact_Price, 90);
+        updateColumnWidth(IDC_Compact_Change, 85);
+        r_int32 nInfoW = width() - 90 - 85 - 20;  // 留 20px 给垂直滚动条
+        if (nInfoW < 80) nInfoW = 80;
+        updateColumnWidth(IDC_Compact_Info, nInfoW);
+        applyColumnLayout();
     }
 
     void setCompactModel(QSharedPointer<CHpfCompactModel> pModel)
@@ -857,15 +873,27 @@ namespace tkc
                 QString qsInstCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
 
                 // 按过滤类型筛选
-                if (nFilter == FVF_FUTURE)        // 仅期货
+                if (nFilter == FVF_FUTURE)        // 仅期货 (可带品种码)
                 {
                     if (!tkq::isFutureNormal(secuID))
                         continue;
+                    if (!m_strFilterCode.isEmpty())
+                    {
+                        const char* pVarCode = tkq::futureVarietyCodeById(secuID);
+                        if (!pVarCode || QString::fromLatin1(pVarCode).compare(m_strFilterCode, Qt::CaseInsensitive) != 0)
+                            continue;
+                    }
                 }
-                else if (nFilter == FVF_FUTURE_OPTION)  // 仅期货期权
+                else if (nFilter == FVF_FUTURE_OPTION)  // 仅期货期权 (可带品种码)
                 {
                     if (!tkq::isFutureOption(secuID))
                         continue;
+                    if (!m_strFilterCode.isEmpty())
+                    {
+                        const char* pVarCode = tkq::futureVarietyCodeById(secuID);
+                        if (!pVarCode || QString::fromLatin1(pVarCode).compare(m_strFilterCode, Qt::CaseInsensitive) != 0)
+                            continue;
+                    }
                 }
                 else if (nFilter == FVF_SPREAD)   // 仅套利合约
                 {
@@ -878,11 +906,6 @@ namespace tkc
                         if (qsVarCode != m_strFilterCode)
                             continue;
                     }
-                }
-                else if (nFilter >= 0 && !m_strFilterCode.isEmpty())  // 具体品种
-                {
-                    if (!matchVariety(qsInstCode, m_strFilterCode))
-                        continue;
                 }
                 // FVF_ALL (-1): 不过滤, 全部显示
 

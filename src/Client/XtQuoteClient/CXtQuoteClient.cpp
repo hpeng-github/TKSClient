@@ -162,6 +162,7 @@ namespace tksc
 
         // ── K线订阅跟踪 ──────────────────────────────────────────────
         set<string> m_subscribedTimeShare;   // key = "market:code"
+        set<string> m_subscribedDaily;       // key = "market:code"
         set<string> m_subscribedAllDaily;    // key = market
         boost::signals2::signal<void(const string&, const string&,
                                      const vector<tks::CTimeShareKLinePtr>&)> m_sigTimeShareKLine;
@@ -292,7 +293,7 @@ namespace tksc
         }
 
         // ── 带耗时的多分片请求 + 解码 ─────────────────────────────────
-        // 分别计时 bsonRequestAll (网络等待) 和 decodeShards (解码合并),
+        // 分别计时 requestAll (网络等待) 和 decodeShards (解码合并),
         // 便于定位瓶颈。返回合并后的 JSON; 失败返回空 object。
         // @param strLabel 日志标签 (用于区分不同业务请求)
         json requestAllAndDecode(const char* strLabel, const char* strFunc, const json& params)
@@ -300,7 +301,7 @@ namespace tksc
             using clock = std::chrono::steady_clock;
 
             clock::time_point t0 = clock::now();
-            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            std::vector<json> resp = m_session->requestAll(strFunc, params);
             clock::time_point t1 = clock::now();
             if (resp.empty())
             {
@@ -349,7 +350,7 @@ namespace tksc
             };
 
             clock::time_point t0 = clock::now();
-            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            std::vector<json> resp = m_session->requestAll(strFunc, params);
             clock::time_point t1 = clock::now();
             if (resp.empty())
             {
@@ -896,7 +897,7 @@ namespace tksc
             using clock = std::chrono::steady_clock;
 
             clock::time_point t0 = clock::now();
-            std::vector<json> resp = m_session->bsonRequestAll(strFunc, params);
+            std::vector<json> resp = m_session->requestAll(strFunc, params);
             clock::time_point t1 = clock::now();
             if (resp.empty())
             {
@@ -1557,6 +1558,16 @@ namespace tksc
                 unsubscribeTimeShareKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
         }
         impl->m_subscribedTimeShare.clear();
+
+        // Unsubscribe daily K-line
+        set<string> dailyKeys = impl->m_subscribedDaily;
+        for (const string& strKey : dailyKeys)
+        {
+            size_t nPos = strKey.find(':');
+            if (nPos != string::npos)
+                unsubscribeDailyKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
+        }
+        impl->m_subscribedDaily.clear();
         impl->m_subscribedAllDaily.clear();
 
         // Close session (cancels pending requests, closes TcpSession)
@@ -1628,6 +1639,19 @@ namespace tksc
         {
             LOGI("[SUB] resubscribe future market={}", strMkt);
             subscribeFutureQuoter(strMkt);
+        }
+
+        // 重新订阅日线K线 (断线后需重订阅)
+        set<string> dailyKeys = impl->m_subscribedDaily;
+        impl->m_subscribedDaily.clear();
+        for (const string& strKey : dailyKeys)
+        {
+            size_t nPos = strKey.find(':');
+            if (nPos != string::npos)
+            {
+                LOGI("[SUB] resubscribe daily {}", strKey);
+                subscribeDailyKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
+            }
         }
     }
 
@@ -1751,7 +1775,7 @@ namespace tksc
         // 订阅全推 L1 行情, 推送数据由 handleQuotePush → CMirrorDecoder 解码
         CXtQuoteClientPrivate* pImpl = impl.get();
         string strMktCopy = strMarket;
-        impl->m_session->bsonSubscribe("subscribeQuotesMirror", params,
+        impl->m_session->subscribe("subscribeQuotesMirror", params,
             [pImpl, strMktCopy](const json& resp) {
                 // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
                 tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
@@ -1774,7 +1798,7 @@ namespace tksc
         params[XT_REQ_STOCK]   = XT_STOCK_ALL;
         params[XT_REQ_META_ID] = META_ID_L1_QUOTE;
 
-        impl->m_session->bsonNotify("unsubscribe", params);
+        impl->m_session->notify("unsubscribe", params);
 
         impl->m_subscribedMarkets.erase(strMarket);
     }
@@ -1827,7 +1851,7 @@ namespace tksc
         // 订阅期货全推 L1 行情, 推送数据由 handleFutureQuotePush → CFutureMirrorDecoder 解码
         CXtQuoteClientPrivate* pImpl = impl.get();
         string strMktCopy = strMarket;
-        impl->m_session->bsonSubscribe("subscribeQuotesMirror", params,
+        impl->m_session->subscribe("subscribeQuotesMirror", params,
             [pImpl, strMktCopy](const json& resp) {
                 // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
                 tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
@@ -1850,7 +1874,7 @@ namespace tksc
         params[XT_REQ_STOCK]   = XT_STOCK_ALL;
         params[XT_REQ_META_ID] = META_ID_L1_QUOTE;
 
-        impl->m_session->bsonNotify("unsubscribe", params);
+        impl->m_session->notify("unsubscribe", params);
 
         m_subscribedFutureMarkets.erase(strMarket);
         m_futureMirrorDecoders.erase(strMarket);
@@ -1881,7 +1905,7 @@ namespace tksc
         std::string strLabel = "requestETFList_" + strMarket;
         using clock = std::chrono::steady_clock;
         clock::time_point t0 = clock::now();
-        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByDaily", params);
+        std::vector<json> resp = impl->m_session->requestAll("requestByDaily", params);
         clock::time_point t1 = clock::now();
         if (resp.empty())
         {
@@ -2209,11 +2233,11 @@ namespace tksc
         // 多分片请求
         using clock = std::chrono::steady_clock;
         clock::time_point t0 = clock::now();
-        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByCount", params);
+        std::vector<json> resp = impl->m_session->requestAll("requestByCount", params);
         clock::time_point t1 = clock::now();
         if (resp.empty())
         {
-            LOGI("[DATA] requestDailyKLine({}{}): bsonRequestAll={}ms shards=0",
+            LOGI("[DATA] requestDailyKLine({}{}): requestAll={}ms shards=0",
                  strMarket, strCode,
                  std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count());
             return false;
@@ -2234,7 +2258,7 @@ namespace tksc
                 for (const jsoncons::json::key_value_type& m : shard.object_range())
                     fields += m.key() + ",";
             }
-            // bsonRequestAll 返回的每个分片含 "Z"(zlib) 或 "B"(非zlib) 压缩字段
+            // requestAll 返回的每个分片含 "Z"(zlib) 或 "B"(非zlib) 压缩字段
             if (!shard.contains("Z") && !shard.contains("B")) continue;
 
             std::vector<XtDataDecoder::KLineRow> rows = XtDataDecoder::decodeKLine(shard);
@@ -2306,7 +2330,7 @@ namespace tksc
         CXtQuoteClientPrivate* pImpl = impl.get();
         string strMktCopy = strMarket;
         string strCodeCopy = strCode;
-        impl->m_session->bsonSubscribe("subscribeByCount", params,
+        impl->m_session->subscribe("subscribeByCount", params,
             [pImpl, strMktCopy, strCodeCopy](const json& resp) {
                 // IO线程只 copy resp, 解码移到 POOL_QUOTE_PARSE
                 tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
@@ -2335,9 +2359,76 @@ namespace tksc
         params[XT_REQ_META_ID] = META_ID_L1_KLINE;
         params[XT_REQ_PERIOD]  = XT_PERIOD_ONE_MINUTE;
 
-        impl->m_session->bsonNotify("unsubscribe", params);
+        impl->m_session->notify("unsubscribe", params);
         impl->m_subscribedTimeShare.erase(strKey);
         LOGI("[SUB] unsubscribeTimeShareKLine({}{}): unsubscribed", strMarket, strCode);
+    }
+
+    bool CXtQuoteClient::subscribeDailyKLine(const string& strMarket, const string& strCode)
+    {
+        if (impl->m_eMode != XTQM_CENTRALIZED || !impl->m_bLogined)
+        {
+            LOGW("[SUB] subscribeDailyKLine: proxy mode required");
+            return false;
+        }
+
+        string strKey = strMarket + ":" + strCode;
+        if (impl->m_subscribedDaily.count(strKey))
+            return true;  // 已订阅
+
+        bool bFuture = (strMarket == "SHFE" || strMarket == "DCE" || strMarket == "CZCE" ||
+                        strMarket == "CFFEX" || strMarket == "INE" || strMarket == "GFEX");
+
+        r_int64 nMaxTradeDate = bFuture
+            ? tkd::CInstrumentCenter::instance()->getMaxFutureTradeDate()
+            : tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
+        r_int64 nTodayStart = dateToMs(nMaxTradeDate);
+
+        json params;
+        params["requestId"]     = 1;
+        params[XT_REQ_MARKET]   = strMarket;
+        params[XT_REQ_STOCK]    = strCode;
+        params[XT_REQ_META_ID]  = META_ID_L1_KLINE;
+        params[XT_REQ_COUNT]    = 500;  // 500 个交易日历史
+        params[XT_REQ_PERIOD]   = XT_PERIOD_ONE_DAY;
+        params[XT_REQ_START_TIME] = nTodayStart - 365 * 24 * 3600LL * 1000LL;  // 一年前
+        params[XT_REQ_TIMETAG]  = nTodayStart + 16 * 3600 * 1000 + 10 * 60 * 1000;
+        params[XT_REQ_COMPRESS] = true;
+
+        CXtQuoteClientPrivate* pImpl = impl.get();
+        string strMktCopy = strMarket;
+        string strCodeCopy = strCode;
+        impl->m_session->subscribe("subscribeByCount", params,
+            [pImpl, strMktCopy, strCodeCopy](const json& resp) {
+                tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE_PARSE,
+                    [pImpl, strMktCopy, strCodeCopy, respCopy = resp]() {
+                        pImpl->handleKLinePush(strMktCopy, strCodeCopy, XT_PERIOD_ONE_DAY, respCopy);
+                    });
+            });
+
+        impl->m_subscribedDaily.insert(strKey);
+        LOGI("[SUB] subscribeDailyKLine({}{}): subscribed", strMarket, strCode);
+        return true;
+    }
+
+    void CXtQuoteClient::unsubscribeDailyKLine(const string& strMarket, const string& strCode)
+    {
+        if (!impl->m_bConnected)
+            return;
+
+        string strKey = strMarket + ":" + strCode;
+        if (!impl->m_subscribedDaily.count(strKey))
+            return;
+
+        json params;
+        params[XT_REQ_MARKET]  = strMarket;
+        params[XT_REQ_STOCK]   = strCode;
+        params[XT_REQ_META_ID] = META_ID_L1_KLINE;
+        params[XT_REQ_PERIOD]  = XT_PERIOD_ONE_DAY;
+
+        impl->m_session->notify("unsubscribe", params);
+        impl->m_subscribedDaily.erase(strKey);
+        LOGI("[SUB] unsubscribeDailyKLine({}{}): unsubscribed", strMarket, strCode);
     }
 
     bool CXtQuoteClient::subscribeAllDailyKLine(const string& strMarket)
@@ -2369,9 +2460,9 @@ namespace tksc
         CXtQuoteClientPrivate* pImpl = impl.get();
         string strMktCopy = strMarket;
 
-        // 用 requestByCount 同步获取历史日线 (bsonRequestAll 返回多分片)
+        // 用 requestByCount 同步获取历史日线 (requestAll 返回多分片)
         std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
-        std::vector<json> resp = impl->m_session->bsonRequestAll("requestByCount", params);
+        std::vector<json> resp = impl->m_session->requestAll("requestByCount", params);
         std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
         r_int64 ms = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
         LOGI("[SUB] subscribeAllDailyKLine({}): requestByCount={}ms shards={} startTime={} maxDate={}",

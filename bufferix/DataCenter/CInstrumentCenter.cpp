@@ -73,6 +73,7 @@ namespace tkd
         r_int64                                                         m_nMaxGlobalTradeDate;
         boost::signals2::signal<void(r_int64)>                          m_sigGlobalTradeDateChanged;
         boost::signals2::signal<void(const string&, const string&, bool)>   m_sigTimeShareSubscribe;
+        boost::signals2::signal<void(const string&, const string&, bool)>   m_sigDailyKLineSubscribe;
         boost::signals2::signal<void(const string&, const string&, r_int64, r_int64)> m_sigRequestDailyKLine;
         std::vector<SRequestStat>                                       m_requestStats;
     };
@@ -590,6 +591,17 @@ namespace tkd
     void CInstrumentCenter::requestDailyKLine(const string& strMarket, const string& strCode, r_int64 nStartDate, r_int64 nEndDate)
     {
         impl->m_sigRequestDailyKLine(strMarket, strCode, nStartDate, nEndDate);
+    }
+
+    boost::signals2::connection CInstrumentCenter::connectSubscribeDailyKLine(
+        std::function<void(const string&, const string&, bool)> slot)
+    {
+        return impl->m_sigDailyKLineSubscribe.connect(slot);
+    }
+
+    void CInstrumentCenter::subscribeDailyKLine(const string& strMarket, const string& strCode, bool bSubscribe)
+    {
+        impl->m_sigDailyKLineSubscribe(strMarket, strCode, bSubscribe);
     }
 
     void CInstrumentCenter::setETFList(const string& strMarket,

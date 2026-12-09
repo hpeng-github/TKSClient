@@ -787,4 +787,17 @@ namespace tkq
         return nullptr;
     }
 
+    const char* futureVarietyCodeById(TKSecuClass id)
+    {
+        SecurityType t(id);
+        r_uint64 market = t.market();
+        r_uint64 varIdx = t.minorKind();
+        for (r_int32 i = 0; i < s_varietyCount; ++i)
+        {
+            if (s_varietyTable[i].market == market && s_varietyTable[i].index == varIdx)
+                return s_varietyTable[i].code;
+        }
+        return nullptr;
+    }
+
 } // namespace tkq

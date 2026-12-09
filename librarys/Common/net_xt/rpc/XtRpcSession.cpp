@@ -165,7 +165,7 @@ void XtRpcSession::startHeartbeat()
             if (m_tcpSession && m_tcpSession->isConnected())
             {
                 jsoncons::json emptyParams;
-                bsonNotify("ping", emptyParams);
+                notify("ping", emptyParams);
             }
         }
     });
@@ -249,8 +249,8 @@ void XtRpcSession::setDispatcher(std::shared_ptr<IRpcDispatcher> dispatcher)
 
 void XtRpcSession::handleDecodedMessage(DecodedMessage msg)
 {
-    // ── Multi-shard accumulation (bsonRequestAll) ─────────────
-    // Check if this is a shard for a pending bsonRequestAll
+    // ── Multi-shard accumulation (requestAll) ─────────────
+    // Check if this is a shard for a pending requestAll
     if (msg.cmd == kBsonRpcCmd) {
         std::shared_ptr<MultiAccum> accum;
         {
@@ -496,7 +496,7 @@ jsoncons::json XtRpcSession::bsonRequest(const std::string& strFunc,
     return jsoncons::json::object();
 }
 
-RpcFuturePtr XtRpcSession::bsonSubscribe(const std::string& strFunc,
+RpcFuturePtr XtRpcSession::subscribe(const std::string& strFunc,
                                            const jsoncons::json& params,
                                            std::function<void(const jsoncons::json&)> callback)
 {
@@ -537,7 +537,7 @@ RpcFuturePtr XtRpcSession::bsonSubscribe(const std::string& strFunc,
     return future;
 }
 
-void XtRpcSession::bsonNotify(const std::string& strFunc,
+void XtRpcSession::notify(const std::string& strFunc,
                                const jsoncons::json& params)
 {
     // Build BSON envelope
@@ -554,7 +554,7 @@ void XtRpcSession::bsonNotify(const std::string& strFunc,
         ByteSpan(reinterpret_cast<const Byte*>(bsonBuf.data()), bsonBuf.size()));
 }
 
-std::vector<jsoncons::json> XtRpcSession::bsonRequestAll(const std::string& strFunc,
+std::vector<jsoncons::json> XtRpcSession::requestAll(const std::string& strFunc,
                                                           const jsoncons::json& params,
                                                           std::chrono::milliseconds timeout)
 {

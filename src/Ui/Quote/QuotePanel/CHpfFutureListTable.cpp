@@ -195,22 +195,6 @@ namespace tkc
             });
     }
 
-    bool CHpfFutureListTable::matchVariety(const QString& qsCode, const QString& qsPrefix)
-    {
-        if (!qsCode.startsWith(qsPrefix, Qt::CaseInsensitive))
-            return false;
-        // 修复短前缀误匹配: 合约代码格式 = 品种字母 + 数字(年月)
-        // "T" 不应匹配 "TF...", "C" 不应匹配 "CS..."
-        r_int32 nPrefixLen = qsPrefix.length();
-        if (nPrefixLen < qsCode.length())
-        {
-            QChar chNext = qsCode[nPrefixLen];
-            if (!chNext.isDigit())
-                return false;
-        }
-        return true;
-    }
-
     void CHpfFutureListTable::detectUnknownVarieties(const QString& exchange, r_int32 nExchIdx,
         boost::shared_ptr<const std::vector<tks::CFutureInstrumentDetailPtr> > futures)
     {
@@ -391,20 +375,17 @@ namespace tkc
                 if (bFilterOptionsOnly && !bIsOption)
                     continue;
 
-                // 按品种过滤
+                // 按品种过滤 (从 categoryID 取品种代码, 同时匹配 market + index)
                 if (!qsVarietyFilter.isEmpty())
                 {
-                    QString qsInstCode = QString::fromStdString(strInstCode);
-                    if (bVarietyIsOption)
-                    {
-                        if (!qsInstCode.startsWith(qsVarietyFilter, Qt::CaseInsensitive) || !bIsOption)
-                            continue;
-                    }
-                    else
-                    {
-                        if (!matchVariety(qsInstCode, qsVarietyFilter) || bIsOption)
-                            continue;
-                    }
+                    tkq::TKSecuClass secuID = ptrFut->m_stock.m_uSecurityID;
+                    const char* pVarCode = tkq::futureVarietyCodeById(secuID);
+                    if (!pVarCode || QString::fromLatin1(pVarCode).compare(qsVarietyFilter, Qt::CaseInsensitive) != 0)
+                        continue;
+                    if (bVarietyIsOption && !bIsOption)
+                        continue;
+                    if (!bVarietyIsOption && bIsOption)
+                        continue;
                 }
 
                 CHpfFutureListDataQtr qData = getOrCreateListData();

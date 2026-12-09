@@ -66,8 +66,9 @@ namespace tkb
         {
             const LineSpec& spec = m_specs[i];
 
-            // 计算子矩形
-            QRect rtLine(rect.left() + nMargin, rect.top() + i * nHalfH,
+            // 双行时按间距紧凑排列: 上行下移、下行上移, 使两行间距 = m_nLineSpacing
+            r_int32 nYOffset = (nLineCount == 2) ? ((i == 0) ? m_nLineSpacing : -m_nLineSpacing) : 0;
+            QRect rtLine(rect.left() + nMargin, rect.top() + i * nHalfH + nYOffset,
                          rect.width() - nMargin * 2, (i == 0) ? nHalfH : rect.height() - nHalfH);
 
             // 单行时垂直居中于整个 cell

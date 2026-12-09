@@ -169,6 +169,16 @@ namespace tksc
         /// @param strCode 股票代码
         void unsubscribeTimeShareKLine(const string& strMarket, const string& strCode);
 
+        /// 订阅日线K线推送 (proxy集中行情, 1天周期)
+        /// 通过 subscribeByCount 订阅, 服务器先推历史日线, 后续推送增量
+        /// @param strMarket 市场代码
+        /// @param strCode 股票代码
+        /// @return true 成功
+        bool subscribeDailyKLine(const string& strMarket, const string& strCode);
+
+        /// 退订日线K线推送
+        void unsubscribeDailyKLine(const string& strMarket, const string& strCode);
+
         /// 交易日切换后重新订阅分时K线 (使用新交易日作为 startTime)
         void resubscribeTimeShare();
 
