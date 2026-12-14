@@ -228,6 +228,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CColorCenter.cpp" />
+    <ClCompile Include="CCodeColorScheme.cpp" />
     <ClCompile Include="CFontCenter.cpp" />
     <ClCompile Include="CImage.cpp" />
     <ClCompile Include="CImageCenter.cpp" />
@@ -237,6 +238,7 @@
     <ClCompile Include="CThemeManager.cpp" />
     <ClCompile Include="CQtAwesomeHelper.cpp" />
     <ClInclude Include="CColorCenter.h" />
+    <ClInclude Include="CCodeColorScheme.h" />
     <ClInclude Include="CFontCenter.h" />
     <ClInclude Include="CImageCenter.h" />
     <ClInclude Include="CMetricsCenter.h" />

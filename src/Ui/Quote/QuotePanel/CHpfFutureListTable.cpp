@@ -26,7 +26,7 @@
 #include <quoter/QuoteMeta.h>
 #include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeManager.h>
-#include <QWidget/BaseTable/CFlashDelegate.h>
+#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
 #include <QWidget/BaseTable/CHpfTableBody.h>
 #include <QWidget/BaseTable/CTableDef.h>
 #include <utils/Func/CMathex.h>

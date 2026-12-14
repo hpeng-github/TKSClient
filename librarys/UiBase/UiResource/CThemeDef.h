@@ -110,6 +110,12 @@ namespace tkb
         CLR_TitleBar_Border,
         CLR_TitleBar_Text,
 
+        // 状态栏颜色
+        CLR_StatusBar_Base,
+
+        // 工具栏颜色（策略面板等子面板的工具栏背景）
+        CLR_Toolbar_Base,
+
         // 搜索框颜色
         CLR_Search_Base,
         CLR_Search_Border,

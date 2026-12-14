@@ -129,6 +129,11 @@ namespace tkd
     void CMarketStatsCollector::rebuildLimitPrices()
     {
         std::lock_guard<std::mutex> lock(m_cacheMutex);
+        rebuildLimitPricesLocked();
+    }
+
+    void CMarketStatsCollector::rebuildLimitPricesLocked()
+    {
         m_limitPrices.clear();
         boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > pAll =
             CInstrumentCenter::instance()->getInstrumentsByCategory(0);
@@ -150,7 +155,7 @@ namespace tkd
         // 如果涨跌停价表为空 (init 时合约列表尚未返回), 延迟重建
         if (m_limitPrices.empty())
         {
-            rebuildLimitPrices();
+            rebuildLimitPricesLocked();
         }
 
         for (const tks::CStockInstrumentPricePtr& p : prices)

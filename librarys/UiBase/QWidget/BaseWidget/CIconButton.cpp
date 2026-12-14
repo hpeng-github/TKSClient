@@ -40,8 +40,10 @@ namespace tkb
             painter.fillRect(rect(), getStatusColor());
         }
 
-        // 加载SVG文件
-        QSvgRenderer renderer(TK_IMAGENAME(m_eImage));
+        // 加载SVG文件（动态着色，按当前主题）
+        const QPixmap* pix = TK_SVG_PIXMAP(TK_IMAGENAME(m_eImage));
+        if (!pix || pix->isNull())
+            return;
 
         // 设置绘制参数
         r_int32 nWidth = rect().width();
@@ -51,14 +53,13 @@ namespace tkb
         nIconSize = qMin(nIconSize, rect().width());
 
         QRect rtIcon(0, 0, nIconSize, nIconSize);
-        QRectF bounds = renderer.viewBoxF();
-        float dScale = qMin(nIconSize / bounds.width(), nIconSize / bounds.height());
         painter.setRenderHint(QPainter::Antialiasing);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
         if (!text().isEmpty())
         {
             // 绘制SVG图标
-            renderer.render(&painter, QRectF(m_nMargin, nTop * 0.5, bounds.width() * dScale, bounds.height() * dScale));
+            painter.drawPixmap(QRectF(m_nMargin, nTop * 0.5, nIconSize, nIconSize), *pix, pix->rect());
 
             // 绘制按钮名称
             CSimpleText tx(text(), getTextColor(), m_fontKey);
@@ -68,7 +69,7 @@ namespace tkb
         }
         else
         {
-            renderer.render(&painter, QRectF(m_nMargin, nTop, bounds.width() * dScale, bounds.height() * dScale));
+            painter.drawPixmap(QRectF(m_nMargin, nTop, nIconSize, nIconSize), *pix, pix->rect());
         }
 
         // 绘制三角符号

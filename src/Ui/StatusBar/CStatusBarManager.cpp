@@ -152,7 +152,7 @@ namespace tkc
         , m_bPriceDirty(false)
     {
         setFixedHeight(34);
-        setBackgroundColor(tkb::CLR_TitleBar_Base);
+        setBackgroundColor(tkb::CLR_StatusBar_Base);
         setCursor(Qt::PointingHandCursor);
         setCursorShape(Qt::PointingHandCursor);  // 让 CWidget::mouseMoveEvent 用此光标，避免闪烁
         setMouseTracking(true);
@@ -259,14 +259,20 @@ namespace tkc
         // 订阅期货价格变更 (仅当变更价格包含状态栏显示的指数合约时才唤醒 GUI)
         m_futurePriceConn = tkd::CQuotePriceCenter::instance()->connectFuturePriceChanged(
             [this](const std::vector<tks::CFutureInstrumentPricePtr>& prices) {
-                if (m_futureIndexKeySet.empty())
-                    return;
+                // 快照 keySet (短暂加锁, 避免 strand 线程与主线程 rebuildFutureIndexKeys 竞争)
+                decltype(m_futureIndexKeySet) keySetCopy;
+                {
+                    std::lock_guard<std::mutex> lock(m_futureIndexKeySetMutex);
+                    if (m_futureIndexKeySet.empty())
+                        return;
+                    keySetCopy = m_futureIndexKeySet;
+                }
                 bool bMatch = false;
                 for (const tks::CFutureInstrumentPricePtr& ptr : prices)
                 {
                     if (!ptr) continue;
                     r_uint64 uKey = tku::hash(ptr->m_stock.m_strExchangeID + ptr->m_stock.m_strInstrumentID);
-                    if (m_futureIndexKeySet.count(uKey))
+                    if (keySetCopy.count(uKey))
                     {
                         bMatch = true;
                         break;
@@ -381,7 +387,6 @@ namespace tkc
     void CStatusBarManager::rebuildFutureIndexKeys()
     {
         m_futureIndexKeys.clear();
-        m_futureIndexKeySet.clear();
         m_futureIndices.clear();
 
         // 从 CInstrumentCenter 获取主力合约
@@ -411,6 +416,7 @@ namespace tkc
         }
 
         // 合并: 有主力则用主力, 否则用 fallback
+        std::unordered_set<r_uint64> localKeySet;
         for (const auto& mp : mainByExchange)
         {
             const tks::CFutureInstrumentDetailPtr& ptrIns = mp.second;
@@ -418,7 +424,7 @@ namespace tkc
             r_uint64 uKey = tku::hash(ptrIns->m_stock.m_strExchangeID +
                                        ptrIns->m_stock.m_strInstrumentID);
             m_futureIndexKeys.push_back(uKey);
-            m_futureIndexKeySet.insert(uKey);
+            localKeySet.insert(uKey);
             m_futureIndices.append({
                 tkb::sToTr(ptrIns->m_stock.m_strInstrumentName),
                 QStringLiteral("--"), QStringLiteral("--"), QStringLiteral("--"), CLR_TXT_Normal
@@ -433,11 +439,17 @@ namespace tkc
             r_uint64 uKey = tku::hash(ptrIns->m_stock.m_strExchangeID +
                                        ptrIns->m_stock.m_strInstrumentID);
             m_futureIndexKeys.push_back(uKey);
-            m_futureIndexKeySet.insert(uKey);
+            localKeySet.insert(uKey);
             m_futureIndices.append({
                 tkb::sToTr(ptrIns->m_stock.m_strInstrumentName),
                 QStringLiteral("--"), QStringLiteral("--"), QStringLiteral("--"), CLR_TXT_Normal
             });
+        }
+
+        // 短暂加锁, 整体替换 keySet (strand 线程在此期间阻塞, swap 完即释放)
+        {
+            std::lock_guard<std::mutex> lock(m_futureIndexKeySetMutex);
+            m_futureIndexKeySet = std::move(localKeySet);
         }
     }
 
@@ -672,7 +684,7 @@ namespace tkc
         p.setRenderHints(QPainter::TextAntialiasing | QPainter::Antialiasing);
 
         // 背景
-        p.fillRect(rect(), TK_CLR(CLR_TitleBar_Base));
+        p.fillRect(rect(), TK_CLR(CLR_StatusBar_Base));
 
         // 顶部分隔线
         p.setPen(QPen(SB_VLINE, 1));

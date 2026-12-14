@@ -8,6 +8,7 @@
 #include <UiResource/CThemeDef.h>
 #include <quoter/SecurityCategory.h>
 #include <quoter/QuoteMeta.h>
+#include <QtCore/qtimer.h>
 #include <Env/CUserSettings.h>
 #include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CWatchlistManager.h>
@@ -155,8 +156,8 @@ namespace tkc
 
         setWidget(pContainer, tkb::IDockableWidget::Insert_NoScroll);
 
-        // 默认显示股票 (股票始终优先初始化)
-        setMarketDropdownIndex(MARKET_DROPDOWN_STOCK);
+        // 数据加载延迟到下一个事件循环, 避免构造时同步加载 1500+ 股票卡顿
+        QTimer::singleShot(0, this, [this]() { setMarketDropdownIndex(MARKET_DROPDOWN_STOCK); });
     }
 
     // 品种定义 (按交易所) — isOption 默认 false (期货), true 为期权
@@ -218,16 +219,10 @@ namespace tkc
     };
     static const r_int32 s_czceSpreadCount = (r_int32)(sizeof(s_czceSpreads)/sizeof(s_czceSpreads[0]));
 
-    tkb::CFilterTabBar* CQuoteStockListPanel::createCategoryBar()
+    void CQuoteStockListPanel::ensureFutureTabsCreated()
     {
-        tkb::CFilterTabBar* pBar = new tkb::CFilterTabBar();
-        pBar->setBackgroundColor(tkb::CLR_WIDGET_Quote);
-        pBar->setFixedHeight(36);
-
-        // ── 第一行: 品种行 (仅期货模式可见) ──
-        pBar->addTab(ID_VARIETY_ALL_FUTURE, QStringLiteral("全部期货"), true);
-        pBar->addTab(ID_VARIETY_ALL_OPTION, QStringLiteral("全部期权"), true);
-        pBar->addTab(ID_VARIETY_SPREAD, QStringLiteral("套利合约"), true);
+        if (m_bFutureTabsCreated || !m_pCategoryBar)
+            return;
 
         struct VarSet { const VarietyDef* items; r_int32 count; const char* exchange; };
         static const VarSet s_varSets[] = {
@@ -239,6 +234,7 @@ namespace tkc
             { s_gfexVar,  (r_int32)(sizeof(s_gfexVar)/sizeof(s_gfexVar[0])),      "GF"  },
         };
         static const r_int32 s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
+
         for (r_int32 i = 0; i < 6; ++i)
         {
             r_int32 nLayerBase = s_varietyLayers[i];
@@ -247,25 +243,38 @@ namespace tkc
                 r_int32 nTabID = nLayerBase + 1 + j;
                 QString qsLabel = QString::fromLatin1(s_varSets[i].items[j].code) +
                     QStringLiteral(" ") + QString::fromUtf8(s_varSets[i].items[j].name);
-                pBar->addTab(nTabID, qsLabel, true);
+                m_pCategoryBar->addTab(nTabID, qsLabel, true);
                 m_varietyTabMap[nTabID] = qMakePair(QString::fromLatin1(s_varSets[i].exchange), j);
             }
-            pBar->setLayerVisible(nLayerBase, false);
+            m_pCategoryBar->setLayerVisible(nLayerBase, false);
         }
 
-        // 套利品种标签 (仅 CZCE), 追加到 CZCE 层 (2004xx 范围, 200490+ 避免与常规品种冲突)
+        // 套利品种标签 (仅 CZCE)
         for (r_int32 j = 0; j < s_czceSpreadCount; ++j)
         {
-            r_int32 nTabID = ID_VARIETY_SPREAD_BASE + j;  // 200700+
+            r_int32 nTabID = ID_VARIETY_SPREAD_BASE + j;
             QString qsLabel = QString::fromUtf8(s_czceSpreads[j].name);
-            pBar->addTab(nTabID, qsLabel, true);
+            m_pCategoryBar->addTab(nTabID, qsLabel, true);
             m_spreadTabMap[nTabID] = qMakePair(QStringLiteral("ZF"),
                                                 QString::fromLatin1(s_czceSpreads[j].varietyCode));
-            pBar->setTabVisible(nTabID, false);
+            m_pCategoryBar->setTabVisible(nTabID, false);
         }
 
-        // "套利合约"标签始终可见 (无套利数据时列表为空)
+        m_bFutureTabsCreated = true;
+    }
 
+    tkb::CFilterTabBar* CQuoteStockListPanel::createCategoryBar()
+    {
+        tkb::CFilterTabBar* pBar = new tkb::CFilterTabBar();
+        pBar->setBackgroundColor(tkb::CLR_WIDGET_Quote);
+        pBar->setFixedHeight(36);
+
+        // ── 第一行: 品种行 (仅期货模式可见, 品种 tab 懒创建) ──
+        pBar->addTab(ID_VARIETY_ALL_FUTURE, QStringLiteral("全部期货"), true);
+        pBar->addTab(ID_VARIETY_ALL_OPTION, QStringLiteral("全部期权"), true);
+        pBar->addTab(ID_VARIETY_SPREAD, QStringLiteral("套利合约"), true);
+
+        // 期货品种 tab (~75个) 和套利 tab (~10个) 延迟到 ensureFutureTabsCreated() 中创建
         pBar->setRowVisible(0, false);
 
         // 启用品种行滚动箭头 (标签过多时左右滚动)
@@ -277,7 +286,7 @@ namespace tkc
         // 市场类型单选下拉 — 始终可见, 不归组
         QToolButton* pMktBtn = pBar->addSingleDropdown(QStringLiteral("市场"),
             { QStringLiteral("股票"), QStringLiteral("期货"), QStringLiteral("股票期权") }, 0, 0,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_market.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_market.svg");
         m_pMktBtn = pMktBtn;
 
         QMenu* pMktMenu = pMktBtn->menu();
@@ -295,28 +304,28 @@ namespace tkc
         pBar->addDropdown("所有股票",
             { "上海A", "深圳A", "北京A" },
             { true, true, false }, 100000,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_all.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_all.svg");
 
         pBar->addSeparator(100000);
         pBar->addTab(ID_TAB_SH_A, "上海A", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_stock.svg");
         pBar->addTab(ID_TAB_SZ_A, "深圳A", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock_sz.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_stock_sz.svg");
         pBar->addTab(ID_TAB_CHUANGYE, "创业板", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_growth.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_growth.svg");
         pBar->addTab(ID_TAB_KECHUANG, "科创板", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_star.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_star.svg");
         pBar->addTab(ID_TAB_BOND, "可转债", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_bond.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_bond.svg");
         pBar->addTab(ID_TAB_INDEX, "指数", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_index.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_index.svg");
         pBar->selectTab(0);
 
         pBar->addSeparator(100000);
         QToolButton* pEtfBtn = pBar->addDropdown("所有ETF",
             { "场内ETF", "跨境ETF", "货币ETF", "商品ETF" },
             { true, false, false, false }, 100000,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_etf.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_etf.svg");
 
         // ── 过滤值存入数组 ──
         tkq::TKSecuClass (*makeFilter)(r_uint64, r_uint64, r_uint64) = [](r_uint64 major, r_uint64 market, r_uint64 minor) {
@@ -363,9 +372,9 @@ namespace tkc
 
         // 自选股标签（靠最右侧）— 不归层, 始终可见
         pBar->addTabRight(ID_TAB_WATCHLIST, QStringLiteral("自选股"),
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_star.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_star.svg");
 
-        applySingleTabFilter(0);
+        // 不在这里调 applySingleTabFilter(0), 由 createUi() 的 QTimer::singleShot(0) 统一触发
         return pBar;
     }
 
@@ -411,6 +420,7 @@ namespace tkc
         else if (nIndex == MARKET_DROPDOWN_FUTURE)
         {
             m_bOptionMode = false;
+            ensureFutureTabsCreated();  // 首次切期货时才创建品种 tab
             applyFutureMarketFilter(0);
         }
         else if (nIndex == MARKET_DROPDOWN_OPTION)

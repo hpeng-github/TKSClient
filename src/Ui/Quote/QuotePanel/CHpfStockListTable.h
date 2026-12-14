@@ -10,7 +10,7 @@
 #define __TKC_UI_QUOTEPANEL_CHPFSTOCKLISTTABLE_H__
 
 #include <QWidget/BaseTable/CHpfTable.h>
-#include <QWidget/BaseTable/CFlashDelegate.h>
+#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
 #include <quoter/SecurityCategory.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 

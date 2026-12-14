@@ -10,6 +10,7 @@
 #define __TKB_LIBRARYS_UIRESOURCE_CIMAGECENTER_H__
 
 #include "CThemeDef.h"
+#include <QIcon>
 
 namespace tkb
 {
@@ -32,13 +33,12 @@ namespace tkb
         const QIcon* getStandardIcon(QStyle::StandardPixmap pixmap, QWidget* pWidget, const QStyleOption* opt = nullptr, double dOpacity = 0.25) const;
         const QPixmap* getPixmap(const QString& qsKey) const;
 
+        const QPixmap* getSvgPixmap(const QString& qsSvgPath, const QColor& color);
+
     private:
         QPixmap createTransparentPixmap(const QPixmap& pixmap, double dOpacity) const;
 
         QString getThemeSystemButton(EThemeImage eImage);
-
-        QString getDaytimeSystemButton(EThemeImage eImage);
-        QString getNighttimeSystemButton(EThemeImage eImage);
     };
 }
 #endif

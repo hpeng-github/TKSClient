@@ -1,6 +1,6 @@
 ﻿#include "CHpfTableBodyColumn.h"
 #include "CHpfTableBody.h"
-#include "IBaseTableDelegate.h"
+#include "Delegate/IBaseTableDelegate.h"
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -227,21 +227,21 @@ namespace tkb
             if (nIndex % 2 == 0)
                 painter.fillRect(rtFull, TK_CLR(CLR_WIDGET_Quote));
             else
-                painter.fillRect(rtFull, TK_CLR(CLR_BasicAlternating));
+                painter.fillRect(rtFull, TK_CLR(CLR_Quote_RowAlt));
 
             // 2. Data 背景
             EThemeColor bgColor = m_pBody->getBackgroundColor(nIndex);
             if (CLR_NONE != bgColor)
                 painter.fillRect(rtFull, TK_CLR(bgColor));
 
-            // 3. Hover 背景（非选中行）
+            // 3. Hover 背景（非选中行）— Quote 专属
             if (nIndex == nHoverRow && !m_pBody->isRowSelected(nIndex))
-                painter.fillRect(rtFull, TK_CLR(CLR_TABLE_HoverRow));
+                painter.fillRect(rtFull, TK_CLR(CLR_Quote_Hover));
 
-            // 4. 选中背景（非下划线模式）
+            // 4. 选中背景（非下划线模式）— Quote 专属
             bool bSelected = m_pBody->isRowSelected(nIndex);
             if (bSelected && !bDrawUnderLine)
-                painter.fillRect(rtFull, TK_CLR(CLR_TABLE_SelectedBg));
+                painter.fillRect(rtFull, TK_CLR(CLR_Quote_SelectedRow));
 
             // 5. 文本 (Delegate 负责文本, 可 override handlePaint 叠加背景)
             IBaseTableDataQtr qData = TK_GETFUNC(m_pBody, getDataByIndex, IBaseTableDataQtr(), nIndex);

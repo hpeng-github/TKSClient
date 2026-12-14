@@ -58,10 +58,19 @@
     <ClCompile Include="CTableStruct.cpp">
       <Filter>Source Files\common</Filter>
     </ClCompile>
-    <ClCompile Include="IBaseTableDelegate.cpp">
+    <ClCompile Include="Delegate\IBaseTableDelegate.cpp">
       <Filter>Source Files\delegate</Filter>
     </ClCompile>
-    <ClCompile Include="CFlashDelegate.cpp">
+    <ClCompile Include="Delegate\CFlashDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
+    <ClCompile Include="Delegate\CDualLineDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
+    <ClCompile Include="Delegate\CCheckBoxDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
+    <ClCompile Include="Delegate\CActionDelegate.cpp">
       <Filter>Source Files\delegate</Filter>
     </ClCompile>
   </ItemGroup>
@@ -99,10 +108,19 @@
     <ClInclude Include="CTableStruct.h">
       <Filter>Header Files\common</Filter>
     </ClInclude>
-    <ClInclude Include="IBaseTableDelegate.h">
+    <ClInclude Include="Delegate\IBaseTableDelegate.h">
       <Filter>Header Files\delegate</Filter>
     </ClInclude>
-    <ClInclude Include="CFlashDelegate.h">
+    <ClInclude Include="Delegate\CFlashDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+    <ClInclude Include="Delegate\CDualLineDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+    <ClInclude Include="Delegate\CCheckBoxDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+    <ClInclude Include="Delegate\CActionDelegate.h">
       <Filter>Header Files\delegate</Filter>
     </ClInclude>
   </ItemGroup>

@@ -98,6 +98,12 @@ namespace tkc
         painter.restore();
     }
 
+    void CMainTitleBar::mousePressEvent(QMouseEvent* e)
+    {
+        // 忽略事件，让父窗口 CCustomWindow 处理拖动
+        e->ignore();
+    }
+
     void CMainTitleBar::resetLayout(QSize sz)
     {
         tkb::CWidget::resetLayout(sz);
@@ -127,6 +133,8 @@ namespace tkc
         setFixedHeight(TITLE_BAR_HEIGHT);
 
         tkb::CWidgetList* pTitleLayout = new tkb::CWidgetList(Qt::Horizontal, this);
+        pTitleLayout->setBackgroundColor(tkb::CLR_NONE);  // 透明，让 paintEvent 的 CLR_TitleBar_Base 透出
+        pTitleLayout->setMouseEventRule(tkb::MER_IGNORE);  // 空白区域穿透给父窗口，按钮仍正常接收事件
         pTitleLayout->setSpacing(0);
         pTitleLayout->setMargin(SPACING_MD, 0, 0, 0);
 
@@ -157,6 +165,7 @@ namespace tkc
         }
         pLogo->setFixedSize(LOGO_SIZE, LOGO_SIZE);
         pLogo->resize(LOGO_SIZE, LOGO_SIZE);
+        pLogo->setAttribute(Qt::WA_TransparentForMouseEvents);
         pTitleLayout->addFixedWidget(pLogo, tkb::WAC_MIDDLE);
 
         // Logo 和应用名之间的竖分隔线
@@ -174,6 +183,7 @@ namespace tkc
         pAppTitle->setFont(titleFont);
         pAppTitle->setFixedWidth(130);
         pAppTitle->resize(130, TITLE_BTN_SIZE);
+        pAppTitle->setAttribute(Qt::WA_TransparentForMouseEvents);
         pTitleLayout->addFixedWidget(pAppTitle, tkb::WAC_MIDDLE);
 
         // 中间弹性拖拽区

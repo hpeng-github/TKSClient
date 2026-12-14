@@ -52,6 +52,16 @@ namespace tkc
         return userdataDir() + QDir::separator() + "users" + QDir::separator() + qsUser;
     }
 
+    QString pythonRuntimeDir()
+    {
+        return runtimeDir() + QDir::separator() + "python";
+    }
+
+    QString strategyDir()
+    {
+        return userdataDir() + QDir::separator() + "strategies";
+    }
+
     void ensureDir(const QString& dir)
     {
         QDir d(dir);

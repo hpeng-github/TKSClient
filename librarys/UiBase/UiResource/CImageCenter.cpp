@@ -1,8 +1,10 @@
 ﻿#include "CImageCenter.h"
 #include <QSvgRenderer>
 #include <QPainter>
+#include <QRegularExpression>
+#include <QFile>
 
-#define ERROR_IMAGE ":/image/image/svg/button/tk_img_error.svg"
+#define ERROR_IMAGE ":/image/image/svg/tk_img_error.svg"
 
 namespace tkb
 {
@@ -212,6 +214,50 @@ namespace tkb
         return &impl->m_defaultPixmap;
     }
 
+    const QPixmap* CImageCenter::getSvgPixmap(const QString& qsSvgPath, const QColor& color)
+    {
+        QString qsColorHex = color.name(QColor::HexArgb);
+        QString qsCacheKey = qsSvgPath + "|" + qsColorHex;
+
+        // 缓存命中
+        {
+            tku::ReadLock lk(impl->m_mutex);
+            auto iter = impl->m_pixmaps.find(qsCacheKey);
+            if (iter != impl->m_pixmaps.end())
+                return &iter.value();
+        }
+
+        // 读 SVG
+        QFile file(qsSvgPath);
+        if (!file.open(QIODevice::ReadOnly))
+            return &impl->m_defaultPixmap;
+
+        QString svgContent = QString::fromUtf8(file.readAll());
+        file.close();
+
+        // 替换 fill 颜色
+        static QRegularExpression fillRegex("fill=\"[^\"]*\"");
+        if (svgContent.contains(fillRegex))
+            svgContent.replace(fillRegex, QString("fill=\"%1\"").arg(qsColorHex));
+        else
+            svgContent.replace("<path", QString("<path fill=\"%1\"").arg(qsColorHex), Qt::CaseSensitive);
+
+        // 渲染
+        QSvgRenderer renderer(svgContent.toUtf8());
+        if (!renderer.isValid())
+            return &impl->m_defaultPixmap;
+
+        QPixmap pixmap(renderer.defaultSize());
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        renderer.render(&painter);
+        painter.end();
+
+        tku::WriteLock lk(impl->m_mutex);
+        auto iter = impl->m_pixmaps.insert(impl->m_pixmaps.end(), qsCacheKey, pixmap);
+        return &iter.value();
+    }
+
     QString CImageCenter::getThemeButton(EThemeImage eImage)
     {
         r_int32 nBtnKind = eImage / s_nKindCount;
@@ -224,54 +270,26 @@ namespace tkb
 
     QString CImageCenter::getThemeSystemButton(EThemeImage eImage)
     {
-        switch (impl->m_eThemeMode)
-        {
-        case MODE_ThemeDaytime: return getDaytimeSystemButton(eImage);
-        case MODE_ThemeNighttime: return getNighttimeSystemButton(eImage);
-        default: return ERROR_IMAGE;
-        }
-    }
-
-    QString CImageCenter::getDaytimeSystemButton(EThemeImage eImage)
-    {
         switch (eImage)
         {
-        case IMG_SystemThemeChange: return ":/btn_system/image/svg/button/System/tk_img_system_theme_nighttime.svg";
-        case IMG_SystemMinimize: return ":/btn_system/image/svg/button/System/tk_img_system_minimize_dt.svg";
-        case IMG_SystemRestore: return ":/btn_system/image/svg/button/System/tk_img_system_restore_dt.svg";
-        case IMG_SystemMaximize: return ":/btn_system/image/svg/button/System/tk_img_system_maximize_dt.svg";
-        case IMG_SystemClose: return ":/btn_system/image/svg/button/System/tk_img_system_close_dt.svg";
-        case IMG_SystemMainMenuQuote: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_quote_dt.svg";
-        case IMG_SystemMainMenuTrade: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_trade_dt.svg";
-        case IMG_SystemMainMenuHome: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_home_dt.svg";
-        case IMG_SystemMainMenuStrategy: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_strategy_dt.svg";
-        case IMG_SystemMainMenuTools: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_tool_dt.svg";
-        case IMG_SystemMainMenuSetting: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_setting_dt.svg";
+        // 主题切换图标：日间显示月亮，夜间显示太阳（不同图标，非颜色差异）
+        case IMG_SystemThemeChange:
+            return (impl->m_eThemeMode == MODE_ThemeDaytime)
+                ? ":/btn_system/image/svg/System/tk_img_system_theme_nighttime.svg"
+                : ":/btn_system/image/svg/System/tk_img_system_theme_daytime.svg";
 
-        case IMG_QuotePackUp: return ":/btn_quote/image/svg/button/Quote/tk_img_quote_packup.svg";
-        case IMG_QuoteUnfold: return ":/btn_quote/image/svg/button/Quote/tk_img_quote_unfold.svg";
-        default: return ERROR_IMAGE;
-        }
-    }
-
-    QString CImageCenter::getNighttimeSystemButton(EThemeImage eImage)
-    {
-        switch (eImage)
-        {
-        case IMG_SystemThemeChange: return ":/btn_system/image/svg/button/System/tk_img_system_theme_daytime.svg";
-        case IMG_SystemMinimize: return ":/btn_system/image/svg/button/System/tk_img_system_minimize_nt.svg";
-        case IMG_SystemRestore: return ":/btn_system/image/svg/button/System/tk_img_system_restore_nt.svg";
-        case IMG_SystemMaximize: return ":/btn_system/image/svg/button/System/tk_img_system_maximize_nt.svg";
-        case IMG_SystemClose: return ":/btn_system/image/svg/button/System/tk_img_system_close_nt.svg";
-        case IMG_SystemMainMenuQuote: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_quote_nt.svg";
-        case IMG_SystemMainMenuTrade: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_trade_nt.svg";
-        case IMG_SystemMainMenuHome: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_home_nt.svg";
-        case IMG_SystemMainMenuStrategy: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_strategy_nt.svg";
-        case IMG_SystemMainMenuTools: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_tool_nt.svg";
-        case IMG_SystemMainMenuSetting: return ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_setting_nt.svg";
-
-        case IMG_QuotePackUp: return ":/btn_quote/image/svg/button/Quote/tk_img_quote_packup.svg";
-        case IMG_QuoteUnfold: return ":/btn_quote/image/svg/button/Quote/tk_img_quote_unfold.svg";
+        case IMG_SystemMinimize:    return ":/btn_system/image/svg/System/tk_img_system_minimize.svg";
+        case IMG_SystemRestore:     return ":/btn_system/image/svg/System/tk_img_system_restore.svg";
+        case IMG_SystemMaximize:    return ":/btn_system/image/svg/System/tk_img_system_maximize.svg";
+        case IMG_SystemClose:       return ":/btn_system/image/svg/System/tk_img_system_close.svg";
+        case IMG_SystemMainMenuQuote:    return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_quote.svg";
+        case IMG_SystemMainMenuTrade:    return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_trade.svg";
+        case IMG_SystemMainMenuHome:     return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_home.svg";
+        case IMG_SystemMainMenuStrategy: return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_strategy.svg";
+        case IMG_SystemMainMenuTools:    return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_tool.svg";
+        case IMG_SystemMainMenuSetting:  return ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_setting.svg";
+        case IMG_QuotePackUp:   return ":/btn_quote/image/svg/Quote/tk_img_quote_packup.svg";
+        case IMG_QuoteUnfold:   return ":/btn_quote/image/svg/Quote/tk_img_quote_unfold.svg";
         default: return ERROR_IMAGE;
         }
     }

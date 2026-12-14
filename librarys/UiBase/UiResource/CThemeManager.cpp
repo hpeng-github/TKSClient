@@ -120,6 +120,14 @@ namespace tkb
         return TK_GETFUNC(m_pImageCenter, getPixmap, nullptr, qsKey);
     }
 
+    const QPixmap* CThemeManager::getSvgPixmap(const QString& qsSvgPath, EThemeColor eColor) const
+    {
+        if (nullptr == m_pImageCenter)
+            return nullptr;
+        const QColor& color = getColorRef(eColor);
+        return m_pImageCenter->getSvgPixmap(qsSvgPath, color);
+    }
+
     const QString CThemeManager::getImageName(EThemeImage eImage) const
     {
         return TK_GETFUNC(m_pImageCenter, getThemeButton, "", eImage);

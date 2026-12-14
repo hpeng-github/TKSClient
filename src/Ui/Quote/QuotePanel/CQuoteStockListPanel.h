@@ -81,6 +81,7 @@ namespace tkc
 
     private:
         tkb::CFilterTabBar* createCategoryBar();
+        void ensureFutureTabsCreated();   // 懒创建期货品种 tab (首次切期货时调用)
         void applySingleTabFilter(r_int32 nTabIndex);
         void onMarketDropdownChanged(r_int32 nIndex);
         void applyFutureMarketFilter(r_int32 nTabIndex);
@@ -96,6 +97,7 @@ namespace tkc
         QMap<r_int32, QPair<QString,QString> >    m_spreadTabMap;  // tabID → (exchange, varietyCode)
         QString                                 m_strCurrentExchange;
         bool                                    m_bOptionMode = false;  // 期权模式 (市场下拉选"期权"时为true)
+        bool                                    m_bFutureTabsCreated = false;  // 期货品种 tab 是否已创建
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTE_CQUOTESTOCKLISTPANEL_H__

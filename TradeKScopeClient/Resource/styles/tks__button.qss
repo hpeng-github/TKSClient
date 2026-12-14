@@ -1,4 +1,4 @@
-/*
+﻿/*
  * tks__button.qss — 图标按钮专用
  *
  * 通用按钮已在 tks__base.qss 定义。
@@ -71,7 +71,7 @@ CIconButton:pressed {
 
 /* 箭头图标（向上箭头，与登录框同款） */
 #filter_tab_dropdown::menu-arrow {
-    image: url(:/dialog_login/image/svg/button/dialog/tk_img_dialog_arrow_up.svg);
+    image: url(:/dialog_login/image/svg/Dialog/tk_img_dialog_arrow_up.svg);
     width: 12px;
     height: 8px;
 }

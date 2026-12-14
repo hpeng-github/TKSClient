@@ -79,6 +79,9 @@
     <ProjectReference Include="..\..\BasePanel\BasePanel.vcxproj">
       <Project>{f6095e93-e1cd-426b-a31c-ac691be5a748}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Trade\RiskControl\RiskControl.vcxproj">
+      <Project>{6D72F16A-6395-4A71-AFE0-3C7965E48DF9}</Project>
+    </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>

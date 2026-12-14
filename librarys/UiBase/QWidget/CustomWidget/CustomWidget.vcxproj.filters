@@ -55,6 +55,9 @@
     <ClCompile Include="CDraggableContainer.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CColorPickerPopup.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CBreathingBar.h">
@@ -87,10 +90,16 @@
     <ClInclude Include="CDraggableContainer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="CColorPickerPopup.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="Component\CThemeAnimationWidget.h">
       <Filter>Header Files\Component</Filter>
+    </QtMoc>
+    <QtMoc Include="CColorPickerPopup.h">
+      <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>
 </Project>

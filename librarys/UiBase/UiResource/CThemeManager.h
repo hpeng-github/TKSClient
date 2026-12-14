@@ -62,6 +62,7 @@ namespace tkb
         const QIcon* getIcon(const QString& qsKey) const;
         const QIcon* getStandardIcon(QStyle::StandardPixmap pixmap, QWidget* pWidget, const QStyleOption* opt = nullptr, double dOpacity = 0.25) const;
         const QPixmap* getPixmap(const QString& qsKey) const;
+        const QPixmap* getSvgPixmap(const QString& qsSvgPath, EThemeColor eColor = CLR_TXT_Normal) const;
         const QString getImageName(EThemeImage eImage) const;
 
         // ========== 颜色 ==========
@@ -123,6 +124,7 @@ namespace tkb
 //       在非 tkb 命名空间中使用时，需在 .cpp 文件内加 using namespace tkb;
 #define TK_ICON(...)                            tkb::CThemeManager::instance()->getIcon(__VA_ARGS__)
 #define TK_PIXMAP(...)                          tkb::CThemeManager::instance()->getPixmap(__VA_ARGS__)
+#define TK_SVG_PIXMAP(path, ...)                tkb::CThemeManager::instance()->getSvgPixmap(path, ##__VA_ARGS__)
 #define TK_IMAGENAME(...)                       tkb::CThemeManager::instance()->getImageName(__VA_ARGS__)
 #define TK_COLOR(...)                           tkb::CThemeManager::instance()->getColor(__VA_ARGS__)
 #define TK_CLR(...)                             tkb::CThemeManager::instance()->getColorRef(__VA_ARGS__)

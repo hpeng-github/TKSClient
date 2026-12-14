@@ -11,6 +11,7 @@
     <LIBCOMMON_DIR>$(SolutionDir)librarys\Common\</LIBCOMMON_DIR>
     <LIBUIBASE_DIR>$(SolutionDir)librarys\UiBase\</LIBUIBASE_DIR>
     <UNCLASSIFY_DIR>$(SolutionDir)src\UnClassify\</UNCLASSIFY_DIR>
+    <QT6DIR>D:\Qt\6.5.2\msvc2019_64</QT6DIR>
   </PropertyGroup>
   <PropertyGroup>
     <_ProjectFileVersion>14.0.25431.1</_ProjectFileVersion>
@@ -49,6 +50,9 @@
     </BuildMacro>
     <BuildMacro Include="BUFFERIX_DIR">
       <Value>$(BUFFERIX_DIR)</Value>
+    </BuildMacro>
+    <BuildMacro Include="QT6DIR">
+      <Value>$(QT6DIR)</Value>
     </BuildMacro>
   </ItemGroup>
 </Project>

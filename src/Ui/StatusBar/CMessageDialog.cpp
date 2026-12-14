@@ -1,4 +1,4 @@
-#include "stdafx_ui.h"
+﻿#include "stdafx_ui.h"
 #include "CMessageDialog.h"
 #include "CStatusBarManager.h"
 #include <UiResource/CThemeDef.h>
@@ -70,7 +70,7 @@ namespace tkc
     void CMessageDialog::createUi()
     {
         m_pBtnClose = new tkb::CPushButton(ID_BTN_CLOSE,
-            ":/dialog_login/image/svg/button/dialog/tk_img_dialog_close.svg", this);
+            ":/dialog_login/image/svg/Dialog/tk_img_dialog_close.svg", this);
         m_pBtnClose->setFixedSize(28, 28);
 
         QWidget* pMain = new QWidget(this);

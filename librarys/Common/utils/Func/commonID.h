@@ -17,6 +17,8 @@ namespace tkb
 
     const r_int32 G_ID_STATEGY = 40000;     // 主界面 - 策略
 
+    const r_int32 G_ID_AI = 50000;          // 主界面 - AI
+
     const r_int32 G_ID_TOOLS = 80000;       // 主界面 - 工具
 
     const r_int32 G_ID_SETTING = 90000;     // 主界面 - 设置

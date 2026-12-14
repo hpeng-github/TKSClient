@@ -220,9 +220,11 @@
     <ClCompile Include="CHpfTableModel.cpp" />
     <ClCompile Include="CTableStruct.cpp" />
     <ClCompile Include="CHpfTable.cpp" />
-    <ClCompile Include="IBaseTableDelegate.cpp" />
-    <ClCompile Include="CFlashDelegate.cpp" />
-    <ClCompile Include="CDualLineDelegate.cpp" />
+    <ClCompile Include="Delegate\IBaseTableDelegate.cpp" />
+    <ClCompile Include="Delegate\CFlashDelegate.cpp" />
+    <ClCompile Include="Delegate\CDualLineDelegate.cpp" />
+    <ClCompile Include="Delegate\CCheckBoxDelegate.cpp" />
+    <ClCompile Include="Delegate\CActionDelegate.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
@@ -241,10 +243,12 @@
     <ClInclude Include="IBaseTable.h" />
     <ClInclude Include="CTableStruct.h" />
     <ClInclude Include="IBaseTableBody.h" />
-    <ClInclude Include="IBaseTableDelegate.h" />
+    <ClInclude Include="Delegate\IBaseTableDelegate.h" />
     <ClInclude Include="IBaseTableHeader.h" />
-    <ClInclude Include="CFlashDelegate.h" />
-    <ClInclude Include="CDualLineDelegate.h" />
+    <ClInclude Include="Delegate\CFlashDelegate.h" />
+    <ClInclude Include="Delegate\CDualLineDelegate.h" />
+    <ClInclude Include="Delegate\CCheckBoxDelegate.h" />
+    <ClInclude Include="Delegate\CActionDelegate.h" />
     <ClInclude Include="CHpfTable.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -258,6 +258,7 @@
     <ClCompile Include="CPushButtonGroup.cpp" />
     <ClCompile Include="CSplitContainer.cpp" />
     <ClCompile Include="CTextWidget.cpp" />
+    <ClCompile Include="CColorPickerPopup.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -285,7 +286,8 @@
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
     </ClInclude>
-    <ClInclude Include="Component\CSystemButtonBar.h" />
+  </ItemGroup>
+  <ItemGroup>
     <QtMoc Include="Component\CThemeAnimationWidget.h">
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
@@ -300,9 +302,24 @@
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../Component/%(Filename)%(Extension)</ForceInclude>
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../Component/%(Filename)%(Extension)</ForceInclude>
     </QtMoc>
+    <QtMoc Include="CColorPickerPopup.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
     <ClInclude Include="CPushButtonGroup.h" />
     <ClInclude Include="CSplitContainer.h" />
     <ClInclude Include="CTextWidget.h" />
+    <ClInclude Include="Component\CSystemButtonBar.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\UiEvent\UiEvent.vcxproj">

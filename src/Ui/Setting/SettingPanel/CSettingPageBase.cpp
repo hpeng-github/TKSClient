@@ -31,14 +31,26 @@ namespace tkc
     {
     }
 
+    void CSettingPageBase::showEvent(QShowEvent* e)
+    {
+        tkb::CWidget::showEvent(e);
+        // 每次页面显示时重新加载暂存（丢弃未应用的修改）
+        reloadStaging();
+    }
+
     void CSettingPageBase::addRow(const QString& label, QWidget* pControl)
+    {
+        addRow(label, QList<QWidget*>{pControl});
+    }
+
+    void CSettingPageBase::addRow(const QString& label, const QList<QWidget*>& controls)
     {
         // 卡片容器
         tkb::CWidget* pCard = new tkb::CWidget("setting_card", m_pLayout);
         pCard->setBackgroundColor(tkb::CLR_BasicBase);
         pCard->setRadius(6);
-        pCard->setFixedHeight(52);
-        pCard->resize(100, 52);
+        pCard->setFixedHeight(44);
+        pCard->resize(100, 44);
 
         // 行内水平布局
         tkb::CWidgetList* pRowLayout = new tkb::CWidgetList(Qt::Horizontal, pCard);
@@ -46,16 +58,37 @@ namespace tkc
         pRowLayout->setMargin(16, 0, 16, 0);
 
         tkb::CLabel* pLabel = new tkb::CLabel(label, pRowLayout);
-        pLabel->resize(200, 52);
+        QFont labelFont = pLabel->font();
+        labelFont.setPointSize(10);
+        pLabel->setFont(labelFont);
+        pLabel->resize(120, 44);
         pRowLayout->addFixedWidget(pLabel, tkb::WAC_MIDDLE);
-        pRowLayout->addStretchSpace(1);
+        pRowLayout->addFixedSpace(12);
 
-        pControl->setParent(pRowLayout);
-        pRowLayout->addFixedWidget(pControl, tkb::WAC_MIDDLE);
+        for (QWidget* pCtrl : controls)
+        {
+            pCtrl->setParent(pRowLayout);
+            pRowLayout->addFixedWidget(pCtrl, tkb::WAC_MIDDLE);
+            pRowLayout->addFixedSpace(8);
+        }
+        pRowLayout->addStretchSpace(1);
 
         pCard->setInnerStretchWidget(pRowLayout);
         m_pLayout->addFixedWidget(pCard, tkb::WAC_FILL);
+        m_pLayout->addFixedSpace(6);
+    }
+
+    void CSettingPageBase::addSection(const QString& title)
+    {
         m_pLayout->addFixedSpace(8);
+        tkb::CLabel* pLabel = new tkb::CLabel(title, m_pLayout);
+        QFont f = pLabel->font();
+        f.setPointSize(11);
+        f.setBold(true);
+        pLabel->setFont(f);
+        pLabel->resize(200, 24);
+        m_pLayout->addFixedWidget(pLabel, tkb::WAC_FORWARD);
+        m_pLayout->addFixedSpace(4);
     }
 
     void CSettingPageBase::addSpacing(r_int32 nSpace)

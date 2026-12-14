@@ -28,6 +28,7 @@
     <ClCompile Include="CSettingTradePage.cpp" />
     <ClCompile Include="CSettingShortcutPage.cpp" />
     <ClCompile Include="CSettingAboutPage.cpp" />
+    <ClCompile Include="CSettingEditorPage.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -63,6 +64,22 @@
     <ClInclude Include="CSettingAboutPage.h" />
   </ItemGroup>
   <ItemGroup>
+    <QtMoc Include="CSettingEditorPage.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\..\librarys\UiBase\QWidget\BaseWidget\BaseWidget.vcxproj">
       <Project>{ddf3fd43-ce6d-4ae4-b54f-d3ba2c36b709}</Project>
     </ProjectReference>
@@ -86,6 +103,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\..\Env\Env.vcxproj">
       <Project>{A1E7E7B7-C9E4-4B4B-A103-D36C3C907DA0}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\Strategy\StrategyPanel\StrategyPanel.vcxproj">
+      <Project>{5a1af860-c68d-4716-a863-30ca66c3ab4e}</Project>
     </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">

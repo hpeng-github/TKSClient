@@ -129,6 +129,28 @@
     #endif
 #endif
 
+// ai panel
+#ifdef TRANS_STATIC_AIPANEL
+    #define DLL_TRANS_AIPANEL
+#else
+    #ifdef TRANS_EXPORT_AIPANEL
+        #define DLL_TRANS_AIPANEL __declspec(dllexport)
+    #else
+        #define DLL_TRANS_AIPANEL __declspec(dllimport)
+    #endif
+#endif
+
+// strategy engine
+#ifdef TRANS_STATIC_STRATEGYENGINE
+    #define DLL_TRANS_STRATEGYENGINE
+#else
+    #ifdef TRANS_EXPORT_STRATEGYENGINE
+        #define DLL_TRANS_STRATEGYENGINE __declspec(dllexport)
+    #else
+        #define DLL_TRANS_STRATEGYENGINE __declspec(dllimport)
+    #endif
+#endif
+
 // trade
 #ifdef TRANS_STATIC_TRADEPANEL
     #define DLL_TRANS_TRADEPANEL
@@ -194,4 +216,26 @@
     #endif
 #endif
 
-#endif // __TKB_LIBRARY_DECLSPECBASE_HPP__
+// AiEngine
+#ifdef TRANS_STATIC_AIENGINE
+    #define DLL_TRANS_AIENGINE
+#else
+    #ifdef TRANS_EXPORT_AIENGINE
+        #define DLL_TRANS_AIENGINE __declspec(dllexport)
+    #else
+        #define DLL_TRANS_AIENGINE __declspec(dllimport)
+    #endif
+#endif
+
+// RiskControl
+#ifdef TRANS_STATIC_RISKCONTROL
+    #define DLL_TRANS_RISKCONTROL
+#else
+    #ifdef TRANS_EXPORT_RISKCONTROL
+        #define DLL_TRANS_RISKCONTROL __declspec(dllexport)
+    #else
+        #define DLL_TRANS_RISKCONTROL __declspec(dllimport)
+    #endif
+#endif
+
+#endif // __TKC_DECLSPECORDINARY_HPP__

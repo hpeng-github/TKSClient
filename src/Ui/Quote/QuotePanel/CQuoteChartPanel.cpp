@@ -401,7 +401,7 @@ namespace tkc
         // 市场类型单选下拉 — 始终可见, 不归组
         QToolButton* pMktBtn = pBar->addSingleDropdown(QStringLiteral("市场"),
             { QStringLiteral("股票"), QStringLiteral("期货"), QStringLiteral("股票期权") }, 0, 0,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_market.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_market.svg");
         m_pCompactMktBtn = pMktBtn;
 
         QMenu* pMktMenu = pMktBtn->menu();
@@ -419,28 +419,28 @@ namespace tkc
         pBar->addDropdown("所有股票",
             { "上海A", "深圳A", "北京A" },
             { true, true, false }, 100000,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_all.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_all.svg");
 
         pBar->addSeparator(100000);
         pBar->addTab(ID_COMPACT_SH_A, "上海A", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_stock.svg");
         pBar->addTab(ID_COMPACT_SZ_A, "深圳A", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock_sz.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_stock_sz.svg");
         pBar->addTab(ID_COMPACT_CHUANGYE, "创业板", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_growth.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_growth.svg");
         pBar->addTab(ID_COMPACT_KECHUANG, "科创板", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_star.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_star.svg");
         pBar->addTab(ID_COMPACT_BOND, "可转债", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_bond.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_bond.svg");
         pBar->addTab(ID_COMPACT_INDEX, "指数", false,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_index.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_index.svg");
         pBar->selectTab(0);
 
         pBar->addSeparator(100000);
         QToolButton* pEtfBtn = pBar->addDropdown("所有ETF",
             { "场内ETF", "跨境ETF", "货币ETF", "商品ETF" },
             { true, false, false, false }, 100000,
-            ":/btn_quote/image/svg/button/Quote/tk_img_tab_etf.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_etf.svg");
 
         // ── 过滤值存入数组 ──
         tkq::TKSecuClass (*makeFilter)(r_uint64, r_uint64, r_uint64) = [](r_uint64 major, r_uint64 market, r_uint64 minor) {

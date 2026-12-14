@@ -115,6 +115,9 @@
     <ProjectReference Include="..\Trade\TradePanel\TradePanel.vcxproj">
       <Project>{ec10b8f3-b486-43c2-9777-e92f52bf8514}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Ai\AiPanel\AiPanel.vcxproj">
+      <Project>{E0ED9E55-802F-4DCD-9817-C59BA6E4E4FA}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\StatusBar\StatusBar.vcxproj">
       <Project>{0744bc97-271d-48ba-a5b3-c6a5cf5e383b}</Project>
     </ProjectReference>

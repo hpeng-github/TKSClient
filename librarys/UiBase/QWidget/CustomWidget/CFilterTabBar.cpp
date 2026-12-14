@@ -53,9 +53,22 @@ namespace tkb
             "}";
     }
 
-    // 渲染 SVG 为指定颜色的 QPixmap
+    // SVG 图标缓存: key = svgPath + color hex + size
+    static QHash<QString, QPixmap>& svgIconCache()
+    {
+        static QHash<QString, QPixmap> s_cache;
+        return s_cache;
+    }
+
+    // 渲染 SVG 为指定颜色的 QPixmap (带缓存)
     static QPixmap renderSvgIcon(const QString& svgPath, const QColor& color, r_int32 size)
     {
+        QString key = svgPath + QStringLiteral("|%1|%2x%3").arg(color.name()).arg(size).arg(size);
+        QHash<QString, QPixmap>& cache = svgIconCache();
+        auto it = cache.find(key);
+        if (it != cache.end())
+            return it.value();
+
         QSvgRenderer renderer(svgPath);
         QPixmap pixmap(size, size);
         pixmap.fill(Qt::transparent);
@@ -68,6 +81,8 @@ namespace tkb
         QPainter p2(&pixmap);
         p2.setCompositionMode(QPainter::CompositionMode_SourceIn);
         p2.fillRect(pixmap.rect(), color);
+
+        cache.insert(key, pixmap);
         return pixmap;
     }
 
@@ -467,7 +482,7 @@ namespace tkb
             "  width: 18px;"
             "}"
             "QToolButton::menu-arrow {"
-            "  image: url(:/btn_quote/image/svg/button/Quote/tk_img_arrow_up.svg);"
+            "  image: url(:/btn_quote/image/svg/Quote/tk_img_arrow_up.svg);"
             "  width: 10px;"
             "  height: 6px;"
             "}"

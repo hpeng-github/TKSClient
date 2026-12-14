@@ -47,6 +47,9 @@ namespace tkb
         void mouseReleaseEvent(QMouseEvent* e);
         void mouseDoubleClickEvent(QMouseEvent* e);
 
+        QRect titleRect() const;
+        int hitTestBorder(const QPoint& pt) const;
+
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
@@ -66,6 +69,15 @@ namespace tkb
         QRect                              m_rtNormal;
         CSystemButtonBar*                  m_pSystemButtonBar;
         CThemeAnimationWidget*             m_pThemeAnimationWidget;
+
+        // 拖动/缩放状态
+        bool                               m_bDragging;
+        bool                               m_bDragWasMaximized;  // 拖动开始时是否处于最大化状态
+        QPoint                             m_ptDragStartGlobal;
+        QPoint                             m_ptDragStartGeo;
+        int                                m_nResizeDir;      // 0=无, 1-8 见 hitTestBorder
+        QRect                              m_rtResizeStart;
+        QPoint                             m_ptResizeStartGlobal;
     };
 }
 

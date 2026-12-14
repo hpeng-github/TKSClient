@@ -112,7 +112,7 @@ namespace tkc
         : tkb::CWidget("setting_sidebar", parent)
         , m_pLayout(nullptr)
     {
-        setBackgroundColor(tkb::CLR_BasicBase);
+        setBackgroundColor(tkb::CLR_BasicBaseDeep);
         setFixedWidth(180);
         resize(180, 100);
 
@@ -135,7 +135,7 @@ namespace tkc
         m_pLayout->addStretchSpace(1);
 
         // 分类按钮
-        const QString catNames[] = { "通用", "外观", "行情", "交易", "快捷键", "关于" };
+        const QString catNames[] = { "通用", "外观", "行情", "交易", "快捷键", "编辑器", "关于" };
 
         for (r_int32 i = 0; i < SETTING_CAT_COUNT; ++i)
         {
@@ -159,9 +159,9 @@ namespace tkc
     {
         tkb::CWidget::paintEvent(e);
 
-        // 右边框分隔线（和第一版 QSS border-right 一致）
+        // 右边框分隔线
         QPainter p(this);
-        QColor clrBorder = TK_CLR(tkb::CLR_LINE_SPILTTER);
+        QColor clrBorder = TK_CLR(tkb::CLR_BasicBorder);
         p.setPen(QPen(clrBorder, 1));
         p.drawLine(QPoint(width() - 1, 0), QPoint(width() - 1, height()));
     }

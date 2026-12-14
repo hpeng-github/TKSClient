@@ -1,5 +1,10 @@
 ﻿#include "CComboBox.h"
 #include "CScrollBar.h"
+#include <UiResource/CThemeManager.h>
+#include <UiResource/CQtAwesomeHelper.h>
+#include <QtAwesome/QtAwesome.h>
+#include <QtCore/QStandardPaths>
+#include <QtGui/QPixmap>
 
 namespace tkb
 {
@@ -202,7 +207,66 @@ namespace tkb
 
     void CComboBox::resetStyleSheet()
     {
+        // 用 QtAwesome 渲染 caret-down 箭头到临时文件
+        static QString s_arrowPath;
+        QColor arrowColor = TK_CLR(CLR_TXT_Normal);
+        QVariantMap opts;
+        opts["color"] = arrowColor;
+        QIcon icon = CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_chevron_down, opts);
+        QPixmap px = icon.pixmap(QSize(14, 14));
+        bool bHasArrow = !px.isNull();
+        if (bHasArrow)
+        {
+            if (s_arrowPath.isEmpty())
+                s_arrowPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/tks_combo_arrow.png";
+            px.save(s_arrowPath, "PNG");
+        }
 
+        QString arrowCss;
+        if (bHasArrow)
+        {
+            arrowCss = QString("image: url(%1); width: 11px; height: 11px;").arg(s_arrowPath);
+        }
+        else
+        {
+            arrowCss = QString(
+                "border-left: 4px solid transparent;"
+                "border-right: 4px solid transparent;"
+                "border-top: 5px solid %1;"
+                "width: 0; height: 0;").arg(arrowColor.name());
+        }
+
+        QString qs = QString(
+            "QComboBox {"
+            "  background: %1;"
+            "  border: 1px solid %2;"
+            "  border-radius: 6px;"
+            "  padding: 4px 12px 4px 14px;"
+            "  color: %3;"
+            "  min-height: 20px;"
+            "}"
+            "QComboBox:hover { border-color: %4; }"
+            "QComboBox::drop-down {"
+            "  border: none;"
+            "  width: 22px;"
+            "}"
+            "QComboBox::down-arrow { %5 }"
+            "QComboBox QAbstractItemView {"
+            "  background: %1;"
+            "  border: 1px solid %2;"
+            "  border-radius: 6px;"
+            "  padding: 6px;"
+            "  outline: none;"
+            "  selection-background-color: %6;"
+            "  selection-color: %3;"
+            "}"
+        ).arg(TK_CLR(CLR_BasicBase).name(),
+              TK_CLR(CLR_BasicBorder).name(),
+              TK_CLR(CLR_TXT_Normal).name(),
+              TK_CLR(CLR_TXT_HoverNormal).name(),
+              arrowCss,
+              TK_CLR(CLR_Nav_Selected).name());
+        setStyleSheet(qs);
     }
 
 }

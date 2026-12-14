@@ -111,4 +111,14 @@
     #endif
 #endif
 
+#ifdef TRANS_STATIC_AIWIDGET
+    #define DLL_TRANS_AIWIDGET
+#else
+    #ifdef TRANS_EXPORT_AIWIDGET
+        #define DLL_TRANS_AIWIDGET __declspec(dllexport)
+    #else
+        #define DLL_TRANS_AIWIDGET __declspec(dllimport)
+    #endif
+#endif
+
 #endif // __TKB_LIBRARY_DECLSPECBASE_HPP__

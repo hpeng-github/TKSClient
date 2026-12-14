@@ -21,8 +21,8 @@
 #include <QWidget/BaseTable/CHpfTable.h>
 #include <QWidget/BaseTable/CHpfTableModel.h>
 #include <QWidget/BaseTable/CHpfTableBody.h>
-#include <QWidget/BaseTable/IBaseTableDelegate.h>
-#include <QWidget/BaseTable/CDualLineDelegate.h>
+#include <QWidget/BaseTable/Delegate/IBaseTableDelegate.h>
+#include <QWidget/BaseTable/Delegate/CDualLineDelegate.h>
 #include <QWidget/BaseTable/CTableStruct.h>
 #include <QWidget/BaseTable/CTableDef.h>
 #include <UiEvent/eventDef.h>

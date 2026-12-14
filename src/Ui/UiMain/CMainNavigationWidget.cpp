@@ -41,11 +41,12 @@ namespace tkc
      * 底部固定：个人中心、设置
      */
     static MainMenuInfo s_menuInfos[] = {
-        {tkb::G_ID_HOME,      "首页", ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_home.svg"},
-        {tkb::G_ID_QUOTE,     "行情", ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_quote.svg"},
-        {tkb::G_ID_TRADE,     "交易", ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_trade.svg"},
-        {tkb::G_ID_STATEGY,   "策略", ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_strategy.svg"},
-        {tkb::G_ID_TOOLS,     "工具", ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_tool.svg"},
+        {tkb::G_ID_HOME,      "首页", ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_home.svg"},
+        {tkb::G_ID_QUOTE,     "行情", ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_quote.svg"},
+        {tkb::G_ID_TRADE,     "交易", ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_trade.svg"},
+        {tkb::G_ID_STATEGY,   "策略", ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_strategy.svg"},
+        {tkb::G_ID_AI,        "AI",   ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_ai.svg"},
+        {tkb::G_ID_TOOLS,     "工具", ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_tool.svg"},
     };
 
     /** 构建 SVG 导航按钮图标（动态着色：baseColor 常态，hoverColor 悬停态） */
@@ -214,7 +215,7 @@ namespace tkc
             if (pActiveBtn)
             {
                 QRect btnRect = pActiveBtn->geometry();
-                const r_int32 barH = 18;
+                const r_int32 barH = 28;
                 const r_int32 barW = 3;
                 r_int32 barY = btnRect.center().y() - barH / 2;
                 painter.setBrush(TK_CLR(CLR_Nav_Indicator));
@@ -244,18 +245,20 @@ namespace tkc
         impl->m_nIconSize  = ICON_SIZE;
 
         // SVG 图标路径
-        const QString profilePath = ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_profile.svg";
-        const QString settingsPath = ":/btn_main_menu/image/svg/button/MainMenu/tk_img_mainmenu_setting.svg";
+        const QString profilePath = ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_profile.svg";
+        const QString settingsPath = ":/btn_main_menu/image/svg/MainMenu/tk_img_mainmenu_setting.svg";
 
         // 初始折叠态
         setFixedWidth(NAV_WIDTH_COLLAPSE);
 
         impl->m_pMainLayout = new tkb::CWidgetList(Qt::Vertical, this);
+        impl->m_pMainLayout->setBackgroundColor(tkb::CLR_NONE);  // 透明，让导航栏 paintEvent 的 CLR_Nav_Base 透出
         impl->m_pMainLayout->setSpacing(SPACING_SM);
         impl->m_pMainLayout->setMargin(SPACING_SM, SPACING_SM, SPACING_SM, SPACING_SM);
 
         // 顶部：导航按钮组
         impl->m_pButtonLayout = new tkb::CWidgetList(Qt::Vertical, impl->m_pMainLayout);
+        impl->m_pButtonLayout->setBackgroundColor(tkb::CLR_NONE);
         impl->m_pButtonLayout->setSpacing(SPACING_XS);
         impl->m_pButtonLayout->setMargin(0, 0, 0, 0);
 
@@ -289,6 +292,7 @@ namespace tkc
 
         // 底部：个人中心 + 设置
         impl->m_pBottomLayout = new tkb::CWidgetList(Qt::Vertical, impl->m_pMainLayout);
+        impl->m_pBottomLayout->setBackgroundColor(tkb::CLR_NONE);
         impl->m_pBottomLayout->setSpacing(SPACING_XS);
         impl->m_pBottomLayout->setMargin(0, 0, 0, 0);
 

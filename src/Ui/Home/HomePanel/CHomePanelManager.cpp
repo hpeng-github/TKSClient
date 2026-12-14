@@ -9,6 +9,7 @@
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CStackedWidget.h>
 #include <UiEvent/eventDef.h>
+#include <thread>
 
 namespace tkc
 {
@@ -34,9 +35,11 @@ namespace tkc
         : tkc::IBasePanelManager(parent)
     {
         impl = boost::make_shared<CHomePanelManagerPrivate>(this);
-        // 初始化市场统计采集器 (订阅全推价格, 线程池增量统计) — 先于 UI, 确保数据就绪
-        tkd::CMarketStatsCollector::instance()->init();
-        tkd::CFutureStatsCollector::instance()->init();
+        // 统计采集器初始化放到后台线程, 不阻塞主线程 UI 创建
+        std::thread([]() {
+            tkd::CMarketStatsCollector::instance()->init();
+            tkd::CFutureStatsCollector::instance()->init();
+        }).detach();
         createUi();
     }
 

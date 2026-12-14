@@ -31,6 +31,7 @@ namespace tkc
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
         virtual void resetLayout(QSize sz) override;
+        virtual void mousePressEvent(QMouseEvent* e) override;
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
 
         void createUi();

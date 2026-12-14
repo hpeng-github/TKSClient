@@ -8,8 +8,10 @@
  *   ├── _runtime/
  *   │   ├── config/          静态配置文件（tks_system_config.json 等）
  *   │   ├── data/            用户数据
+ *   │   ├── python/          Python embeddable 运行时
  *   │   └── userdata/
  *   │       ├── log/         日志输出
+ *   │       ├── strategies/  策略脚本文件
  *   │       └── <username>/  按用户名隔离的设置/偏好（默认 admin）
  *   └── resource/            资源文件
  */
@@ -36,6 +38,14 @@ namespace tkc
     /// 用户设置目录（按用户名隔离，默认 admin）
     /// <root>/_runtime/userdata/users/<username>/
     DLL_TRANS_ENV QString userSettingsDir(const QString& username = "admin");
+
+    /// Python 运行时目录
+    /// <root>/_runtime/python/
+    DLL_TRANS_ENV QString pythonRuntimeDir();
+
+    /// 策略文件存储目录（用户数据）
+    /// <root>/_runtime/userdata/strategies/
+    DLL_TRANS_ENV QString strategyDir();
 
     /// 确保目录存在（递归创建）
     DLL_TRANS_ENV void ensureDir(const QString& dir);

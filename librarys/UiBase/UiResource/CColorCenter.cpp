@@ -74,7 +74,7 @@ namespace tkb
         impl->m_darkThemeColors[EThemeColor::CLR_TXT_TimelineScale] = QColor(128, 128, 128);
 
         // 窗口 - PyQt-Fluent-Widgets 风格
-        impl->m_lightThemeColors[EThemeColor::CLR_WIDGET_Normal] = QColor(248, 250, 252);
+        impl->m_lightThemeColors[EThemeColor::CLR_WIDGET_Normal] = QColor(252, 253, 254);
         impl->m_darkThemeColors[EThemeColor::CLR_WIDGET_Normal] = QColor(24, 24, 27);    // PyQt-Fluent 深色背景
         impl->m_lightThemeColors[cstColor(EThemeColor::CLR_WIDGET_Normal)] = Qt::black;
         impl->m_darkThemeColors[cstColor(EThemeColor::CLR_WIDGET_Normal)] = Qt::white;
@@ -85,6 +85,7 @@ namespace tkb
         impl->m_lightThemeColors[cstColor(EThemeColor::CLR_WIDGET_Quote)] = QColor(243, 233, 219);
         impl->m_darkThemeColors[cstColor(EThemeColor::CLR_WIDGET_Quote)] = QColor(255, 255, 255);
 
+        // 交替行色（比 CLR_WIDGET_Quote 略浅）
         // 交替行色（比 CLR_WIDGET_Quote 略浅）
         impl->m_lightThemeColors[EThemeColor::CLR_BasicAlternating] = QColor(37, 54, 75);
         impl->m_darkThemeColors[EThemeColor::CLR_BasicAlternating] = QColor(0x13, 0x1B, 0x2B); // #131B2B 参考项目交替行
@@ -176,25 +177,33 @@ namespace tkb
         impl->m_lightThemeColors[EThemeColor::CLR_StatusDanger] = QColor(232, 17, 35);
         impl->m_darkThemeColors[EThemeColor::CLR_StatusDanger] = QColor(232, 17, 35);
 
-        // 导航栏颜色 - Fluent风格浅色主题
-        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Base] = QColor(248, 249, 250);
+        // 导航栏颜色 — 比内容区明显深一些，确保视觉层次
+        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Base] = QColor(228, 231, 236);
         impl->m_darkThemeColors[EThemeColor::CLR_Nav_Base] = QColor(32, 32, 35);
-        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Hover] = QColor(233, 236, 239);
+        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Hover] = QColor(221, 225, 230);
         impl->m_darkThemeColors[EThemeColor::CLR_Nav_Hover] = QColor(48, 48, 51);
-        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Selected] = QColor(227, 242, 253);
+        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Selected] = QColor(215, 232, 248);
         impl->m_darkThemeColors[EThemeColor::CLR_Nav_Selected] = QColor(0, 159, 170);
-        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Border] = QColor(233, 236, 239);
+        impl->m_lightThemeColors[EThemeColor::CLR_Nav_Border] = QColor(221, 225, 230);
         impl->m_darkThemeColors[EThemeColor::CLR_Nav_Border] = QColor(48, 48, 51);
         impl->m_lightThemeColors[EThemeColor::CLR_Nav_Indicator] = QColor(25, 118, 210);
         impl->m_darkThemeColors[EThemeColor::CLR_Nav_Indicator] = QColor(0, 159, 170);
 
-        // 标题栏颜色
-        impl->m_lightThemeColors[EThemeColor::CLR_TitleBar_Base] = QColor(232, 235, 239);
+        // 标题栏颜色 — 全局最深
+        impl->m_lightThemeColors[EThemeColor::CLR_TitleBar_Base] = QColor(218, 222, 228);
         impl->m_darkThemeColors[EThemeColor::CLR_TitleBar_Base] = QColor(32, 32, 35);
-        impl->m_lightThemeColors[EThemeColor::CLR_TitleBar_Border] = QColor(233, 236, 239);
+        impl->m_lightThemeColors[EThemeColor::CLR_TitleBar_Border] = QColor(210, 215, 222);
         impl->m_darkThemeColors[EThemeColor::CLR_TitleBar_Border] = QColor(48, 48, 51);
         impl->m_lightThemeColors[EThemeColor::CLR_TitleBar_Text] = QColor(45, 55, 72);
         impl->m_darkThemeColors[EThemeColor::CLR_TitleBar_Text] = QColor(255, 255, 255);
+
+        // 状态栏颜色 — 与导航栏一致
+        impl->m_lightThemeColors[EThemeColor::CLR_StatusBar_Base] = QColor(228, 231, 236);
+        impl->m_darkThemeColors[EThemeColor::CLR_StatusBar_Base] = QColor(28, 28, 31);
+
+        // 工具栏颜色（介于导航栏和内容区之间）
+        impl->m_lightThemeColors[EThemeColor::CLR_Toolbar_Base] = QColor(243, 245, 248);
+        impl->m_darkThemeColors[EThemeColor::CLR_Toolbar_Base] = QColor(37, 37, 40);
 
         // 搜索框颜色
         impl->m_lightThemeColors[EThemeColor::CLR_Search_Base] = QColor(248, 249, 250);

@@ -102,6 +102,8 @@ namespace tkd
 
         // 重建涨跌停价表 (合约列表变更时调用)
         void rebuildLimitPrices();
+        // 重建涨跌停价表 (不加锁版本, 调用者须持有 m_cacheMutex)
+        void rebuildLimitPricesLocked();
 
         // 异步处理: 增量更新 stats
         void processBatch(std::vector<tks::CStockInstrumentPricePtr> prices);

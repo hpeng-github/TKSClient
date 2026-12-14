@@ -1,7 +1,7 @@
 ﻿#include "CHpfTableBody.h"
 #include "CHpfTable.h"
 #include "CHpfTableBodyColumn.h"
-#include "IBaseTableDelegate.h"
+#include "Delegate/IBaseTableDelegate.h"
 #include <QDebug>
 
 namespace tkb

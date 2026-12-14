@@ -4,6 +4,7 @@
 #include "COverviewDialog.h"
 #include "CGlobalSearchDialog.h"
 #include <QPointer>
+#include <QtWidgets/qplaintextedit.h>
 #include "CUiMainDef.h"
 #include <UiResource/CThemeManager.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
@@ -16,6 +17,7 @@
 #include <Ui/Home/HomePanel/CHomePanelManager.h>
 #include <Ui/Strategy/StrategyPanel/CStrategyPanelManager.h>
 #include <Ui/Trade/TradePanel/CTradePanelManager.h>
+#include <Ui/Ai/AiPanel/CAiPanelManager.h>
 #include <Ui/StatusBar/CStatusBarManager.h>
 #include <Client/ClientManager/CClientManager.h>
 #include <QWidget/CustomWidget/Component/CSystemButtonBar.h>
@@ -83,6 +85,7 @@ namespace tkc
         m_pMainWidgetList = new tkb::CWidgetList(Qt::Vertical, this);
         m_pMainWidgetList->setSpacing(0);
         m_pMainWidgetList->setMargin(0, 0, 0, 0);
+        m_pMainWidgetList->setMouseEventRule(tkb::MER_IGNORE);  // 鼠标按下事件穿透，让 CCustomWindow 处理标题栏拖动
 
         // 标题栏（贯穿全宽）
         m_pMainTitleBar = new CMainTitleBar(m_pMainWidgetList);
@@ -98,8 +101,20 @@ namespace tkc
             showMinimized();
         });
         connect(m_pMainTitleBar->maxButton(), &QPushButton::clicked, this, [this]() {
-            if (isMaximized()) { showNormal(); }
-            else               { showMaximized(); }
+            if (m_bMaximized || isMaximized()) {
+                // 还原
+                m_bMaximized = false;
+                showNormal();
+                if (!m_rtNormal.isEmpty())
+                    setGeometry(m_rtNormal);
+            } else {
+                // 最大化
+                m_rtNormal = geometry();
+                m_bMaximized = true;
+                QScreen* pScreen = QGuiApplication::screenAt(this->frameGeometry().center());
+                if (!pScreen) pScreen = QGuiApplication::primaryScreen();
+                setGeometry(pScreen->availableGeometry());
+            }
         });
         connect(m_pMainTitleBar->closeButton(), &QPushButton::clicked, this, [this]() {
             close();
@@ -146,7 +161,7 @@ namespace tkc
             qDebug() << "Ctrl+Shift+O pressed, testing crash";
         });
 
-        QTimer::singleShot(500, this, [this]() { preCreatePanels(); });
+        // 行情面板按需创建, 构造优化在 CQuoteStockListPanel::createCategoryBar 中处理
 
         // 触发初始布局（resize 在 createUi 之前调用，此时 m_pMainWidgetList 还是 nullptr）
         resetLayout(size());
@@ -288,7 +303,8 @@ namespace tkc
         if (pFocus)
         {
             if (qobject_cast<QLineEdit*>(pFocus)
-                || qobject_cast<QTextEdit*>(pFocus))
+                || qobject_cast<QTextEdit*>(pFocus)
+                || qobject_cast<QPlainTextEdit*>(pFocus))
             {
                 return false;
             }
@@ -403,6 +419,10 @@ namespace tkc
 
         case tkb::G_ID_TRADE:
             pDockPanelManager = new CTradePanelManager(this);
+            break;
+
+        case tkb::G_ID_AI:
+            pDockPanelManager = new CAiPanelManager(this);
             break;
 
         default:

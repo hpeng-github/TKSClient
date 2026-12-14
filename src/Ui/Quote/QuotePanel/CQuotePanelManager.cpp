@@ -68,18 +68,25 @@ namespace tkc
     void CQuotePanelManager::createUi()
     {
         m_pStockListPanel = new CQuoteStockListPanel(this);
-        m_pChartPanel = new CQuoteChartPanel(this);
 
         m_pStackedWidget = new tkb::CStackedWidget(this);
         m_pStackedWidget->addWidget(m_pStockListPanel);   // page0 — 主合约列表
-        m_pStackedWidget->addWidget(m_pChartPanel);       // page1 — K线详情
         m_pStackedWidget->setCurrentIndex(0);
 
+        // page1 (CQuoteChartPanel) 延迟创建, 首次进入详情模式时才构造
         m_pCenterArea = setCentralWidget(m_pStackedWidget);
     }
 
     void CQuotePanelManager::enterDetailMode(r_uint64 uKey, const std::string& strMarket)
     {
+        // 延迟创建图表面板 (首次进入详情模式时才构造)
+        if (!m_pChartPanel)
+        {
+            m_pChartPanel = new CQuoteChartPanel(this);
+            if (m_pStackedWidget)
+                m_pStackedWidget->addWidget(m_pChartPanel);
+        }
+
         // 已在详情模式时, 不重置简表菜单 (保留用户当前选中的分类)
         r_int32 nMarketIndex = -1;
         if (!m_bDetailMode && m_pStockListPanel)

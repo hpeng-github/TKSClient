@@ -49,6 +49,12 @@ namespace tkc
     void CQuoteSnapshotWidget::setFutureMarket(const QString& exchange, r_int32 nVarietyIndex,
                                                const QString& qsSpreadFilter)
     {
+        // 懒加载: 首次切到期货行时才构造期货表
+        if (!m_pFutureTable)
+        {
+            m_pFutureTable = new CHpfFutureListTable(2, m_pStack);
+            m_pStack->addWidget(m_pFutureTable);   // index 1: 期货
+        }
         if (m_pStack)
             m_pStack->setCurrentIndex(1);  // 切换到期货表格
         if (m_pFutureTable)
@@ -107,10 +113,10 @@ namespace tkc
         m_pStack = new QStackedWidget(pMainList);
 
         m_pStockTable = new CHpfStockListTable(1, m_pStack);
-        m_pFutureTable = new CHpfFutureListTable(2, m_pStack);
+        // 期货表延迟构造, 首次切到期货行时才创建
+        m_pFutureTable = nullptr;
 
         m_pStack->addWidget(m_pStockTable);    // index 0: 股票
-        m_pStack->addWidget(m_pFutureTable);   // index 1: 期货
         m_pStack->setCurrentIndex(0);          // 默认显示股票
 
         pMainList->setInnerStretchWidget(m_pStack);

@@ -188,7 +188,7 @@ namespace tkc
             }
             QComboBox#login_dialog_user_combo::down-arrow
             {
-                image: url(:/dialog_login/image/svg/button/dialog/tk_img_dialog_arrow_down.svg);
+                image: url(:/dialog_login/image/svg/Dialog/tk_img_dialog_arrow_down.svg);
                 width: 12px;
                 height: 8px;
             }
@@ -235,7 +235,7 @@ namespace tkc
         )";
 
         // 关闭按钮（右上角绝对定位）
-        m_pBtnClose = new tkb::CPushButton(ID_BUTTON_CLOSE, ":/dialog_login/image/svg/button/dialog/tk_img_dialog_close.svg", this);
+        m_pBtnClose = new tkb::CPushButton(ID_BUTTON_CLOSE, ":/dialog_login/image/svg/Dialog/tk_img_dialog_close.svg", this);
         m_pBtnClose->setFixedSize(30, 30);
 
         // 内容主窗口（完全透明，背景与右侧圆角由 CLoginDialog 自身绘制，

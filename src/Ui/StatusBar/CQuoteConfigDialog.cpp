@@ -266,7 +266,7 @@ namespace tkc
     void CQuoteConfigDialog::createUi()
     {
         m_pBtnClose = new tkb::CPushButton(ID_BTN_CLOSE,
-            ":/dialog_login/image/svg/button/dialog/tk_img_dialog_close.svg", this);
+            ":/dialog_login/image/svg/Dialog/tk_img_dialog_close.svg", this);
         m_pBtnClose->setFixedSize(28, 28);
 
         QWidget* pMain = new QWidget(this);
@@ -908,9 +908,9 @@ namespace tkc
         { "深交所期权", s_szo_markets, 1 },
     };
     static const MarketGroup s_groups[] = {
-        { "股票", ":/btn_quote/image/svg/button/Quote/tk_img_tab_stock.svg",  s_stockRows,  2 },
-        { "期货", ":/btn_quote/image/svg/button/Quote/tk_img_tab_future.svg", s_futureRows, 6 },
-        { "期权", ":/btn_quote/image/svg/button/Quote/tk_img_tab_option.svg", s_optionRows, 2 },
+        { "股票", ":/btn_quote/image/svg/Quote/tk_img_tab_stock.svg",  s_stockRows,  2 },
+        { "期货", ":/btn_quote/image/svg/Quote/tk_img_tab_future.svg", s_futureRows, 6 },
+        { "期权", ":/btn_quote/image/svg/Quote/tk_img_tab_option.svg", s_optionRows, 2 },
     };
 
     QWidget* CQuoteConfigDialog::createMarketSubscriptionPanel(QWidget* pParent)

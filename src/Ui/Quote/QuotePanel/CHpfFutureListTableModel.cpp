@@ -186,7 +186,7 @@ namespace tkc
 
     tkb::EThemeColor CHpfFutureListTableModel::getBackgroundColor(r_int32 nRowIndex) const
     {
-        return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_BasicAlternating;
+        return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt;
     }
 
     bool CHpfFutureListTableModel::isCustomSort() const

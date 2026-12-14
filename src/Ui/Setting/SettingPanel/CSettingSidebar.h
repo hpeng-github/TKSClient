@@ -20,8 +20,9 @@ namespace tkc
         ID_CAT_TRADE      = 4,
         ID_CAT_SHORTCUT   = 5,
         ID_CAT_ABOUT      = 6,
+        ID_CAT_EDITOR     = 7,
     };
-    static const r_int32 SETTING_CAT_COUNT = 6;
+    static const r_int32 SETTING_CAT_COUNT = 7;
 
     class CSettingSidebar : public tkb::CWidget
     {

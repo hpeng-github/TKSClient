@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QFontMetrics>
 #include <unordered_set>
+#include <mutex>
 #include <boost/signals2.hpp>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <UiResource/CThemeDef.h>
@@ -157,6 +158,7 @@ namespace tkc
         QList<IndexItem>                           m_futureIndices;     // 期货指数
         std::vector<r_uint64>                      m_futureIndexKeys;   // 期货指数 keys
         std::unordered_set<r_uint64>               m_futureIndexKeySet; // 期货指数 key 快速查找
+        mutable std::mutex                         m_futureIndexKeySetMutex; // 保护 m_futureIndexKeySet (strand 线程读 / 主线程写)
         boost::signals2::scoped_connection         m_futurePriceConn;
         boost::signals2::scoped_connection         m_futureInstrumentsConn;
         boost::signals2::scoped_connection         m_securityDomainConn;

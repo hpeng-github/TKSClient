@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <thread>
 
 #include <QFontMetrics>
 #include <QPointer>
@@ -20,7 +21,7 @@
 #include <quoter/QuoteFunc.h>
 #include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeManager.h>
-#include <QWidget/BaseTable/CFlashDelegate.h>
+#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
 #include <QWidget/BaseTable/CHpfTableBody.h>
 #include <QWidget/BaseTable/CTableDef.h>
 #include <utils/Func/CMathex.h>
@@ -123,7 +124,7 @@ namespace tkc
             }, Qt::QueuedConnection);
         };
         m_instrumentsConn = tkd::CInstrumentCenter::instance()->connectInstrumentsChanged(fnLoad);
-        fnLoad();
+        // 不在这里调 fnLoad()，由 CQuoteStockListPanel::createUi() 的 QTimer::singleShot(0) 统一触发
 
         m_watchlistConn = tkd::CWatchlistManager::instance()->connectChanged([this]() {
             QPointer<CHpfStockListTable> pThis(this);
@@ -151,66 +152,100 @@ namespace tkc
     {
         m_bWatchlistMode = false;
 
-        QSharedPointer<CHpfStockListTableModel> pModel = model();
-        if (!pModel) return;
+        // 捕获过滤条件, 数据准备放到后台线程
+        auto filterCategory = m_filterCategory;
+        QPointer<CHpfStockListTable> pGuard(this);
 
-        boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
-            tkd::CInstrumentCenter::instance()->getInstrumentsByCategory(m_filterCategory);
-        if (!instruments || instruments->empty())
-            return;
+        std::thread([pGuard, filterCategory]() {
+            // === 后台线程: 获取合约 + 创建数据 + 缓存价格 ===
 
-        QList<tkb::IBaseTableDataQtr> dataList;
-        dataList.reserve(static_cast<r_int32>(instruments->size()));
-
-        for (size_t i = 0; i < instruments->size(); ++i)
-        {
-            const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
-            if (!ptrIns) continue;
-
-            // 可转债标签: 债券大类中仅显示可转债
-            tkq::SecurityType stFilter(m_filterCategory);
-            if (stFilter.majorKind() == tkq::SecurityType::MAJOR_KIND_BOND &&
-                stFilter.market() == 0 && stFilter.minorKind() == 0)
+            boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
+                tkd::CInstrumentCenter::instance()->getInstrumentsByCategory(filterCategory);
+            if (!instruments || instruments->empty())
             {
-                if (!tkq::isConvBond(ptrIns->m_stock.m_uSecurityID))
-                    continue;
+                QList<tkb::IBaseTableDataQtr> emptyList;
+                QMetaObject::invokeMethod(pGuard.data(), [pGuard, emptyList]() mutable {
+                    if (!pGuard) return;
+                    QSharedPointer<CHpfStockListTableModel> pModel = pGuard->model();
+                    if (pModel) pModel->reloadData(emptyList);
+                    pGuard->adjustColumnWidth();
+                    pGuard->recalcAndUpdate(pGuard->size());
+                    pGuard->update();
+                }, Qt::QueuedConnection);
+                return;
             }
 
-            CHpfStockListDataQtr qData = QSharedPointer<CHpfStockListData>::create();
-            qData->m_qsCode = tkb::sToTr(ptrIns->m_stock.m_strInstrumentID);
-            qData->m_qsName = tkb::sToTr(ptrIns->m_stock.m_strInstrumentName);
-            qData->m_pInstrument = ptrIns;
-            dataList.append(qData);
-        }
+            tkq::SecurityType stFilter(filterCategory);
+            bool bConvBondOnly = (stFilter.majorKind() == tkq::SecurityType::MAJOR_KIND_BOND &&
+                                  stFilter.market() == 0 && stFilter.minorKind() == 0);
 
-        setUpdatesEnabled(false);
-        pModel->reloadData(dataList);
-        pModel->enableAllDualDisplay(true);  // 开启双缓冲
-        if (m_pFlashDelegate) m_pFlashDelegate->clear();
+            tkd::CQuotePriceCenter* pPriceCenter = tkd::CQuotePriceCenter::instance();
 
-        // 构建 stockHash → 行号 索引 (onPriceChanged 直接定位 pData)
-        m_rowIndexByStockHash.clear();
-        for (r_int32 i = 0; i < pModel->rowCount(); ++i)
-        {
-            tkb::IBaseTableDataQtr qData = pModel->getDataByIndex(i);
-            CHpfStockListData* pData = dynamic_cast<CHpfStockListData*>(qData.data());
-            if (!pData || !pData->m_pInstrument) continue;
-            r_uint64 uKey = tkq::stockHash(pData->m_pInstrument->m_stock.m_strExchangeID,
-                                           pData->m_pInstrument->m_stock.m_strInstrumentID);
-            m_rowIndexByStockHash[uKey] = i;
-        }
+            QList<tkb::IBaseTableDataQtr> dataList;
+            dataList.reserve(static_cast<r_int32>(instruments->size()));
 
-        applyCachedPrices();  // 从 CQuotePriceCenter 缓存补回已有价格 (避免 reloadData 丢失)
-        // 同步 display 字段 (applyCachedPrices 只写 live)
-        for (r_int32 i = 0; i < pModel->rowCount(); ++i)
-        {
-            tkb::IBaseTableDataQtr q = pModel->getDataByIndex(i);
-            if (q) q->snapshotDisplay();
-        }
-        adjustColumnWidth();
-        setUpdatesEnabled(true);
-        recalcAndUpdate(size());
-        update();
+            QHash<r_uint64, r_int32> rowIndex;
+
+            for (size_t i = 0; i < instruments->size(); ++i)
+            {
+                const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
+                if (!ptrIns) continue;
+
+                if (bConvBondOnly && !tkq::isConvBond(ptrIns->m_stock.m_uSecurityID))
+                    continue;
+
+                CHpfStockListDataQtr qData = QSharedPointer<CHpfStockListData>::create();
+                qData->m_qsCode = tkb::sToTr(ptrIns->m_stock.m_strInstrumentID);
+                qData->m_qsName = tkb::sToTr(ptrIns->m_stock.m_strInstrumentName);
+                qData->m_pInstrument = ptrIns;
+
+                // 缓存价格 (后台线程读取 CQuotePriceCenter)
+                r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID,
+                                               ptrIns->m_stock.m_strInstrumentID);
+                if (pPriceCenter)
+                {
+                    tks::CStockInstrumentPricePtr ptrPrice = pPriceCenter->getPrice(uKey);
+                    if (ptrPrice)
+                    {
+                        qData->m_dLastPrice   = ptrPrice->m_dLastPrice;
+                        qData->m_dUpDownRate  = ptrPrice->m_dUpDownRate;
+                        qData->m_dUpDown      = ptrPrice->m_dUpDown;
+                        qData->m_dOpen        = ptrPrice->m_dOpenPrice;
+                        qData->m_dHighest     = ptrPrice->m_dHighestPrice;
+                        qData->m_dLowest      = ptrPrice->m_dLowestPrice;
+                        qData->m_dAvgPrice    = (ptrPrice->m_dVolume > 0.0)
+                                              ? ptrPrice->m_dAmount / (ptrPrice->m_dVolume * tkq::lotMultiplier(ptrIns->m_stock.m_uSecurityID)) : 0.0;
+                        qData->m_dVolume      = ptrPrice->m_dVolume;
+                        qData->m_dAmount      = ptrPrice->m_dAmount;
+                    }
+                }
+
+                // 同步 display 字段 (纯数据操作, 线程安全)
+                qData->snapshotDisplay();
+
+                rowIndex[uKey] = dataList.size();
+                dataList.append(qData);
+            }
+
+            // === 主线程: 应用到 UI ===
+            QMetaObject::invokeMethod(pGuard.data(), [pGuard, dataList, rowIndex]() mutable {
+                if (!pGuard) return;
+
+                QSharedPointer<CHpfStockListTableModel> pModel = pGuard->model();
+                if (!pModel) return;
+
+                pGuard->setUpdatesEnabled(false);
+                pModel->reloadData(dataList);
+                pModel->enableAllDualDisplay(true);
+                if (pGuard->m_pFlashDelegate) pGuard->m_pFlashDelegate->clear();
+
+                pGuard->m_rowIndexByStockHash = rowIndex;
+                pGuard->adjustColumnWidth();
+                pGuard->setUpdatesEnabled(true);
+                pGuard->recalcAndUpdate(pGuard->size());
+                pGuard->update();
+            }, Qt::QueuedConnection);
+        }).detach();
     }
 
     void CHpfStockListTable::setCategoryFilter(tkq::TKSecuClass id)

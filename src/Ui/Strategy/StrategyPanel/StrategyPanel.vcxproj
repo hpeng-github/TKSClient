@@ -20,6 +20,16 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CStrategyPanelManager.cpp" />
+    <ClCompile Include="CStrategyPageBase.cpp" />
+    <ClCompile Include="CCodeEditor.cpp" />
+    <ClCompile Include="CPythonHighlighter.cpp" />
+    <ClCompile Include="CCodeColorUtils.cpp" />
+    <ClCompile Include="CAddStrategyDialog.cpp" />
+    <ClCompile Include="CStrategyEditorPage.cpp" />
+    <ClCompile Include="CStrategyListPage.cpp" />
+    <ClCompile Include="CHpfStrategyTable.cpp" />
+    <ClCompile Include="CHpfStrategyData.cpp" />
+    <ClCompile Include="CStrategyInfoPanel.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -45,6 +55,53 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CStrategyPanelManager.h" />
+    <ClInclude Include="CStrategyPageBase.h" />
+    <ClInclude Include="CHpfStrategyData.h" />
+    <ClInclude Include="CCodeColorUtils.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="CAddStrategyDialog.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CCodeEditor.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CPythonHighlighter.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CStrategyEditorPage.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CStrategyListPage.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CHpfStrategyTable.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
+    <QtMoc Include="CStrategyInfoPanel.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+    </QtMoc>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\librarys\UiBase\QWidget\BaseWidget\BaseWidget.vcxproj">
@@ -64,6 +121,21 @@
     </ProjectReference>
     <ProjectReference Include="..\..\BasePanel\BasePanel.vcxproj">
       <Project>{f6095e93-e1cd-426b-a31c-ac691be5a748}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\librarys\UiBase\QWidget\BaseTable\BaseTable.vcxproj">
+      <Project>{e0acc5ee-7696-48ac-98d5-5396d645814c}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Env\Env.vcxproj">
+      <Project>{a1e7e7b7-c9e4-4b4b-a103-d36c3c907da0}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Strategy\StrategyEngine\StrategyEngine.vcxproj">
+      <Project>{b7e3a9c2-1d4f-4e93-8a2b-7c5d6f1e9a3b}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\librarys\UiBase\QWidget\AiWidget\AiWidget.vcxproj">
+      <Project>{944a819a-fecf-447e-8e66-95b8bcb0319f}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\Ai\AiEngine\AiEngine.vcxproj">
+      <Project>{ef7f7fdf-c8a9-494c-9211-6381d2ec1a48}</Project>
     </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">
