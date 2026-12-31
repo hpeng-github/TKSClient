@@ -51,6 +51,10 @@ _runtime/userdata/
 *.bak1
 *.tmp
 
+# 内嵌 Python 运行时需入库 (放行上面的 exe/dll 规则)
+!_runtime/python/*.exe
+!_runtime/python/*.dll
+
 # --- Python ---
 __pycache__/
 *.pyc
