@@ -1,4 +1,6 @@
 #include "CAiInsightPanel.h"
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CTextEdit.h>
 #include <UiResource/CThemeManager.h>
 
 namespace tkb
@@ -32,8 +34,8 @@ namespace tkb
         {}
 
         CAiInsightPanel*    impl;
-        QLabel*             m_pTitleLabel;
-        QTextEdit*          m_pContentEdit;
+        CLabel*             m_pTitleLabel;
+        CTextEdit*          m_pContentEdit;
     };
 
     CAiInsightPanel::CAiInsightPanel(QWidget* pParent)
@@ -44,13 +46,13 @@ namespace tkb
         setBackgroundColor(CLR_WIDGET_Normal);
 
         QVBoxLayout* pLayout = new QVBoxLayout(this);
-        pLayout->setContentsMargins(10, 8, 10, 8);
-        pLayout->setSpacing(6);
+        pLayout->setContentsMargins(12, 10, 12, 10);
+        pLayout->setSpacing(8);
 
-        impl->m_pTitleLabel = new QLabel(QString(), this);
+        impl->m_pTitleLabel = new CLabel(QString(), this);
         impl->m_pTitleLabel->setObjectName("ai_insight_title");
 
-        impl->m_pContentEdit = new QTextEdit(this);
+        impl->m_pContentEdit = new CTextEdit(this);
         impl->m_pContentEdit->setObjectName("ai_insight_content");
         impl->m_pContentEdit->setReadOnly(true);
 

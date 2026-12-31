@@ -3,7 +3,7 @@
 #include "CHomePageBase.h"
 
 class QTimer;
-class QToolButton;
+namespace tkb { class CToolButton; }
 
 namespace tkc
 {
@@ -26,9 +26,9 @@ namespace tkc
         CMarketDistTable* m_pDistTable;
 
         // 市场类型切换 (下划线 tab 样式)
-        QToolButton* m_pBtnStock;
-        QToolButton* m_pBtnFuture;
-        QToolButton* m_pBtnOption;
+        tkb::CToolButton* m_pBtnStock;
+        tkb::CToolButton* m_pBtnFuture;
+        tkb::CToolButton* m_pBtnOption;
 
         void onSecurityDomainChanged();
         void refreshDisplay();

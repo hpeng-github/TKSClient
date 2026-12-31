@@ -1,38 +1,24 @@
 ﻿#include "CXtQuoteClient.h"
+#include "CMirrorDecoder.h"
 #include "XtDataDecoder.h"
 #include "XtMetaDef.h"
-#include "CMirrorDecoder.h"
-
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
-#include <utils/Template/CAutoSingletonT.hpp>
-#include <utils/Func/STLHelper.h>
-#include <utils/Log/CLogCenter.h>
-#include <utils/Concurrency/CExecutorHub.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/QuoteMeta.h>
-#include <quoter/SecurityClassifier.h>
-#include <atomic>
-#include <fstream>
-#include <sstream>
 #include <filesystem>
-
-#include <net_xt/rpc/XtRpcSession.h>
-#include <net_xt/rpc/XtRpcDispatcher.h>
-
+#include <fstream>
 #include <jsoncons/json.hpp>
-
-#include <chrono>
-#include <thread>
+#include <limits>
+#include <net_xt/rpc/XtRpcDispatcher.h>
+#include <net_xt/rpc/XtRpcSession.h>
+#include <quoter/QuoteFunc.h>
+#include <quoter/SecurityClassifier.h>
 #include <unordered_map>
 #include <unordered_set>
-#include <string>
-#include <limits>
-
-#include <QCryptographicHash>
-#include <QCoreApplication>
-#include <QDateTime>
+#include <utils/Concurrency/CExecutorHub.h>
+#include <utils/Func/STLHelper.h>
+#include <utils/Log/CLogCenter.h>
+#include <utils/Template/CAutoSingletonT.hpp>
 
 // ── jsoncons convenience alias ──────────────────────────────────────────
 using json = jsoncons::json;
@@ -145,6 +131,7 @@ namespace tksc
         XtQuoteClientConfig   m_config;
         bool                  m_bConnected;
         bool                  m_bLogined;
+        std::chrono::steady_clock::time_point m_tLastDisconnectLog;
 
         // ── 连接状态信号 ──────────────────────────────────────────────
         boost::signals2::signal<void()> m_sigConnected;
@@ -159,6 +146,9 @@ namespace tksc
         json m_lastDecoded;
 
         set<string> m_subscribedMarkets;
+        // 保护 m_subscribed* 订阅集合: 订阅/退订在 POOL_DATA_INIT 多线程上执行,
+        // 且 UI/断线重连线程会读写这些集合, 无锁并发 insert/erase 会破坏红黑树导致崩溃
+        std::mutex  m_subMutex;
 
         // ── K线订阅跟踪 ──────────────────────────────────────────────
         set<string> m_subscribedTimeShare;   // key = "market:code"
@@ -172,8 +162,30 @@ namespace tksc
         tku::RWMutex m_priceMutex;
 
         // Mirror decoder per market (handles B/T push format)
-        unordered_map<string, boost::shared_ptr<CMirrorDecoder>> m_mirrorDecoders;
+        unordered_map<string, boost::shared_ptr<CMirrorDecoder> > m_mirrorDecoders;
         tku::RWMutex m_decoderMutex;
+
+        // ── 断线通知(幂等) ───────────────────────────────────────────
+        // error 与 close 回调可能先后到达(如超时: 先 handleError 再 handleClosed),
+        // 统一由本函数做状态翻转并只发一次 sigDisconnected, 避免提前置位把信号吞掉
+        void onConnectionLost(std::error_code ec)
+        {
+            if (!m_bConnected)
+                return;
+            m_bConnected = false;
+            m_bLogined = false;  // Reset login state, will re-login on reconnect
+            // 节流: 状态没变化时1分钟只打一次日志
+            std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+            if (!(m_tLastDisconnectLog.time_since_epoch().count() > 0 &&
+                  std::chrono::duration_cast<std::chrono::seconds>(now - m_tLastDisconnectLog).count() < 60))
+            {
+                LOGW("[CONN] disconnected: mode={}, ec={}/{}",
+                     m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
+                     ec.value(), ec.category().name());
+                m_tLastDisconnectLog = now;
+            }
+            m_sigDisconnected();
+        }
 
         // ── 集中行情登录 (参考 CPyProxyQuoteClient::loginToProxy) ────────
         // SHA1+hex 加密密码, 发送 login RPC, 设置 m_bLogined
@@ -790,21 +802,21 @@ namespace tksc
             if (!content.is_array())
                 return;
 
-            auto getFieldString = [](const json& row, const char* key) -> string {
+            std::function<string(const json&, const char*)> getFieldString = [](const json& row, const char* key) -> string {
                 if (!row.contains(key)) return "";
                 const json& v = row[key];
                 if (v.is_string()) return v.as<string>();
                 if (v.is_int64() || v.is_uint64()) return std::to_string(v.as<r_int64>());
                 return "";
             };
-            auto getFieldDouble = [](const json& row, const char* key) -> double {
+            std::function<double(const json&, const char*)> getFieldDouble = [](const json& row, const char* key) -> double {
                 if (!row.contains(key)) return 0;
                 const json& v = row[key];
                 if (v.is_double()) return v.as<double>();
                 if (v.is_int64() || v.is_uint64()) return static_cast<double>(v.as<r_int64>());
                 return 0;
             };
-            auto getFieldInt = [](const json& row, const char* key) -> r_int32 {
+            std::function<r_int32(const json&, const char*)> getFieldInt = [](const json& row, const char* key) -> r_int32 {
                 if (!row.contains(key)) return 0;
                 const json& v = row[key];
                 if (v.is_int64() || v.is_uint64()) return static_cast<r_int32>(v.as<r_int64>());
@@ -825,7 +837,7 @@ namespace tksc
                 {
                     namespace fs = std::filesystem;
                     static std::unordered_map<std::string, std::ofstream> s_dumps;
-                    auto it = s_dumps.find(strMarket);
+                    std::unordered_map<std::string, std::ofstream>::iterator it = s_dumps.find(strMarket);
                     if (it == s_dumps.end())
                         it = s_dumps.emplace(strMarket, std::ofstream("future_raw_" + strMarket + ".txt")).first;
                     if (it->second.is_open())
@@ -1047,7 +1059,7 @@ namespace tksc
                 boost::shared_ptr<CMirrorDecoder> pDecoder;
                 {
                     tku::ReadLock lk(m_decoderMutex);
-                    std::unordered_map<string, boost::shared_ptr<CMirrorDecoder>>::iterator dit = m_mirrorDecoders.find(strMarket);
+                    std::unordered_map<string, boost::shared_ptr<CMirrorDecoder> >::iterator dit = m_mirrorDecoders.find(strMarket);
                     if (dit != m_mirrorDecoders.end())
                         pDecoder = dit->second;
                 }
@@ -1176,7 +1188,7 @@ namespace tksc
                 boost::shared_ptr<CFutureMirrorDecoder> pDecoder;
                 {
                     tku::ReadLock lk(impl->m_futureDecoderMutex);
-                    std::unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder>>::iterator dit = impl->m_futureMirrorDecoders.find(strMarket);
+                    std::unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder> >::iterator dit = impl->m_futureMirrorDecoders.find(strMarket);
                     if (dit != impl->m_futureMirrorDecoders.end())
                         pDecoder = dit->second;
                 }
@@ -1420,13 +1432,14 @@ namespace tksc
         impl->m_session->setConnectedHandler(
             [pImpl]() {
                 pImpl->m_bConnected = true;
+                // 不重置 m_tLastDisconnectLog: 60秒节流窗口跨多次连接保持有效
                 pImpl->m_sigConnected();
                 // 集中行情模式: 连接建立后异步登录
                 // (不能在 IO 线程同步 bsonRequest, 会死锁; 也不能在 connect() 里同步调,
                 //  因为 connect() 返回时连接尚未建立, m_bConnected 还是 false)
                 if (pImpl->m_eMode == XTQM_CENTRALIZED)
                 {
-                    std::thread([pImpl]() {
+                    tku::CExecutorHub::instance()->submit(tku::POOL_QUOTE, [pImpl]() {
                         if (pImpl->doLogin())
                         {
                             LOGI("[CONN] login success, mode={}",
@@ -1439,7 +1452,7 @@ namespace tksc
                         {
                             LOGW("[CONN] login failed");
                         }
-                    }).detach();
+                    });
                 }
                 else
                 {
@@ -1450,22 +1463,17 @@ namespace tksc
             });
         impl->m_session->setDisconnectedHandler(
             [pImpl](std::error_code ec) {
-                // 去重: 自动重连清理旧 TcpSession 会重复触发此回调
-                if (!pImpl->m_bConnected)
-                    return;
-                pImpl->m_bConnected = false;
-                pImpl->m_bLogined = false;  // Reset login state, will re-login on reconnect
-                LOGW("[CONN] disconnected: mode={}, ec={}/{}",
-                     pImpl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
-                     ec.value(), ec.category().name());
-                pImpl->m_sigDisconnected();
+                // 去重/状态翻转/发信号统一在 onConnectionLost 内完成
+                // (error 可能先于 close 到达, 旧逻辑在此提前 return 会吞掉 sigDisconnected)
+                pImpl->onConnectionLost(ec);
             });
         impl->m_session->setErrorHandler(
             [pImpl](std::error_code ec) {
-                pImpl->m_bConnected = false;
                 LOGE("[CONN] connection error: mode={}, ec={}/{}",
                      pImpl->m_eMode == XTQM_CENTRALIZED ? "centralized" : "normal",
                      ec.value(), ec.category().name());
+                // 先报错后关连接(如超时): 在这里完成断线翻转并通知一次, 随后的 close 回调自动去重
+                pImpl->onConnectionLost(ec);
             });
 
         // 安装 dispatcher 接收服务器主动通知 (未匹配帧, 如 trade_date_changed)
@@ -1542,33 +1550,40 @@ namespace tksc
             return;
 
         // Unsubscribe L1 quotes
-        set<string> markets = impl->m_subscribedMarkets;
+        set<string> markets, tsKeys, dailyKeys;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            markets = impl->m_subscribedMarkets;
+            tsKeys = impl->m_subscribedTimeShare;
+            dailyKeys = impl->m_subscribedDaily;
+            impl->m_subscribedAllDaily.clear();
+        }
         for (const string& strMkt : markets)
         {
             unsubscribeMirrorQuoter(strMkt);
         }
-        impl->m_subscribedMarkets.clear();
 
         // Unsubscribe time-share K-line
-        set<string> tsKeys = impl->m_subscribedTimeShare;
         for (const string& strKey : tsKeys)
         {
             size_t nPos = strKey.find(':');
             if (nPos != string::npos)
                 unsubscribeTimeShareKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
         }
-        impl->m_subscribedTimeShare.clear();
 
         // Unsubscribe daily K-line
-        set<string> dailyKeys = impl->m_subscribedDaily;
         for (const string& strKey : dailyKeys)
         {
             size_t nPos = strKey.find(':');
             if (nPos != string::npos)
                 unsubscribeDailyKLine(strKey.substr(0, nPos), strKey.substr(nPos + 1));
         }
-        impl->m_subscribedDaily.clear();
-        impl->m_subscribedAllDaily.clear();
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            impl->m_subscribedMarkets.clear();
+            impl->m_subscribedTimeShare.clear();
+            impl->m_subscribedDaily.clear();
+        }
 
         // Close session (cancels pending requests, closes TcpSession)
         impl->m_session.reset();
@@ -1611,8 +1626,18 @@ namespace tksc
             return;
 
         // 重新订阅全推行情 (服务器侧状态已丢失, 需重新发送订阅请求)
-        set<string> markets = impl->m_subscribedMarkets;
-        impl->m_subscribedMarkets.clear();
+        set<string> markets, tsKeys, futureMarkets, dailyKeys;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            markets = impl->m_subscribedMarkets;
+            impl->m_subscribedMarkets.clear();
+            tsKeys = impl->m_subscribedTimeShare;
+            impl->m_subscribedTimeShare.clear();
+            futureMarkets = m_subscribedFutureMarkets;
+            m_subscribedFutureMarkets.clear();
+            dailyKeys = impl->m_subscribedDaily;
+            impl->m_subscribedDaily.clear();
+        }
         for (const string& strMkt : markets)
         {
             LOGI("[SUB] resubscribe mirror market={}", strMkt);
@@ -1620,8 +1645,6 @@ namespace tksc
         }
 
         // 重新订阅分时K线 (持续推送, 断线后需重订阅; 切换合约时有退订, 集合中仅当前合约)
-        set<string> tsKeys = impl->m_subscribedTimeShare;
-        impl->m_subscribedTimeShare.clear();
         for (const string& strKey : tsKeys)
         {
             size_t nPos = strKey.find(':');
@@ -1633,8 +1656,6 @@ namespace tksc
         }
 
         // 重新订阅期货全推行情 (独立于股票, 断线后需重订阅)
-        set<string> futureMarkets = m_subscribedFutureMarkets;
-        m_subscribedFutureMarkets.clear();
         for (const string& strMkt : futureMarkets)
         {
             LOGI("[SUB] resubscribe future market={}", strMkt);
@@ -1642,8 +1663,6 @@ namespace tksc
         }
 
         // 重新订阅日线K线 (断线后需重订阅)
-        set<string> dailyKeys = impl->m_subscribedDaily;
-        impl->m_subscribedDaily.clear();
         for (const string& strKey : dailyKeys)
         {
             size_t nPos = strKey.find(':');
@@ -1661,8 +1680,12 @@ namespace tksc
             return;
 
         // 重新订阅分时K线 (使用新交易日作为 startTime)
-        set<string> tsKeys = impl->m_subscribedTimeShare;
-        impl->m_subscribedTimeShare.clear();
+        set<string> tsKeys;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            tsKeys = impl->m_subscribedTimeShare;
+            impl->m_subscribedTimeShare.clear();
+        }
         for (const string& strKey : tsKeys)
         {
             size_t nPos = strKey.find(':');
@@ -1757,8 +1780,11 @@ namespace tksc
         if (!impl->m_bConnected)
             return false;
 
-        if (impl->m_subscribedMarkets.count(strMarket))
-            return true;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (!impl->m_subscribedMarkets.insert(strMarket).second)
+                return true;
+        }
 
         // 构造 subscribeQuotesMirror 订阅参数 (对齐 demo CPyQuoteClient::subscribeMirrorQuoter)
         json params;
@@ -1784,7 +1810,6 @@ namespace tksc
                     });
             });
 
-        impl->m_subscribedMarkets.insert(strMarket);
         return true;
     }
 
@@ -1800,6 +1825,7 @@ namespace tksc
 
         impl->m_session->notify("unsubscribe", params);
 
+        std::lock_guard<std::mutex> lk(impl->m_subMutex);
         impl->m_subscribedMarkets.erase(strMarket);
     }
 
@@ -1833,8 +1859,11 @@ namespace tksc
         if (!impl->m_bConnected)
             return false;
 
-        if (m_subscribedFutureMarkets.count(strMarket))
-            return true;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (!m_subscribedFutureMarkets.insert(strMarket).second)
+                return true;
+        }
 
         // 构造 subscribeQuotesMirror 订阅参数 (对齐 subscribeMirrorQuoter)
         json params;
@@ -1860,7 +1889,6 @@ namespace tksc
                     });
             });
 
-        m_subscribedFutureMarkets.insert(strMarket);
         return true;
     }
 
@@ -1876,6 +1904,7 @@ namespace tksc
 
         impl->m_session->notify("unsubscribe", params);
 
+        std::lock_guard<std::mutex> lk(impl->m_subMutex);
         m_subscribedFutureMarkets.erase(strMarket);
         m_futureMirrorDecoders.erase(strMarket);
     }
@@ -2305,8 +2334,11 @@ namespace tksc
         }
 
         string strKey = strMarket + ":" + strCode;
-        if (impl->m_subscribedTimeShare.count(strKey))
-            return true; // 已订阅
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (!impl->m_subscribedTimeShare.insert(strKey).second)
+                return true; // 已订阅
+        }
 
         // 构造订阅参数 (参考 CPyProxyQuoteClient::subscribeRealTimeKLine)
         // startTime = 最大交易日 00:00 (ms), timeTag = 最大交易日 16:10 (ms)
@@ -2339,7 +2371,6 @@ namespace tksc
                     });
             });
 
-        impl->m_subscribedTimeShare.insert(strKey);
         LOGI("[SUB] subscribeTimeShareKLine({}{}): subscribed", strMarket, strCode);
         return true;
     }
@@ -2350,8 +2381,11 @@ namespace tksc
             return;
 
         string strKey = strMarket + ":" + strCode;
-        if (!impl->m_subscribedTimeShare.count(strKey))
-            return;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (impl->m_subscribedTimeShare.erase(strKey) == 0)
+                return;
+        }
 
         json params;
         params[XT_REQ_MARKET]  = strMarket;
@@ -2360,7 +2394,6 @@ namespace tksc
         params[XT_REQ_PERIOD]  = XT_PERIOD_ONE_MINUTE;
 
         impl->m_session->notify("unsubscribe", params);
-        impl->m_subscribedTimeShare.erase(strKey);
         LOGI("[SUB] unsubscribeTimeShareKLine({}{}): unsubscribed", strMarket, strCode);
     }
 
@@ -2373,8 +2406,11 @@ namespace tksc
         }
 
         string strKey = strMarket + ":" + strCode;
-        if (impl->m_subscribedDaily.count(strKey))
-            return true;  // 已订阅
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (!impl->m_subscribedDaily.insert(strKey).second)
+                return true;  // 已订阅
+        }
 
         bool bFuture = (strMarket == "SHFE" || strMarket == "DCE" || strMarket == "CZCE" ||
                         strMarket == "CFFEX" || strMarket == "INE" || strMarket == "GFEX");
@@ -2406,7 +2442,6 @@ namespace tksc
                     });
             });
 
-        impl->m_subscribedDaily.insert(strKey);
         LOGI("[SUB] subscribeDailyKLine({}{}): subscribed", strMarket, strCode);
         return true;
     }
@@ -2417,8 +2452,11 @@ namespace tksc
             return;
 
         string strKey = strMarket + ":" + strCode;
-        if (!impl->m_subscribedDaily.count(strKey))
-            return;
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (impl->m_subscribedDaily.erase(strKey) == 0)
+                return;
+        }
 
         json params;
         params[XT_REQ_MARKET]  = strMarket;
@@ -2427,7 +2465,6 @@ namespace tksc
         params[XT_REQ_PERIOD]  = XT_PERIOD_ONE_DAY;
 
         impl->m_session->notify("unsubscribe", params);
-        impl->m_subscribedDaily.erase(strKey);
         LOGI("[SUB] unsubscribeDailyKLine({}{}): unsubscribed", strMarket, strCode);
     }
 
@@ -2439,8 +2476,11 @@ namespace tksc
             return false;
         }
 
-        if (impl->m_subscribedAllDaily.count(strMarket))
-            return true; // 已订阅
+        {
+            std::lock_guard<std::mutex> lk(impl->m_subMutex);
+            if (!impl->m_subscribedAllDaily.insert(strMarket).second)
+                return true; // 已订阅
+        }
 
         // 构造请求参数: startTime = 市场最大交易日, 用 requestByCount 主动获取历史数据
         r_int64 nMaxDate = tkd::CInstrumentCenter::instance()->getMaxStockTradeDate();
@@ -2476,7 +2516,6 @@ namespace tksc
             pImpl->handleKLinePush(strMktCopy, XT_STOCK_ALL, XT_PERIOD_ONE_DAY, shard);
         }
 
-        impl->m_subscribedAllDaily.insert(strMarket);
         LOGI("[SUB] subscribeAllDailyKLine({}): subscribed, startTime={} (maxDate={})",
              strMarket, nStartTimeMs, nMaxDate);
         return true;

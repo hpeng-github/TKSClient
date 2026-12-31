@@ -8,8 +8,6 @@
 #ifndef __TKSC_CLIENTMANAGER_QUOTESOURCETYPES_H__
 #define __TKSC_CLIENTMANAGER_QUOTESOURCETYPES_H__
 
-#include <string>
-
 namespace tksc
 {
     /// 行情源配置 (独立于 XtQuoteClient.h, 避免传递依赖)

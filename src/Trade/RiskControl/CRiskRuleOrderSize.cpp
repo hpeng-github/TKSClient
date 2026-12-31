@@ -1,4 +1,5 @@
 #include "CRiskRuleOrderSize.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {

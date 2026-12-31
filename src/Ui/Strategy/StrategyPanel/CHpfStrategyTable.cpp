@@ -3,13 +3,10 @@
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
 #include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
 #include <QWidget/BaseTable/Delegate/CCheckBoxDelegate.h>
 #include <QWidget/BaseTable/Delegate/CActionDelegate.h>
-
-#include <QtWidgets/qpushbutton.h>
+#include <QWidget/BaseWidget/CTableWidgetItem.h>
 #include <QtWidgets/qheaderview.h>
-#include <QtWidgets/qlayout.h>
 
 namespace tkc
 {
@@ -19,7 +16,7 @@ namespace tkc
     /* class CHpfStrategyTable                                              */
     /************************************************************************/
     CHpfStrategyTable::CHpfStrategyTable(QWidget* parent)
-        : QTableWidget(parent)
+        : CTableWidget(parent)
         , m_pCheckDelegate(nullptr)
         , m_pActionDelegate(nullptr)
     {
@@ -65,15 +62,15 @@ namespace tkc
         // 操作列使用 CActionDelegate (运行/停止按钮, 透明背景, 无真实 QPushButton)
         m_pActionDelegate = new CActionDelegate(this);
         m_pActionDelegate->addButton(
-            [this](int row) -> QIcon {
+            [this](r_int32 row) -> QIcon {
                 if (row < 0 || row >= m_strategies.size()) return QIcon();
-                const auto& meta = m_strategies[row];
+                const SStrategyMeta& meta = m_strategies[row];
                 return CQtAwesomeHelper::instance()->icon(fa::fa_solid,
                     meta.m_eStatus == STRATEGY_RUNNING ? fa::fa_stop : fa::fa_play);
             },
-            [this](int row) {
+            [this](r_int32 row) {
                 if (row < 0 || row >= m_strategies.size()) return;
-                const auto& meta = m_strategies[row];
+                const SStrategyMeta& meta = m_strategies[row];
                 if (meta.m_eStatus == STRATEGY_RUNNING)
                     emit sigStopRequested(meta.m_nID);
                 else
@@ -86,7 +83,7 @@ namespace tkc
 
         applyThemeStyle();
 
-        connect(this, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
+        connect(this, &QTableWidget::cellDoubleClicked, this, [this](r_int32 row, r_int32) {
             if (row >= 0 && row < m_strategies.size())
                 emit sigStrategyDoubleClicked(m_strategies[row].m_nID);
         });
@@ -113,27 +110,27 @@ namespace tkc
 
         setRowCount(m_strategies.size());
 
-        for (int i = 0; i < m_strategies.size(); ++i)
+        for (r_int32 i = 0; i < m_strategies.size(); ++i)
         {
             const SStrategyMeta& meta = m_strategies[i];
 
             // --- COL_Check: 空item，由 CCheckBoxDelegate 绘制 ---
-            QTableWidgetItem* pCheckItem = new QTableWidgetItem;
+            tkb::CTableWidgetItem* pCheckItem = new tkb::CTableWidgetItem;
             pCheckItem->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
             setItem(i, COL_Check, pCheckItem);
 
             // --- COL_Name: 策略名称（居中） ---
-            QTableWidgetItem* pNameItem = new QTableWidgetItem(meta.m_qsName);
+            tkb::CTableWidgetItem* pNameItem = new tkb::CTableWidgetItem(meta.m_qsName);
             pNameItem->setTextAlignment(Qt::AlignCenter);
             setItem(i, COL_Name, pNameItem);
 
             // --- COL_Group: 分组（居中） ---
-            QTableWidgetItem* pGroupItem = new QTableWidgetItem(meta.m_qsGroup);
+            tkb::CTableWidgetItem* pGroupItem = new tkb::CTableWidgetItem(meta.m_qsGroup);
             pGroupItem->setTextAlignment(Qt::AlignCenter);
             setItem(i, COL_Group, pGroupItem);
 
             // --- COL_Action: 空 item, 由 CActionDelegate 绘制图标 ---
-            QTableWidgetItem* pActionItem = new QTableWidgetItem;
+            tkb::CTableWidgetItem* pActionItem = new tkb::CTableWidgetItem;
             pActionItem->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
             setItem(i, COL_Action, pActionItem);
 
@@ -156,7 +153,7 @@ namespace tkc
                 clrStatus = TK_CLR(CLR_TXT_DisableNormal);
                 break;
             }
-            QTableWidgetItem* pStatusItem = new QTableWidgetItem(qsStatus);
+            tkb::CTableWidgetItem* pStatusItem = new tkb::CTableWidgetItem(qsStatus);
             pStatusItem->setTextAlignment(Qt::AlignCenter);
             pStatusItem->setForeground(QBrush(clrStatus));
             setItem(i, COL_Status, pStatusItem);
@@ -165,12 +162,12 @@ namespace tkc
             QString qsLastRun = meta.m_dtLastRun.isValid()
                 ? meta.m_dtLastRun.toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"))
                 : QStringLiteral("--");
-            QTableWidgetItem* pLastRunItem = new QTableWidgetItem(qsLastRun);
+            tkb::CTableWidgetItem* pLastRunItem = new tkb::CTableWidgetItem(qsLastRun);
             pLastRunItem->setTextAlignment(Qt::AlignCenter);
             setItem(i, COL_LastRun, pLastRunItem);
 
             // --- COL_Desc ---
-            setItem(i, COL_Desc, new QTableWidgetItem(meta.m_qsDescription));
+            setItem(i, COL_Desc, new tkb::CTableWidgetItem(meta.m_qsDescription));
         }
 
         applyThemeStyle();
@@ -183,7 +180,7 @@ namespace tkc
         if (!m_pCheckDelegate)
             return ids;
 
-        for (int row : m_pCheckDelegate->checkedRows())
+        for (r_int32 row : m_pCheckDelegate->checkedRows())
         {
             if (row >= 0 && row < m_strategies.size())
                 ids.append(m_strategies[row].m_nID);

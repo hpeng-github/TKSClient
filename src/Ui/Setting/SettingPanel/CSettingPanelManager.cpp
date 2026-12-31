@@ -1,19 +1,14 @@
 ﻿#include "CSettingPanelManager.h"
 #include "CSettingSidebar.h"
+#include "CSettingView.h"
 #include "CSettingPageBase.h"
-#include "CSettingGeneralPage.h"
-#include "CSettingAppearancePage.h"
-#include "CSettingQuotePage.h"
-#include "CSettingTradePage.h"
-#include "CSettingShortcutPage.h"
-#include "CSettingAboutPage.h"
 #include "CSettingEditorPage.h"
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CStackedWidget.h>
 #include <QWidget/BaseWidget/CWidget.h>
 #include <UiResource/CThemeManager.h>
 #include <UiEvent/eventDef.h>
-#include <QtWidgets/qpushbutton.h>
+#include <QWidget/BaseWidget/CPushButton.h>
 
 namespace tkc
 {
@@ -57,8 +52,17 @@ namespace tkc
                 impl->m_pStackedWidget->setCurrentIndex(nIndex);
 
                 // 切页 → 新页 reloadStaging()（丢弃旧页未应用的修改）
-                CSettingPageBase* pPage = dynamic_cast<CSettingPageBase*>(impl->m_pStackedWidget->currentWidget());
-                if (pPage) pPage->reloadStaging();
+                QWidget* pCur = impl->m_pStackedWidget->currentWidget();
+                CSettingView* pView = qobject_cast<CSettingView*>(pCur);
+                if (pView)
+                {
+                    pView->reloadStaging();
+                }
+                else
+                {
+                    CSettingPageBase* pPage = dynamic_cast<CSettingPageBase*>(pCur);
+                    if (pPage) pPage->reloadStaging();
+                }
 
                 return true;
             }
@@ -86,13 +90,13 @@ namespace tkc
 
         impl->m_pStackedWidget = new tkb::CStackedWidget(pContentLayout);
         impl->m_pStackedWidget->setBackgroundColor(tkb::CLR_WIDGET_Normal);
-        impl->m_pStackedWidget->addWidget(new CSettingGeneralPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CSettingAppearancePage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CSettingQuotePage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CSettingTradePage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CSettingShortcutPage(impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_GENERAL,    impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_APPEARANCE, impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_QUOTE,      impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_TRADE,      impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_SHORTCUT,   impl->m_pStackedWidget));
         impl->m_pStackedWidget->addWidget(new CSettingEditorPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CSettingAboutPage(impl->m_pStackedWidget));
+        impl->m_pStackedWidget->addWidget(new CSettingView(SETTING_PAGE_ABOUT,      impl->m_pStackedWidget));
         impl->m_pStackedWidget->setCurrentIndex(0);
         pContentLayout->addStretchWidget(impl->m_pStackedWidget, 1, tkb::WAC_FILL);
 
@@ -106,7 +110,8 @@ namespace tkc
         pBottomLayout->setMargin(16, 0, 16, 0);
         pBottomLayout->addStretchSpace(1);
 
-        QPushButton* pApplyBtn = new QPushButton(QStringLiteral("应用"), pBottomBar);
+        tkb::CPushButton* pApplyBtn = new tkb::CPushButton(0, pBottomBar);
+        pApplyBtn->setText(QStringLiteral("应用"));
         pApplyBtn->setFixedSize(80, 32);
         pApplyBtn->setCursor(Qt::PointingHandCursor);
 
@@ -136,10 +141,18 @@ namespace tkc
         pMainLayout->addStretchWidget(pContentLayout, 1, tkb::WAC_FILL);
 
         // 应用按钮 → 当前页 applySettings()
-        connect(pApplyBtn, &QPushButton::clicked, this, [this]() {
+        connect(pApplyBtn, &tkb::CPushButton::clicked, this, [this]() {
             QWidget* pCur = impl->m_pStackedWidget->currentWidget();
-            CSettingPageBase* pPage = dynamic_cast<CSettingPageBase*>(pCur);
-            if (pPage) pPage->applySettings();
+            CSettingView* pView = qobject_cast<CSettingView*>(pCur);
+            if (pView)
+            {
+                pView->applySettings();
+            }
+            else
+            {
+                CSettingPageBase* pPage = dynamic_cast<CSettingPageBase*>(pCur);
+                if (pPage) pPage->applySettings();
+            }
         });
 
         setInnerStretchWidget(pMainLayout);

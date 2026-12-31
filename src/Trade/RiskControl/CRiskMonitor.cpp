@@ -1,5 +1,6 @@
 #include "CRiskMonitor.h"
 #include "CRiskEngine.h"
+#include <utils/Log/CLogCenter.h>
 
 #include <chrono>
 
@@ -31,8 +32,8 @@ namespace tkc
             {
                 if (m_pEngine)
                 {
-                    auto vResults = m_pEngine->checkPositions();
-                    for (const auto& sResult : vResults)
+                    std::vector<SRiskCheckResult> vResults = m_pEngine->checkPositions();
+                    for (const SRiskCheckResult& sResult : vResults)
                     {
                         if (!sResult.m_bPassed)
                         {
@@ -45,7 +46,7 @@ namespace tkc
                 }
 
                 // Sleep in small increments so stop() is responsive.
-                auto tEnd = std::chrono::steady_clock::now()
+                std::chrono::steady_clock::time_point tEnd = std::chrono::steady_clock::now()
                           + std::chrono::milliseconds(m_nIntervalMs);
                 while (m_bRunning.load() && std::chrono::steady_clock::now() < tEnd)
                 {

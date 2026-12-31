@@ -64,11 +64,25 @@
     <ProjectReference Include="..\..\..\..\librarys\UiBase\QWidget\AiWidget\AiWidget.vcxproj">
       <Project>{944A819A-FECF-447E-8E66-95B8BCB0319F}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\..\librarys\UiBase\Qml\BaseQml\BaseQml.vcxproj">
+      <Project>{12FB2316-FF39-4E03-8366-A7E2D05062D5}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Ai\AiEngine\AiEngine.vcxproj">
       <Project>{EF7F7FDF-C8A9-494C-9211-6381D2EC1A48}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Env\Env.vcxproj">
+    </ProjectReference>
     <ProjectReference Include="..\..\..\..\librarys\Common\utils\utils.vcxproj">
       <Project>{17984126-8AAF-4DAE-A7DC-8E0E314D6685}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\bufferix\DataCenter\DataCenter.vcxproj">
+      <Project>{E347E3DC-1E54-4DBF-A92E-DD13274CAC7D}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\protocol\Quote\Quote.vcxproj">
+      <Project>{B0B5F520-D6EA-4DB9-B9E4-386B8237A057}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\librarys\Common\quoter\quoter.vcxproj">
+      <Project>{52C1A883-B0A1-45F1-892D-2556ADD84ED7}</Project>
     </ProjectReference>
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -167,7 +181,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIPANEL;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(BUFFERIX_DIR);$(PROTOCOL_DIR);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -176,8 +190,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Networkd.lib;fmtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Networkd.lib;Qt6Qmld.lib;Qt6Quickd.lib;Qt6QuickWidgetsd.lib;fmtd.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -200,7 +214,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIPANEL;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(BUFFERIX_DIR);$(PROTOCOL_DIR);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -209,8 +223,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Networkd.lib;fmtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Networkd.lib;Qt6Qmld.lib;Qt6Quickd.lib;Qt6QuickWidgetsd.lib;fmtd.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -235,7 +249,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIPANEL;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(BUFFERIX_DIR);$(PROTOCOL_DIR);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -246,8 +260,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Network.lib;fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Network.lib;Qt6Qml.lib;Qt6Quick.lib;Qt6QuickWidgets.lib;fmt.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -272,7 +286,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIPANEL;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(BUFFERIX_DIR);$(PROTOCOL_DIR);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(SRC_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets;$(QT6DIR)\include\QtNetwork</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -283,8 +297,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Network.lib;fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Network.lib;Qt6Qml.lib;Qt6Quick.lib;Qt6QuickWidgets.lib;fmt.lib;Env.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>

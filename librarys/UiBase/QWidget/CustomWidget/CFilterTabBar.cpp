@@ -65,7 +65,7 @@ namespace tkb
     {
         QString key = svgPath + QStringLiteral("|%1|%2x%3").arg(color.name()).arg(size).arg(size);
         QHash<QString, QPixmap>& cache = svgIconCache();
-        auto it = cache.find(key);
+        QHash<QString, QPixmap>::iterator it = cache.find(key);
         if (it != cache.end())
             return it.value();
 
@@ -130,8 +130,11 @@ namespace tkb
         CWidget*            currentRowWidget;
         QHBoxLayout*        currentRow;
         QButtonGroup*       currentBtnGroup;
+        r_int32             currentRowIndex = 0;
         QList<CWidget*>     rowWidgets;
+        QList<QButtonGroup*> rowBtnGroups;
         QList<CPushButton*>  singleTabBtns;
+        QList<r_int32>       singleTabRows;   // 与 singleTabBtns 平行: 每个 tab 所属行索引
 
         // 非 Tab 控件 (Dropdown/Separator) 的分层注册
         QMap<r_int32, QList<QWidget*> > layerWidgets;
@@ -139,8 +142,6 @@ namespace tkb
         // 滚动行支持
         r_int32            scrollRow = -1;       // 启用滚动的行索引 (-1=未启用)
         r_int32            scrollOffset = 0;     // 当前滚动位置 (首个可见标签索引)
-        r_int32            scrollTabStart = 0;   // singleTabBtns 中属于该行的起始索引
-        r_int32            scrollTabEnd = 0;     // singleTabBtns 中属于该行的结束索引 (exclusive)
         QToolButton*       btnScrollLeft = nullptr;
         QToolButton*       btnScrollRight = nullptr;
 
@@ -195,9 +196,34 @@ namespace tkb
         impl->currentRow->addStretch();
         impl->mainLayout->addWidget(impl->currentRowWidget);
         impl->rowWidgets.append(impl->currentRowWidget);
+        impl->currentRowIndex = impl->rowWidgets.size() - 1;
 
         impl->currentBtnGroup = new QButtonGroup(this);
         impl->currentBtnGroup->setExclusive(true);
+        impl->rowBtnGroups.append(impl->currentBtnGroup);
+    }
+
+    void CFilterTabBar::setCurrentRow(r_int32 nRow)
+    {
+        if (nRow < 0 || nRow >= impl->rowWidgets.size())
+            return;
+
+        impl->currentRowWidget = impl->rowWidgets[nRow];
+        impl->currentRow = static_cast<QHBoxLayout*>(impl->currentRowWidget->layout());
+        impl->currentBtnGroup = impl->rowBtnGroups.value(nRow, nullptr);
+        impl->currentRowIndex = nRow;
+    }
+
+    // 插入到该行 stretch 之前 (stretch 之后可能还有右滚动箭头, 不能直接 count()-1)
+    static r_int32 insertIndexBeforeStretch(QHBoxLayout* pRow)
+    {
+        for (r_int32 i = 0; i < pRow->count(); ++i)
+        {
+            QLayoutItem* pItem = pRow->itemAt(i);
+            if (pItem && pItem->spacerItem())
+                return i;
+        }
+        return pRow->count();
     }
 
     void CFilterTabBar::addTab(r_int32 nID, const QString& label, bool bCompact,
@@ -212,6 +238,7 @@ namespace tkb
             pBtn->setStyleSheet("font-size:12px;padding:2px 10px;");
         pBtn->setCursor(Qt::PointingHandCursor);
         impl->singleTabBtns.append(pBtn);
+        impl->singleTabRows.append(impl->currentRowIndex);
         if (!iconPath.isEmpty())
         {
             pBtn->setIcon(buildTriStateIcon(iconPath));
@@ -223,7 +250,7 @@ namespace tkb
                 b->setChecked(false);
             }
         });
-        impl->currentRow->insertWidget(impl->currentRow->count() - 1, pBtn);
+        impl->currentRow->insertWidget(insertIndexBeforeStretch(impl->currentRow), pBtn);
 
         // 加入当前行的按钮组 (行间互斥独立)
         if (impl->currentBtnGroup)
@@ -290,6 +317,7 @@ namespace tkb
         pBtn->setFixedHeight(28);
         pBtn->setCursor(Qt::PointingHandCursor);
         impl->singleTabBtns.append(pBtn);
+        impl->singleTabRows.append(impl->currentRowIndex);
         if (!iconPath.isEmpty())
         {
             pBtn->setIcon(buildTriStateIcon(iconPath));
@@ -370,7 +398,7 @@ namespace tkb
             }
         });
 
-        impl->currentRow->insertWidget(impl->currentRow->count() - 1, pBtn);
+        impl->currentRow->insertWidget(insertIndexBeforeStretch(impl->currentRow), pBtn);
 
         impl->addLayerWidget(nLayerID, pBtn);
         return pBtn;
@@ -382,39 +410,33 @@ namespace tkb
         pSep->setFrameShape(QFrame::VLine);
         pSep->setFixedHeight(16);
         pSep->setObjectName("filter_tab_sep");
-        impl->currentRow->insertWidget(impl->currentRow->count() - 1, pSep);
+        impl->currentRow->insertWidget(insertIndexBeforeStretch(impl->currentRow), pSep);
 
         impl->addLayerWidget(nLayerID, pSep);
     }
 
     void CFilterTabBar::clear()
     {
-        // 删除所有行布局及其控件, 重新创建第一行
+        // 删除所有行及其控件, 重新创建第一行
         while (impl->mainLayout->count() > 0)
         {
             QLayoutItem* pItem = impl->mainLayout->takeAt(0);
-            if (pItem->layout())
-            {
-                QLayout* pRow = pItem->layout();
-                while (pRow->count() > 0)
-                {
-                    QLayoutItem* pChild = pRow->takeAt(0);
-                    if (pChild->widget()) delete pChild->widget();
-                    delete pChild;
-                }
-                delete pRow;
-            }
+            // 行通过 addWidget 添加, takeAt 返回的是 widget item, 需显式删除行控件 (含其布局)
+            if (pItem->widget())
+                delete pItem->widget();
             delete pItem;
         }
         impl->singleTabBtns.clear();
+        impl->singleTabRows.clear();
         impl->layerWidgets.clear();
         impl->m_cachedTabWidths.clear();
+        impl->rowWidgets.clear();
+        impl->rowBtnGroups.clear();
+        impl->currentRowIndex = 0;
 
         // 重置滚动状态 (箭头按钮随行控件已删除)
         impl->scrollRow = -1;
         impl->scrollOffset = 0;
-        impl->scrollTabStart = 0;
-        impl->scrollTabEnd = 0;
         impl->btnScrollLeft = nullptr;
         impl->btnScrollRight = nullptr;
 
@@ -518,7 +540,7 @@ namespace tkb
             pBtn->setText(triggeredAct->text());
         });
 
-        impl->currentRow->insertWidget(impl->currentRow->count() - 1, pBtn);
+        impl->currentRow->insertWidget(insertIndexBeforeStretch(impl->currentRow), pBtn);
 
         impl->addLayerWidget(nLayerID, pBtn);
         return pBtn;
@@ -536,10 +558,6 @@ namespace tkb
             return;
 
         impl->scrollRow = nRow;
-        // setScrollableRow 在所有品种标签 addTab 完成后、newRow 之前调用,
-        // 此时 singleTabBtns 全部属于该行
-        impl->scrollTabStart = 0;
-        impl->scrollTabEnd = impl->singleTabBtns.size();
         impl->scrollOffset = 0;
 
         // 创建左右滚动箭头
@@ -636,16 +654,18 @@ namespace tkb
         if (availWidth <= 0)
             return;
 
-        const int start = impl->scrollTabStart;
-        const int end = impl->scrollTabEnd;
-        const int tabCount = end - start;
-        if (tabCount <= 0)
+        // 该行的 tab 索引 (按所属行过滤, 而非固定范围: 支持懒创建标签追加到同一行)
+        QList<int> rowTabs;
+        for (int i = 0; i < impl->singleTabBtns.size(); ++i)
+            if (impl->singleTabRows.value(i, -1) == impl->scrollRow)
+                rowTabs.append(i);
+        if (rowTabs.isEmpty())
             return;
 
         // 计算所有 "layer-visible" 标签的总宽度, 并锁定每个标签的自然宽度
         int totalW = 0;
         int visibleCount = 0;
-        for (int i = start; i < end; ++i)
+        for (int i : rowTabs)
         {
             CPushButton* btn = impl->singleTabBtns[i];
             if (btn->property("layerHidden").toBool())
@@ -670,7 +690,7 @@ namespace tkb
         {
             impl->btnScrollLeft->setVisible(false);
             impl->btnScrollRight->setVisible(false);
-            for (int i = start; i < end; ++i)
+            for (int i : rowTabs)
             {
                 CPushButton* btn = impl->singleTabBtns[i];
                 if (btn->property("layerHidden").toBool())
@@ -692,7 +712,7 @@ namespace tkb
 
         // 构建 layer-visible 标签的索引列表 (相对于 singleTabBtns)
         QList<int> visIdx;
-        for (int i = start; i < end; ++i)
+        for (int i : rowTabs)
         {
             if (!impl->singleTabBtns[i]->property("layerHidden").toBool())
                 visIdx.append(i);

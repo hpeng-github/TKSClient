@@ -14,6 +14,7 @@
 #include "CDockTitleBar.h"
 #include "CDockFocusController.h"
 #include "CDockSplitter.h"
+#include <QtWidgets/qmenu.h>
 
 #include <QtCore/qtresource.h>
 

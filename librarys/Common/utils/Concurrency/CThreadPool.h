@@ -1,6 +1,7 @@
 ﻿#ifndef __TKU_UTILS_CONCURRENCY_CTHREADPOOL_H__
 #define __TKU_UTILS_CONCURRENCY_CTHREADPOOL_H__
 
+#include <utils/UtilsCommon.h>
 #include "declspec_3rd.hpp"
 #include <utils/Func/commonFunc.h>
 #include <functional>

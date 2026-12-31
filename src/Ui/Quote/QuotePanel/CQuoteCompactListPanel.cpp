@@ -1,33 +1,31 @@
 ﻿#include "CQuoteCompactListPanel.h"
+#include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <DataCenter/CWatchlistManager.h>
-#include <Client/ClientManager/CClientManager.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/SecurityCategory.h>
-#include <quoter/SecurityClassifier.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/QuoteMeta.h>
-#include <utils/Func/commonFunc.h>
-#include <UiResource/CThemeManager.h>
+#include <UiEvent/eventDef.h>
 #include <UiResource/CThemeDef.h>
-#include <QWidget/BaseWidget/CWidget.h>
-#include <QWidget/BaseWidget/CWidgetList.h>
+#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseTable/CHpfTable.h>
+#include <QWidget/BaseTable/CHpfTableBody.h>
+#include <QWidget/BaseTable/CHpfTableModel.h>
+#include <QWidget/BaseTable/CTableDef.h>
+#include <QWidget/BaseTable/CTableStruct.h>
+#include <QWidget/BaseTable/Delegate/CDualLineDelegate.h>
+#include <QWidget/BaseTable/Delegate/IBaseTableDelegate.h>
 #include <QWidget/BaseWidget/CLineEdit.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <QWidget/BaseWidget/CPushButton.h>
 #include <QWidget/BaseWidget/CStackedWidget.h>
 #include <QWidget/BaseWidget/CToolButton.h>
-#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/CustomWidget/CFilterTabBar.h>
-#include <QWidget/BaseTable/CHpfTable.h>
-#include <QWidget/BaseTable/CHpfTableModel.h>
-#include <QWidget/BaseTable/CHpfTableBody.h>
-#include <QWidget/BaseTable/Delegate/IBaseTableDelegate.h>
-#include <QWidget/BaseTable/Delegate/CDualLineDelegate.h>
-#include <QWidget/BaseTable/CTableStruct.h>
-#include <QWidget/BaseTable/CTableDef.h>
-#include <UiEvent/eventDef.h>
-#include <QtWidgets/QPushButton>
-#include <QPointer>
+#include <quoter/QuoteFunc.h>
+#include <quoter/SecurityCategory.h>
+#include <quoter/SecurityClassifier.h>
+#include <utils/Concurrency/CExecutorHub.h>
 
 // tab 按钮ID
 enum CompactTabID
@@ -44,12 +42,15 @@ enum CompactTableID
     ID_TABLE_FAVORITES = 2,   // 自选表格
 };
 
-// 精简表格列定义 — 3列布局 (代码+名称 / 最新价 / 涨跌+涨幅)
+// 精简表格列定义 — 三列
+//   第一行: 合约代码 | 最新价 | 涨跌
+//   第二行: 合约名称(跨前两列) | 涨跌幅
+static const r_int32 c_nCompactPriceColW = 72;  // 最新价列固定宽度 (4位整数+2位小数 ≈54px + 边距)
 enum ECompactColumn
 {
-    IDC_Compact_Info = 0,    // 代码 + 名称 (两行)
-    IDC_Compact_Price,       // 最新价 (单行)
-    IDC_Compact_Change,      // 涨跌 + 涨幅 (两行)
+    IDC_Compact_Info = 0,    // 第一行: 代码  第二行: 名称 (表体宽度跨前两列)
+    IDC_Compact_Price,       // 最新价 (表头保留列, 表体并入合约列绘制)
+    IDC_Compact_Change,      // 第一行: 涨跌  第二行: 涨跌幅
     _COUNT_IDC_Compact,
 };
 
@@ -64,6 +65,16 @@ enum ECompactTabID
     ID_TAB_CONV_BOND,
 };
 
+// 套利合约显示代码: 套利代码统一格式为 "类型前缀 腿1&腿2" (如 "IPS CF701&CY701", "SP a2701&a2703"),
+// 去掉第一个空格及之前的前缀, 只保留腿组合, 如 "IPS CF701&CY701" → "CF701&CY701"
+static QString spreadDisplayCode(const QString& qsCode)
+{
+    const r_int32 nSpace = qsCode.indexOf(QLatin1Char(' '));
+    if (nSpace > 0 && qsCode.indexOf(QLatin1Char('&'), nSpace + 1) > 0)
+        return qsCode.mid(nSpace + 1);
+    return qsCode;
+}
+
 // 行数据 — 合约精简列表
 class CHpfCompactData : public tkb::IBaseTableData
 {
@@ -72,10 +83,19 @@ public:
     QString                 m_qsName;
     r_uint64                m_uKey;
     string                  m_strMarket;   // 市场代码 (事件传递用, 避免底层反查)
+    bool                    m_bSpread = false;  // 套利合约 (代码/名称重复, 显示去前缀代码)
     double                  m_dLastPrice;
     double                  m_dUpDown;
     double                  m_dUpDownRate;
     r_int32                     m_nPriceDecimals = 2;  // 价格小数位 (由 priceDecimals() 计算)
+
+    // 绘制缓存: 代码/名称不变, 只有列宽变化(窗口缩放)时才需重算宽度与省略文本
+    mutable r_int32             m_nCacheFirstW = -1;
+    mutable r_int32             m_nCacheTextW  = -1;
+    mutable QString             m_qsCodeDraw;
+    mutable r_int32             m_nCodeDrawW  = 0;
+    mutable QString             m_qsNameDraw;
+    mutable r_int32             m_nNameDrawW  = 0;
 
     QString key() override
     {
@@ -87,7 +107,15 @@ public:
         switch (nColID)
         {
         case IDC_Compact_Info:
-            // 名称与代码相同时只显示一行 (期权/套利场景)
+            // 套利合约: 代码去类型前缀显示; 名称按原样显示第二行 (即使名称与代码相同也显示)
+            if (m_bSpread)
+            {
+                const QString qsShowCode = spreadDisplayCode(m_qsCode);
+                if (m_qsName.isEmpty())
+                    return qsShowCode;
+                return qsShowCode + QStringLiteral("\n") + m_qsName;
+            }
+            // 名称与代码相同时只显示一行 (期权场景)
             return (m_qsName.isEmpty() || m_qsName == m_qsCode) ? m_qsCode : (m_qsCode + QStringLiteral("\n") + m_qsName);
         case IDC_Compact_Price:
             return (!tku::isInvalidValue(m_dLastPrice) && m_dLastPrice > 0)
@@ -161,6 +189,13 @@ public:
         return tkb::FNT_QuoteTableContent;
     }
 
+    // 行情表格: 用行情专用色覆盖基类默认的 CLR_TABLE_*
+    tkb::EThemeColor getBackgroundColor(r_int32 nRowIndex) const override
+    { return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt; }
+    tkb::EThemeColor getHoverColor() const override { return tkb::CLR_Quote_Hover; }
+    tkb::EThemeColor getSelectedColor() const override { return tkb::CLR_Quote_SelectedRow; }
+    tkb::EThemeColor getHeaderBackgroundColor() const override { return tkb::CLR_Quote_Strip; }
+
     r_int32 rowHeight() const override { return 48; }  // 两行: 代码+名称 / 涨跌+涨幅, 留足间距
 
     // 按代码排序（customCompare 用 key() 比较）
@@ -171,6 +206,119 @@ public:
 
     // borderWidth=0 时行高不应+1，否则行间出现1px背景色泄漏
     r_int32 rowHeightWithLine() const override { return rowHeight(); }
+};
+
+// 合约列代理 — 表体第0列通过基类跨列能力横跨前两列:
+//   第一行: 合约代码(左, 蓝) + 最新价(右, 涨跌色)
+//   第二行: 合约名称(左, 合约名色, 跨前两列)
+class CCompactInfoDelegate : public tkb::IBaseTableDelegate
+{
+public:
+    CCompactInfoDelegate(r_int32 nColID, tkb::CHpfTableBody* pBody)
+        : tkb::IBaseTableDelegate(nColID, pBody)
+    {
+    }
+
+    virtual r_int32 columnMargin() const override { return 6; }
+
+    /// 设置两行间距 (px), 与 CDualLineDelegate::setLineSpacing 语义一致: 两行向中间收紧
+    void setLineSpacing(r_int32 nSpacing) { m_nLineSpacing = nSpacing; }
+
+    virtual void handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect,
+                             r_uint64 fntHash, const QFont& fnt, const tkb::IBaseTableDataQtr& qData) override
+    {
+        if (!qData)
+            return;
+
+        painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing, true);
+        painter.setFont(fnt);
+
+        const QString qsInfo = qData->getDisplayQString(IDC_Compact_Info);
+        const QStringList lines = qsInfo.split('\n');
+        const QString qsCode = lines.value(0);
+        const QString qsName = lines.size() > 1 ? lines.value(1) : QString();
+        const QString qsPrice = qData->getDisplayQString(IDC_Compact_Price);
+        if (qsCode.isEmpty() && qsPrice.isEmpty())
+            return;
+
+        const r_int32 nMargin = columnMargin();
+        const r_int32 nTextW = rect.width() - nMargin * 2;
+        if (nTextW <= 0)
+            return;
+
+        const QFontMetrics fm(fnt);
+        const bool bTwoLine = !qsName.isEmpty();
+
+        // 表体列0 跨了 合约列 + 最新价列; 第一列(合约列)宽度 = 总宽 - 最新价列宽
+        const r_int32 nFirstW = qMax(0, rect.width() - c_nCompactPriceColW - nMargin * 2);
+
+        // 代码/名称不变: 仅当列宽变化(窗口缩放/列宽调整)时才重新测量宽度和省略文本, 平时直接复用缓存
+        CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+        QString qsCodeDraw = qsCode;
+        QString qsNameDraw = qsName;
+        r_int32 nCodeWMeasured = 0, nNameWMeasured = 0;
+        if (pData)
+        {
+            if (pData->m_nCacheFirstW != nFirstW || pData->m_nCacheTextW != nTextW)
+            {
+                pData->m_nCacheFirstW = nFirstW;
+                pData->m_nCacheTextW = nTextW;
+                pData->m_nCodeDrawW = fm.horizontalAdvance(qsCode);
+                pData->m_qsCodeDraw = (pData->m_nCodeDrawW <= nFirstW)
+                    ? qsCode : fm.elidedText(qsCode, Qt::ElideRight, nFirstW);
+                pData->m_nNameDrawW = qsName.isEmpty() ? 0 : fm.horizontalAdvance(qsName);
+                pData->m_qsNameDraw = (pData->m_nNameDrawW <= nFirstW)
+                    ? qsName : fm.elidedText(qsName, Qt::ElideRight, nTextW);
+            }
+            qsCodeDraw = pData->m_qsCodeDraw;
+            qsNameDraw = pData->m_qsNameDraw;
+            nCodeWMeasured = pData->m_nCodeDrawW;
+            nNameWMeasured = pData->m_nNameDrawW;
+        }
+        else
+        {
+            nCodeWMeasured = fm.horizontalAdvance(qsCode);
+            qsCodeDraw = (nCodeWMeasured <= nFirstW)
+                ? qsCode : fm.elidedText(qsCode, Qt::ElideRight, nFirstW);
+            nNameWMeasured = qsName.isEmpty() ? 0 : fm.horizontalAdvance(qsName);
+            qsNameDraw = (nNameWMeasured <= nFirstW)
+                ? qsName : fm.elidedText(qsName, Qt::ElideRight, nTextW);
+        }
+
+        // ── 第一行: 合约代码(第一列内居中; 放不下则左对齐省略) + 最新价(右) ──
+        // 单行(无名称)时也占第一行槽位, 始终与右侧涨跌列的第一行对齐 (行矩形与 CDualLineDelegate 共用基类 dualLineRect)
+        const QRect rtTop = dualLineRect(rect, 0, 2, m_nLineSpacing);
+        const QRect rtCode(rtTop.left(), rtTop.top(), nFirstW, rtTop.height());
+
+        painter.setPen(TK_CLR(tkb::CLR_PrimaryNormal));
+        // 代码完整显示时在合约列内居中; 放不下时左对齐省略(保留前段)
+        if (nCodeWMeasured <= nFirstW)
+            painter.drawText(rtCode, Qt::AlignHCenter | Qt::AlignVCenter, qsCodeDraw);
+        else
+            painter.drawText(rtCode, Qt::AlignLeft | Qt::AlignVCenter, qsCodeDraw);
+
+        if (!qsPrice.isEmpty())
+        {
+            painter.setPen(TK_CLR(qData->getTextColor(IDC_Compact_Price)));
+            painter.drawText(rtTop, Qt::AlignRight | Qt::AlignVCenter, qsPrice);
+        }
+
+        // ── 第二行: 合约名称 ──
+        // 短: 第一列内居中; 长: 左对齐(占前两列宽度, 省略尾部, 保留前段)
+        if (bTwoLine)
+        {
+            const QRect rtBottom = dualLineRect(rect, 1, 2, m_nLineSpacing);
+            painter.setPen(TK_CLR(tkb::CLR_Quote_InstrName));
+            if (nNameWMeasured <= nFirstW)
+                painter.drawText(QRect(rtBottom.left(), rtBottom.top(), nFirstW, rtBottom.height()),
+                                 Qt::AlignHCenter | Qt::AlignVCenter, qsNameDraw);
+            else
+                painter.drawText(rtBottom, Qt::AlignLeft | Qt::AlignVCenter, qsNameDraw);
+        }
+    }
+
+private:
+    r_int32 m_nLineSpacing = 2;  // 两行间距 (px)
 };
 
 // HPF 表格子类 — 暴露 protected setTableModel，统一配色
@@ -188,37 +336,64 @@ public:
             m_pBodyWidgetList->setBackgroundColor(tkb::CLR_Quote_Canvas);
     }
 
-    // 固定列宽: 最新价=90, 涨跌=85, 合约=剩余
+    // 固定列宽: 最新价=72, 涨跌=85, 合约=剩余
     void adjustColumnWidth() override
     {
-        updateColumnWidth(IDC_Compact_Price, 90);
+        updateColumnWidth(IDC_Compact_Price, c_nCompactPriceColW);
         updateColumnWidth(IDC_Compact_Change, 85);
-        r_int32 nInfoW = width() - 90 - 85 - 20;  // 留 20px 给垂直滚动条
+        r_int32 nInfoW = width() - c_nCompactPriceColW - 85 - 20;  // 留 20px 给垂直滚动条
         if (nInfoW < 80) nInfoW = 80;
         updateColumnWidth(IDC_Compact_Info, nInfoW);
         applyColumnLayout();
     }
 
+    // 重新计算列宽 (表格宽度变化时需按固定宽度重算, 再走基类跨列布局)
+    void recalcAndUpdate(QSize sz) override
+    {
+        resetScrollBar(sz);
+        adjustColumnWidth();
+    }
+
     void setCompactModel(QSharedPointer<CHpfCompactModel> pModel)
     {
         setTableModel(pModel);
+
+        // 表体: 合约列(代码/名称)向右跨"最新"列 → 名称第二行可占前两列宽度
+        // 表头保持三列 (合约/最新/涨跌)
+        static const r_int32 s_nInfoColSpan = 2;
+        setColumnSpan(IDC_Compact_Info, s_nInfoColSpan, tkb::IBaseTable::TP_BODY);
+
+        // 表头文字与列数据对齐: 合约(代码/名称)居中, 最新价/涨跌右对齐 (边距与表体代理 columnMargin=6 一致)
+        if (m_header)
+        {
+            if (tkb::CHpfTableHeaderColumn* pCol = m_header->getColumnByIndex(IDC_Compact_Price))
+                pCol->setTextAlign(tkb::ALN_RIGHT | tkb::ALN_VCENTER, 6);
+            if (tkb::CHpfTableHeaderColumn* pCol = m_header->getColumnByIndex(IDC_Compact_Change))
+                pCol->setTextAlign(tkb::ALN_RIGHT | tkb::ALN_VCENTER, 6);
+        }
+
         if (m_body)
         {
-            // 列0: 代码(蓝色,居中) + 名称(合约名色,居中)
-            QSharedPointer<tkb::CDualLineDelegate> pInfoDel = QSharedPointer<tkb::CDualLineDelegate>::create(0, m_body);
-            pInfoDel->setLineColor(0, tkb::CLR_PrimaryNormal);
-            pInfoDel->setLineColor(1, tkb::CLR_Quote_InstrName);
-            pInfoDel->setLineAlign(0, tkb::ALN_HCENTER | tkb::ALN_VCENTER);
-            pInfoDel->setLineAlign(1, tkb::ALN_HCENTER | tkb::ALN_VCENTER);
+            // 两列统一的行间距 (与 CDualLineDelegate 默认值一致), 保证两列上下行严格对齐
+            static const r_int32 s_nLineSpacing = 2;
+
+            // 列0 (表体跨前两列): 一行 代码+最新价 / 二行 名称
+            QSharedPointer<CCompactInfoDelegate> pInfoDel = QSharedPointer<CCompactInfoDelegate>::create(0, m_body);
+            pInfoDel->setLineSpacing(s_nLineSpacing);
             if (tkb::CHpfTableBodyColumn* pCol = m_body->getColumnByIndex(0))
                 pCol->setDelegate(pInfoDel);
 
-            // 列2: 涨跌(动态色,右对齐) + 涨幅(动态色,右对齐)
+            // 列2: 涨跌(动态色,右对齐) + 涨跌幅(动态色,右对齐)
             QSharedPointer<tkb::CDualLineDelegate> pChangeDel = QSharedPointer<tkb::CDualLineDelegate>::create(2, m_body);
             pChangeDel->setLineUseDataColor(0, true);
             pChangeDel->setLineUseDataColor(1, true);
             pChangeDel->setLineAlign(0, tkb::ALN_RIGHT | tkb::ALN_VCENTER);
             pChangeDel->setLineAlign(1, tkb::ALN_RIGHT | tkb::ALN_VCENTER);
+            pChangeDel->setLineSpacing(s_nLineSpacing);
+            // 视觉补偿: 涨跌列以 '+'/'-' 开头且右对齐, 字形比满高数字显矮, 整体上移 1px 与合约/最新价视觉齐平
+            static const r_int32 s_nChangeOffsetY = -1;
+            pChangeDel->setLineOffsetY(0, s_nChangeOffsetY);
+            pChangeDel->setLineOffsetY(1, s_nChangeOffsetY);
             if (tkb::CHpfTableBodyColumn* pCol = m_body->getColumnByIndex(2))
                 pCol->setDelegate(pChangeDel);
         }
@@ -235,7 +410,7 @@ public:
         setToolButtonStyle(Qt::ToolButtonTextOnly);
         setFixedWidth(72);
         setFixedHeight(36);
-        connect(this, &QToolButton::clicked, this, [this](bool bChecked) {
+        connect(this, &tkb::CToolButton::clicked, this, [this](bool bChecked) {
             deliverEvent(tkb::EVT_PUSH_BUTTON_CLICKED, c_nID,
                          static_cast<r_uint64>(bChecked ? 1 : 0), text(), this);
         });
@@ -295,8 +470,8 @@ namespace tkc
             populateFavoritesList();
         });
 
-        // 初始加载数据 (沪A) + 填充自选表格
-        populateStockList();
+        // 初始加载数据 (沪A) — 异步填充, 不阻塞详情页构造
+        populateStockListAsync();
         populateFavoritesList();
 
         // 订阅价格变更 — 按当前分类过滤 (沪A)
@@ -309,7 +484,7 @@ namespace tkc
                 return;
             QMetaObject::invokeMethod(pInstrThis, [pInstrThis]() {
                 if (pInstrThis)
-                    pInstrThis->populateStockList();
+                    pInstrThis->populateStockListAsync();
             }, Qt::QueuedConnection);
         });
 
@@ -319,7 +494,7 @@ namespace tkc
                 return;
             QMetaObject::invokeMethod(pInstrThis, [pInstrThis]() {
                 if (pInstrThis)
-                    pInstrThis->populateStockList();
+                    pInstrThis->populateStockListAsync();
             }, Qt::QueuedConnection);
         });
 
@@ -390,7 +565,7 @@ namespace tkc
                             if (!ptrPrice)
                                 continue;
                             r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
-                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            QHash<r_uint64, r_int32>::iterator it = pThis->m_rowIndexByStockHash.find(uKey);
                             if (it == pThis->m_rowIndexByStockHash.end())
                                 continue;
                             tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
@@ -434,7 +609,7 @@ namespace tkc
                             if (!ptrPrice)
                                 continue;
                             r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
-                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            QHash<r_uint64, r_int32>::iterator it = pThis->m_rowIndexByStockHash.find(uKey);
                             if (it == pThis->m_rowIndexByStockHash.end())
                                 continue;
                             tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
@@ -475,7 +650,7 @@ namespace tkc
                             if (!ptrPrice)
                                 continue;
                             r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
-                            auto it = pThis->m_rowIndexByStockHash.find(uKey);
+                            QHash<r_uint64, r_int32>::iterator it = pThis->m_rowIndexByStockHash.find(uKey);
                             if (it == pThis->m_rowIndexByStockHash.end())
                                 continue;
                             tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(it.value());
@@ -522,7 +697,7 @@ namespace tkc
         if (nEventID == tkb::EVT_LINEEDIT_TEXT_CHANGED && nSenderID == ID_SEARCH_BOX)
         {
             m_strSearchText = qsParam.trimmed();
-            populateStockList();
+            populateStockListAsync();
             return true;
         }
 
@@ -582,8 +757,8 @@ namespace tkc
 
         pTabBar->addStretchSpace(1);
 
-        // 右对齐菜单按钮 (用原生 QToolButton 避免 CToolButton 事件拦截)
-        m_pBtnMenu = new QToolButton(pTabBar);
+        // 右对齐菜单按钮
+        m_pBtnMenu = new tkb::CToolButton(0, pTabBar);
         m_pBtnMenu->setText(QStringLiteral("≡"));
         m_pBtnMenu->setAutoRaise(true);
         m_pBtnMenu->setToolButtonStyle(Qt::ToolButtonTextOnly);
@@ -592,8 +767,8 @@ namespace tkc
             "QToolButton { background: transparent; border: none; color: #9AA3B5; font-size: 16px; }"
             "QToolButton:hover { color: #60A5FA; }"
         ));
-        QObject::connect(m_pBtnMenu, &QToolButton::clicked, this, [this]() {
-            QMenu menu(m_pBtnMenu);
+        QObject::connect(m_pBtnMenu, &tkb::CToolButton::clicked, this, [this]() {
+            tkb::CMenu menu(m_pBtnMenu);
 
             QAction* pActClear = menu.addAction(QStringLiteral("清空自选"));
             menu.addSeparator();
@@ -680,7 +855,7 @@ namespace tkc
         if (nType != 1)  // 1=期货 (MARKET_DROPDOWN_FUTURE), 非期货时填充股票列表
         {
             m_strFutureExchange.clear();
-            populateStockList();
+            populateStockListAsync();
             subscribeStockPriceChanges();
         }
         // 期货模式: 延迟到 setFutureMarketFilter 时再填充, 避免双重 populate
@@ -694,7 +869,7 @@ namespace tkc
         m_strFilterCode = qsFilterCode;
         if (m_nLocalMarketType == 1)  // 1=期货 (MARKET_DROPDOWN_FUTURE, 非 TKSD_FUTURE=2)
         {
-            populateStockList();
+            populateStockListAsync();
             subscribeStockPriceChanges();
             if (m_pTable)
             {
@@ -709,7 +884,7 @@ namespace tkc
     {
         m_filterCategory = cat;
         subscribeStockPriceChanges();
-        populateStockList();
+        populateStockListAsync();
         if (m_pTable)
         {
             CHpfCompactTable* pCompactTable = static_cast<CHpfCompactTable*>(m_pTable);
@@ -828,6 +1003,122 @@ namespace tkc
         }
     }
 
+    void CQuoteCompactListPanel::populateStockListAsync()
+    {
+        if (!m_pModel)
+            return;
+
+        // 期货/期权分支直接同步执行 (数据量小, 无需异步)
+        if (m_nLocalMarketType == 1)
+        {
+            populateFutureList();
+            return;
+        }
+        if (m_nLocalMarketType == 2)
+        {
+            populateOptionList();
+            return;
+        }
+
+        // 按值捕获过滤参数 (线程池中不可访问 this 成员, 避免竞态)
+        const tkq::TKSecuClass filterCategory = m_filterCategory;
+        const QString strSearchText = m_strSearchText;
+
+        // 数据组装丢到 POOL_DATA 线程池, 完成后 marshal 回 UI 线程 reloadData
+        QPointer<CQuoteCompactListPanel> pThis(this);
+        tku::CExecutorHub::instance()->submit(tku::POOL_DATA,
+            [pThis, filterCategory, strSearchText]() {
+                QList<tkb::IBaseTableDataQtr> datas;
+
+                tkd::CInstrumentCenter* pCenter = tkd::CInstrumentCenter::instance();
+                if (!pCenter)
+                {
+                    QMetaObject::invokeMethod(pThis.data(), [pThis, datas]() mutable {
+                        if (!pThis) return;
+                        pThis->m_pModel->reloadData(datas);
+                        if (pThis->m_pTable) pThis->m_pTable->update();
+                    }, Qt::QueuedConnection);
+                    return;
+                }
+
+                boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
+                    pCenter->getInstrumentsByCategory(filterCategory);
+                if (instruments && !instruments->empty())
+                {
+                    datas.reserve(static_cast<r_int32>(instruments->size()));
+                    r_int32 nCount = 0;
+
+                    tkq::SecurityType stFilter(filterCategory);
+                    const bool bFilterETF = (stFilter.majorKind() == tkq::SecurityType::MAJOR_KIND_ETF &&
+                                             stFilter.market() == 0 && stFilter.minorKind() == 0);
+                    const bool bFilterBond = (stFilter.majorKind() == tkq::SecurityType::MAJOR_KIND_BOND &&
+                                              stFilter.market() == 0 && stFilter.minorKind() == 0);
+
+                    for (size_t i = 0; i < instruments->size(); ++i)
+                    {
+                        const tks::CStockInstrumentDetailPtr& ptrIns = (*instruments)[i];
+                        if (!ptrIns)
+                            continue;
+
+                        if (bFilterETF && !tkq::isETF(ptrIns->m_stock.m_uSecurityID))
+                            continue;
+                        if (bFilterBond && !tkq::isConvBond(ptrIns->m_stock.m_uSecurityID))
+                            continue;
+
+                        if (!strSearchText.isEmpty())
+                        {
+                            QString qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
+                            QString qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+                            if (!qsCode.contains(strSearchText, Qt::CaseInsensitive) &&
+                                !qsName.contains(strSearchText, Qt::CaseInsensitive))
+                                continue;
+                        }
+
+                        r_uint64 uKey = tkq::stockHash(ptrIns->m_stock.m_strExchangeID, ptrIns->m_stock.m_strInstrumentID);
+                        tks::CStockInstrumentPricePtr ptrPrice = tkd::CQuotePriceCenter::instance()->getPrice(uKey);
+                        double dUpDownRate = 0.0, dLastPrice = 0.0, dUpDown = 0.0;
+                        if (ptrPrice)
+                        {
+                            dUpDownRate = ptrPrice->m_dUpDownRate;
+                            dLastPrice = ptrPrice->m_dLastPrice;
+                            dUpDown = ptrPrice->m_dUpDown;
+                        }
+
+                        QSharedPointer<CHpfCompactData> qData = QSharedPointer<CHpfCompactData>::create();
+                        qData->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
+                        qData->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+                        qData->m_uKey = uKey;
+                        qData->m_strMarket = ptrIns->m_stock.m_strExchangeID;
+                        qData->m_dLastPrice = dLastPrice;
+                        qData->m_dUpDown = dUpDown;
+                        qData->m_dUpDownRate = dUpDownRate;
+                        qData->m_nPriceDecimals = priceDecimals(ptrIns->m_stock.m_uSecurityID);
+                        qData->m_nAddSeq = nCount;
+
+                        datas.append(qData);
+                        ++nCount;
+                    }
+                }
+
+                // marshal 回 UI 线程: 批量替换 + 构建索引
+                QMetaObject::invokeMethod(pThis.data(), [pThis, datas]() mutable {
+                    if (!pThis || !pThis->m_pModel)
+                        return;
+                    pThis->m_pModel->reloadData(datas);
+                    pThis->m_rowIndexByStockHash.clear();
+                    for (r_int32 i = 0; i < pThis->m_pModel->rowCount(); ++i)
+                    {
+                        tkb::IBaseTableDataQtr qData = pThis->m_pModel->getDataByIndex(i);
+                        CHpfCompactData* pData = dynamic_cast<CHpfCompactData*>(qData.data());
+                        if (!pData) continue;
+                        pThis->m_rowIndexByStockHash[pData->m_uKey] = i;
+                    }
+                    if (pThis->m_pTable)
+                        pThis->m_pTable->update();
+                }, Qt::QueuedConnection);
+            });
+    }
+
     void CQuoteCompactListPanel::populateFutureList()
     {
         if (!m_pModel)
@@ -933,6 +1224,7 @@ namespace tkc
                 QSharedPointer<CHpfCompactData> qData = QSharedPointer<CHpfCompactData>::create();
                 qData->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
                 qData->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
+                qData->m_bSpread = tkq::isFutureSpread(secuID);
                 qData->m_uKey = uKey;
                 qData->m_strMarket = ptrIns->m_stock.m_strExchangeID;
                 qData->m_dLastPrice = dLastPrice;
@@ -1146,7 +1438,7 @@ namespace tkc
                         if (!ptrPrice)
                             continue;
                         r_uint64 uKey = tkq::stockHash(ptrPrice->m_stock.m_strExchangeID, ptrPrice->m_stock.m_strInstrumentID);
-                        auto it = m_favRowIndexByStockHash.find(uKey);
+                        QHash<r_uint64, r_int32>::iterator it = m_favRowIndexByStockHash.find(uKey);
                         if (it == m_favRowIndexByStockHash.end())
                             continue;
                         tkb::IBaseTableDataQtr qData = m_pFavModel->getDataByIndex(it.value());

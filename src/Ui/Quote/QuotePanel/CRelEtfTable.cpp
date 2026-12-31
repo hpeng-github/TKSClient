@@ -1,7 +1,6 @@
 #include "CRelEtfTable.h"
-#include <quoter/QuoteMeta.h>
-#include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeDef.h>
+#include <utils_ui/commonFunc.h>
 
 // ── CHpfRelEtfData ──
 
@@ -93,6 +92,26 @@ QVariant::Type CHpfRelEtfModel::columnType(r_int32 nColID) const
 tkb::EThemeFont CHpfRelEtfModel::columnFont(r_int32 /*nColID*/) const
 {
     return tkb::FNT_QuoteTableContent;
+}
+
+tkb::EThemeColor CHpfRelEtfModel::getBackgroundColor(r_int32 nRowIndex) const
+{
+    return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt;
+}
+
+tkb::EThemeColor CHpfRelEtfModel::getHoverColor() const
+{
+    return tkb::CLR_Quote_Hover;
+}
+
+tkb::EThemeColor CHpfRelEtfModel::getSelectedColor() const
+{
+    return tkb::CLR_Quote_SelectedRow;
+}
+
+tkb::EThemeColor CHpfRelEtfModel::getHeaderBackgroundColor() const
+{
+    return tkb::CLR_Quote_Strip;
 }
 
 r_int32 CHpfRelEtfModel::rowHeight() const

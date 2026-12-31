@@ -4,22 +4,20 @@
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/SecurityCategory.h>
-#include <quoter/QuoteMeta.h>
-#include <utils_ui/commonFunc.h>
-#include <UiResource/CThemeManager.h>
+#include <UiEvent/eventDef.h>
 #include <UiResource/CThemeDef.h>
-#include <QWidget/BaseWidget/CWidget.h>
-#include <QWidget/BaseWidget/CWidgetList.h>
-#include <QWidget/BaseWidget/CStackedWidget.h>
-#include <QWidget/BaseWidget/CToolButton.h>
+#include <UiResource/CThemeManager.h>
 #include <QWidget/BaseTable/CHpfTable.h>
 #include <QWidget/BaseTable/CHpfTableModel.h>
-#include <QWidget/BaseTable/CTableStruct.h>
 #include <QWidget/BaseTable/CTableDef.h>
-#include <UiEvent/eventDef.h>
-#include <QPointer>
+#include <QWidget/BaseTable/CTableStruct.h>
+#include <QWidget/BaseWidget/CStackedWidget.h>
+#include <QWidget/BaseWidget/CToolButton.h>
+#include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
+#include <quoter/QuoteFunc.h>
+#include <quoter/SecurityCategory.h>
+#include <utils_ui/commonFunc.h>
 
 // tab 按钮ID
 enum RelatedTabID
@@ -90,7 +88,7 @@ class CDeliverTabButton : public tkb::CToolButton
 public:
     CDeliverTabButton(r_int32 nID, QWidget* parent) : tkb::CToolButton(nID, parent)
     {
-        connect(this, &QToolButton::clicked, this, [this](bool bChecked) {
+        connect(this, &tkb::CToolButton::clicked, this, [this](bool bChecked) {
             deliverEvent(tkb::EVT_PUSH_BUTTON_CLICKED, c_nID,
                          static_cast<r_uint64>(bChecked ? 1 : 0), text(), this);
         });

@@ -8,6 +8,7 @@
 
 #include <UiEvent/CEventWidgetT.h>
 #include <UiResource/IUiResourceHandler.h>
+#include <QtWidgets/qdialog.h>
 
 namespace tkb
 {

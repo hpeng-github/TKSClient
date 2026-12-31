@@ -1,47 +1,187 @@
-#include "CAiPanelManager.h"
+﻿#include "CAiPanelManager.h"
 
-#include <QWidget/AiWidget/CAiChatWidget.h>
-#include <QWidget/AiWidget/CAiInsightPanel.h>
+#include <QWidget/AiWidget/CAiChatView.h>
+#include <QWidget/AiWidget/CAiInsightView.h>
+#include <QWidget/AiWidget/CAiAddModelDialog.h>
 #include <QWidget/AiWidget/AiWidgetDef.h>
 
 #include <Ai/AiEngine/IAiEngine.h>
 #include <Ai/AiEngine/CAiEngine.h>
-#include <Ai/AiEngine/AiEngineDef.h>
+#include <Ai/AiEngine/CAiContextManager.h>
 
+#include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <UiResource/CThemeManager.h>
 #include <UiEvent/eventDef.h>
 
 #include "declspec_3rd.hpp"
 #include <utils/Log/CLogCenter.h>
+#include <Env/CUserSettings.h>
+#include <DataCenter/CInstrumentCenter.h>
+#include <quoter/QuoteFunc.h>
+#include <DataCenter/CWatchlistManager.h>
+#include <Quote/tks_QuoteStructs.h>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CListWidget.h>
+#include <QWidget/BaseWidget/CListWidgetItem.h>
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CFrame.h>
+#include <QtCore/QRegularExpression>
+
+using tku::safeDeletePtr;
 
 namespace tkc
 {
+    // 引擎层角色常量（与 CLlmService/CAiPromptBuilder 一致）
+    static constexpr r_int32 ENG_ROLE_USER      = 1;
+    static constexpr r_int32 ENG_ROLE_ASSISTANT = 2;
+
+    // ── 股票代码 → 市场推断 ────────────────────────────────────────
+    static QString inferMarketFromCode(const QString& qsCode)
+    {
+        QString qsRaw = qsCode.trimmed();
+        r_int32 nDot = qsRaw.indexOf('.');
+        if (nDot > 0)
+        {
+            QString qsSuffix = qsRaw.mid(nDot + 1).trimmed().toUpper();
+            if (qsSuffix == "SH" || qsSuffix == "SZ" || qsSuffix == "BJ")
+                return qsSuffix;
+            qsRaw = qsRaw.left(nDot);
+        }
+        if (qsRaw.startsWith("60") || qsRaw.startsWith("68") ||
+            qsRaw.startsWith("51") || qsRaw.startsWith("52") ||
+            qsRaw.startsWith("11") || qsRaw.startsWith("13") ||
+            qsRaw.startsWith("50"))
+            return QStringLiteral("SH");
+        if (qsRaw.startsWith("00") || qsRaw.startsWith("30") ||
+            qsRaw.startsWith("15") || qsRaw.startsWith("16") ||
+            qsRaw.startsWith("12") || qsRaw.startsWith("10"))
+            return QStringLiteral("SZ");
+        if (qsRaw.startsWith("43") || qsRaw.startsWith("83") ||
+            qsRaw.startsWith("87") || qsRaw.startsWith("88") ||
+            qsRaw.startsWith("92"))
+            return QStringLiteral("BJ");
+        return QStringLiteral("SH");
+    }
+
+    // ── 股票代码 → uKey 转换 ──────────────────────────────────────
+    static r_uint64 stockCodeToKey(const QString& qsCode, const QString& qsMarket = QString())
+    {
+        // 支持 "600000.SH" 格式：自动拆分代码和市场
+        QString qsRawCode = qsCode;
+        QString qsMkt = qsMarket;
+        r_int32 nDotPos = qsRawCode.indexOf('.');
+        if (nDotPos > 0)
+        {
+            if (qsMkt.isEmpty())
+                qsMkt = qsRawCode.mid(nDotPos + 1).toUpper();
+            qsRawCode = qsRawCode.left(nDotPos);
+        }
+        if (qsMkt.isEmpty())
+            qsMkt = inferMarketFromCode(qsRawCode);
+
+        // 用 stockHash 计算 uKey (与 CInstrumentCenter 内部 map 的 key 一致)
+        // 注意: 不能用 pInst->getHashKey(), 它用 "market\x1fcode" 格式, 与 stockHash("market"+"code") 不同
+        r_uint64 uKey = tkq::stockHash(qsMkt.toStdString(), qsRawCode.toStdString());
+
+        // 验证合约存在
+        tks::CStockInstrumentDetailPtr pInst =
+            tkd::CInstrumentCenter::instance()->getInstrument(uKey);
+        if (pInst)
+            return uKey;
+
+        LOGW("[AI] stockCodeToKey: instrument not found: {}.{}", qsMkt.toStdString(), qsRawCode.toStdString());
+        return 0;
+    }
+
+    // ── 从 AI 回复中解析选股 JSON ─────────────────────────────────
+    static const r_int32 LEN_STOCK_SELECT_MARKER = 14;  // strlen("[STOCK_SELECT]")
+
+    static QList<tkb::SAiStockItem> parseStockSelectJson(const QString& qsResponse)
+    {
+        QList<tkb::SAiStockItem> vStocks;
+
+        // 去掉 <think>...</think> 标签内容, 只在正文里查找 [STOCK_SELECT]
+        QString qsCleaned = qsResponse;
+        qsCleaned.remove(QRegularExpression("<think>.*?</think>", QRegularExpression::DotMatchesEverythingOption));
+
+        // 提取 [STOCK_SELECT]...[/STOCK_SELECT] 之间的 JSON
+        r_int32 nStart = qsCleaned.indexOf(QStringLiteral("[STOCK_SELECT]"));
+        if (nStart < 0)
+        {
+            LOGD("[AI] parseStockSelectJson: no [STOCK_SELECT] marker (len={})", qsCleaned.length());
+            return vStocks;
+        }
+        nStart += LEN_STOCK_SELECT_MARKER; // skip "[STOCK_SELECT]"
+        r_int32 nEnd = qsCleaned.indexOf(QStringLiteral("[/STOCK_SELECT]"), nStart);
+        if (nEnd < 0)
+            nEnd = qsCleaned.length();
+
+        QString qsJson = qsCleaned.mid(nStart, nEnd - nStart).trimmed();
+        QJsonParseError err;
+        QJsonDocument doc = QJsonDocument::fromJson(qsJson.toUtf8(), &err);
+        if (err.error != QJsonParseError::NoError || !doc.isObject())
+        {
+            LOGW("[AI] parseStockSelectJson: JSON parse error: {}, raw='{}'",
+                err.errorString().toStdString(), qsJson.left(200).toStdString());
+            return vStocks;
+        }
+
+        QJsonObject obj = doc.object();
+        QJsonArray arrStocks = obj.value("stocks").toArray();
+        LOGI("[AI] stock select parsed: {} stocks", arrStocks.size());
+        for (const QJsonValue& val : arrStocks)
+        {
+            QJsonObject stockObj = val.toObject();
+            tkb::SAiStockItem item;
+            item.m_qsCode = stockObj.value("code").toString();
+            item.m_qsName = stockObj.value("name").toString();
+            item.m_qsMarket = stockObj.value("market").toString();
+            if (item.m_qsMarket.isEmpty())
+                item.m_qsMarket = inferMarketFromCode(item.m_qsCode);
+            item.m_uKey = stockCodeToKey(item.m_qsCode, item.m_qsMarket);
+            if (!item.m_qsCode.isEmpty())
+                vStocks.append(item);
+        }
+
+        return vStocks;
+    }
+
+    // ── 对话历史数据结构 ──────────────────────────────────────────
+    struct SConversation
+    {
+        QString                     m_qsTitle;
+        QDateTime                   m_createdTime;
+        std::vector<SAiMessage>     m_vMessages;
+    };
+
     class CAiPanelManagerPrivate
     {
     public:
         CAiPanelManagerPrivate(CAiPanelManager* _this)
             : impl(_this)
-            , m_pChatWidget(nullptr)
             , m_pInsightPanel(nullptr)
-            , m_pAiEngine(nullptr)
+            , m_pContextManager(nullptr)
+            , m_pHistoryList(nullptr)
+            , m_nCurrentConvIndex(-1)
         {
         }
 
         ~CAiPanelManagerPrivate()
         {
-            if (m_pAiEngine)
+            // AI 引擎是单例, 不在此释放
+            if (m_pContextManager)
             {
-                m_pAiEngine->shutdown();
-                delete m_pAiEngine;
-                m_pAiEngine = nullptr;
+                safeDeletePtr(m_pContextManager);
             }
         }
 
         CAiPanelManager*        impl;
-        tkb::CAiChatWidget*     m_pChatWidget;
-        tkb::CAiInsightPanel*   m_pInsightPanel;
-        IAiEngine*              m_pAiEngine;
+        tkb::CAiInsightView*   m_pInsightPanel;
+        CAiContextManager*      m_pContextManager;
+        tkb::CListWidget*       m_pHistoryList;
+        QList<SConversation>    m_vConversations;
+        r_int32                     m_nCurrentConvIndex;
     };
 
     /************************************************************************/
@@ -56,44 +196,124 @@ namespace tkc
 
     CAiPanelManager::~CAiPanelManager()
     {
+        // 中止进行中的 AI 请求, 防止回调访问已销毁的对象
+        if (m_pAiEngine)
+            m_pAiEngine->abort();
     }
 
     void CAiPanelManager::onAiUserMessage(const QString& qsMessage)
     {
-        if (!impl->m_pAiEngine)
+        if (!m_pAiEngine)
         {
             LOGW("[AI] user message received but engine not initialized");
             return;
         }
 
+        // 存入上下文历史
+        if (impl->m_pContextManager)
+            impl->m_pContextManager->addMessage(ENG_ROLE_USER, qsMessage);
+
+        // 首条消息时创建对话条目
+        if (impl->m_nCurrentConvIndex == -1)
+        {
+            SConversation conv;
+            conv.m_qsTitle = qsMessage.left(20);
+            if (qsMessage.length() > 20)
+                conv.m_qsTitle += "...";
+            conv.m_createdTime = QDateTime::currentDateTime();
+            impl->m_vConversations.prepend(conv);
+            impl->m_nCurrentConvIndex = 0;
+            updateHistoryList();
+        }
+
         SAiRequest sReq;
         sReq.m_nType = AI_REQ_CHAT;
         sReq.m_qsUserInput = qsMessage;
+        if (impl->m_pContextManager)
+            sReq.m_vHistory = impl->m_pContextManager->getHistory(20);
 
-        impl->m_pAiEngine->requestStream(sReq,
-            [this](const QString& qsChunk) {
-                if (impl->m_pChatWidget)
-                    impl->m_pChatWidget->appendAiStreamChunk(qsChunk);
+        // 积累完整回复用于存入历史
+        boost::shared_ptr<QString> ptrResponseText = boost::make_shared<QString>();
+
+        m_pAiEngine->requestStream(sReq,
+            [this, ptrResponseText](const QString& qsChunk) {
+                QMetaObject::invokeMethod(this,
+                    [this, ptrResponseText, qsChunk]() {
+                        *ptrResponseText += qsChunk;
+                        if (m_pAiChat)
+                            m_pAiChat->appendAiStreamChunk(qsChunk);
+                    }, Qt::QueuedConnection);
             },
-            [this]() {
-                if (impl->m_pChatWidget)
-                    impl->m_pChatWidget->finishAiStream();
+            [this, ptrResponseText]() {
+                QMetaObject::invokeMethod(this,
+                    [this, ptrResponseText]() {
+                        // 选股结果在 finish 之前追加，此时 QML 侧仍处于流式消息上下文
+                        QList<tkb::SAiStockItem> vStocks = parseStockSelectJson(*ptrResponseText);
+                        if (m_pAiChat)
+                        {
+                            if (!vStocks.isEmpty())
+                                m_pAiChat->appendStockSelectCard(vStocks);
+                            m_pAiChat->finishAiStream();
+                        }
+
+                        if (impl->m_pContextManager && !ptrResponseText->isEmpty())
+                        {
+                            QString qsCtx = *ptrResponseText;
+                            qsCtx.remove(QRegularExpression("\u003cthink\u003e.*?\u003c/think\u003e", QRegularExpression::DotMatchesEverythingOption));
+                            impl->m_pContextManager->addMessage(ENG_ROLE_ASSISTANT, qsCtx.trimmed());
+                        }
+                    }, Qt::QueuedConnection);
             });
     }
 
     void CAiPanelManager::onAiCardAction(r_int32 nActionID, const QString& qsParam)
     {
-        LOGI("[AI] card action: actionID={}, param={}",
-            nActionID, qsParam.toStdString());
+        LOGI("[AI] card action: actionID={}, param='{}'",
+            nActionID, qsParam.left(60).toStdString());
 
         switch (nActionID)
         {
+        case tkb::AI_CARD_ACTION_VIEW_CHART:
+        {
+            // 股票代码 → uKey → 发送行情跳转事件
+            r_uint64 uKey = stockCodeToKey(qsParam);
+            if (uKey != 0)
+            {
+                QString qsMkt = inferMarketFromCode(qsParam);
+                deliverEvent(tkb::EVT_QUOTE_SNAPSHOT_TRUN_DETAIL, -1, uKey, qsMkt);
+            }
+            else
+            {
+                LOGW("[AI] stock code not found: {}", qsParam.toStdString());
+            }
+            break;
+        }
+        case tkb::AI_CARD_ACTION_ADD_WATCHLIST:
+        {
+            // qsParam 是逗号分隔的股票代码列表
+            QStringList vCodes = qsParam.split(',', Qt::SkipEmptyParts);
+            tkd::CWatchlistManager* pWl = tkd::CWatchlistManager::instance();
+            if (pWl)
+            {
+                for (const QString& qsCode : vCodes)
+                {
+                    QString qsTrimmed = qsCode.trimmed();
+                    r_uint64 uKey = stockCodeToKey(qsTrimmed);
+                    if (uKey != 0)
+                        pWl->addStock(uKey);
+                    else
+                        LOGW("[AI] watchlist add: stock not found: {}", qsTrimmed.toStdString());
+                }
+            }
+            break;
+        }
+        case tkb::AI_CARD_ACTION_STOCK_SCREEN:
+            // 触发选股快速操作
+            onAiQuickAction(tkb::AI_QUICK_ACTION_STOCK_SCREEN, QString());
+            break;
         case tkb::AI_CARD_ACTION_BUY:
         case tkb::AI_CARD_ACTION_SELL:
             // TODO: 切换到交易面板并预填订单
-            break;
-        case tkb::AI_CARD_ACTION_VIEW_CHART:
-            // TODO: 切换到行情面板并显示标的
             break;
         case tkb::AI_CARD_ACTION_VIEW_NEWS:
             // TODO: 切换到首页新闻页
@@ -110,25 +330,16 @@ namespace tkc
         case tkb::AI_CARD_ACTION_VIEW_POSITION:
             // TODO: 切换到持仓面板
             break;
-        case tkb::AI_CARD_ACTION_STOCK_SCREEN:
-            // TODO: 切换到选股面板并应用筛选条件
-            break;
         default:
             break;
         }
     }
 
-    void CAiPanelManager::onAiAbortRequest()
-    {
-        if (impl->m_pAiEngine)
-            impl->m_pAiEngine->abort();
-    }
-
     void CAiPanelManager::onAiModelChanged(r_int32 nModel)
     {
         LOGI("[AI] model changed to: {}", nModel);
-        if (impl->m_pAiEngine)
-            impl->m_pAiEngine->setModel(nModel);
+        IAiPanel::onAiModelChanged(nModel);
+
         if (impl->m_pInsightPanel)
         {
             impl->m_pInsightPanel->setTitle(QStringLiteral("模型状态"));
@@ -141,10 +352,42 @@ namespace tkc
         }
     }
 
+    void CAiPanelManager::onAiCustomModelDeleted()
+    {
+        LOGI("[AI] custom model deleted, switching to Auto");
+        IAiPanel::onAiCustomModelDeleted();
+
+        if (impl->m_pInsightPanel)
+        {
+            impl->m_pInsightPanel->setTitle(QStringLiteral("模型状态"));
+            impl->m_pInsightPanel->setContent(QStringLiteral(
+                "<p style='color:%1;'><b>当前模型:</b> Auto</p>"
+                "<p style='color:%2; font-size:11px;'>自动选择最佳可用模型</p>")
+                .arg(TK_CLR(tkb::CLR_TXT_Normal).name(),
+                     TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
+        }
+    }
+
+    tkb::SAiWelcomeConfig CAiPanelManager::welcomeConfig() const
+    {
+        tkb::SAiWelcomeConfig cfg;
+        cfg.qsTitle    = QStringLiteral("AI 助手");
+        cfg.qsSubtitle = QStringLiteral("我可以帮你分析行情、诊断持仓、生成策略、筛选标的...");
+        cfg.vCards = {
+            { tkb::AI_QUICK_ACTION_MARKET_ANALYSIS,    QStringLiteral("行"), QStringLiteral("行情分析"),   QStringLiteral("今日大盘走势如何？哪些板块在领涨？") },
+            { tkb::AI_QUICK_ACTION_POSITION_DIAGNOSIS, QStringLiteral("仓"), QStringLiteral("持仓诊断"),   QStringLiteral("我的持仓风险大吗？仓位合理吗？") },
+            { tkb::AI_QUICK_ACTION_STRATEGY_GENERATE,  QStringLiteral("策"), QStringLiteral("策略生成"),   QStringLiteral("帮我生成一套短线交易策略") },
+            { tkb::AI_QUICK_ACTION_STOCK_SCREEN,       QStringLiteral("选"), QStringLiteral("智能选股"),   QStringLiteral("帮我筛选放量突破、资金净流入的股票") },
+            { tkb::AI_QUICK_ACTION_RISK_ALERT,         QStringLiteral("险"), QStringLiteral("风险预警"),   QStringLiteral("当前持仓有哪些潜在风险？") },
+            { tkb::AI_QUICK_ACTION_ORDER_FLOW,         QStringLiteral("金"), QStringLiteral("资金流向"),   QStringLiteral("今天主力资金流向了哪些板块？") },
+        };
+        return cfg;
+    }
+
     void CAiPanelManager::onAiQuickAction(r_int32 nActionID, const QString& qsParam)
     {
-        LOGI("[AI] quick action: actionID={}, param={}",
-            nActionID, qsParam.toStdString());
+        LOGI("[AI] quick action: actionID={}, param='{}'",
+            nActionID, qsParam.left(60).toStdString());
 
         QString qsPrompt;
         r_int32 nReqType = AI_REQ_CHAT;
@@ -176,7 +419,7 @@ namespace tkc
             nReqType = AI_REQ_CHAT;
             break;
         case tkb::AI_QUICK_ACTION_STOCK_SCREEN:
-            qsPrompt = QStringLiteral("请根据当前市场条件筛选股票，关注放量突破、均线多头排列和资金净流入的标的。");
+            qsPrompt = QStringLiteral("请根据放量突破、均线多头排列和资金净流入这三个条件，从A股市场中推荐符合的标的。");
             nReqType = AI_REQ_STOCK_SCREEN;
             break;
         case tkb::AI_QUICK_ACTION_SECTOR_ROTATION:
@@ -195,37 +438,63 @@ namespace tkc
             return;
         }
 
-        if (impl->m_pChatWidget)
-            impl->m_pChatWidget->appendUserMessage(qsPrompt);
+        if (m_pAiChat)
+            m_pAiChat->appendUserAndShowThinking(qsPrompt);
 
-        if (impl->m_pAiEngine)
+        // 存入上下文历史
+        if (impl->m_pContextManager)
+            impl->m_pContextManager->addMessage(ENG_ROLE_USER, qsPrompt);
+
+        // 首条消息时创建对话条目
+        if (impl->m_nCurrentConvIndex == -1)
+        {
+            SConversation conv;
+            conv.m_qsTitle = qsPrompt.left(20);
+            if (qsPrompt.length() > 20)
+                conv.m_qsTitle += "...";
+            conv.m_createdTime = QDateTime::currentDateTime();
+            impl->m_vConversations.prepend(conv);
+            impl->m_nCurrentConvIndex = 0;
+            updateHistoryList();
+        }
+
+        if (m_pAiEngine)
         {
             SAiRequest sReq;
             sReq.m_nType = nReqType;
             sReq.m_qsUserInput = qsPrompt;
-            impl->m_pAiEngine->requestStream(sReq,
-                [this](const QString& qsChunk) {
-                    if (impl->m_pChatWidget)
-                        impl->m_pChatWidget->appendAiStreamChunk(qsChunk);
-                },
-                [this]() {
-                    if (impl->m_pChatWidget)
-                        impl->m_pChatWidget->finishAiStream();
-                });
+            if (impl->m_pContextManager)
+                sReq.m_vHistory = impl->m_pContextManager->getHistory(20);
+
+            // 选股请求: 和普通对话一样走流式, 完成后解析 [STOCK_SELECT]
+            // (function calling 是同步非流式的, 无法实时输出思考过程)
+            {
+                boost::shared_ptr<QString> ptrResponseText = boost::make_shared<QString>();
+
+                m_pAiEngine->requestStream(sReq,
+                    [this, ptrResponseText](const QString& qsChunk) {
+                        *ptrResponseText += qsChunk;
+                        if (m_pAiChat)
+                            m_pAiChat->appendAiStreamChunk(qsChunk);
+                    },
+                    [this, ptrResponseText]() {
+                        QList<tkb::SAiStockItem> vStocks = parseStockSelectJson(*ptrResponseText);
+                        if (m_pAiChat)
+                        {
+                            if (!vStocks.isEmpty())
+                                m_pAiChat->appendStockSelectCard(vStocks);
+                            m_pAiChat->finishAiStream();
+                        }
+
+                        if (impl->m_pContextManager && !ptrResponseText->isEmpty())
+                        {
+                            QString qsCtx = *ptrResponseText;
+                            qsCtx.remove(QRegularExpression("\u003cthink\u003e.*?\u003c/think\u003e", QRegularExpression::DotMatchesEverythingOption));
+                            impl->m_pContextManager->addMessage(ENG_ROLE_ASSISTANT, qsCtx.trimmed());
+                        }
+                    });
+            }
         }
-    }
-
-    void CAiPanelManager::onAiSettingsRequested()
-    {
-        LOGI("[AI] settings requested");
-        // TODO: 弹出 AI 设置对话框（API Key、温度、System Prompt 等）
-    }
-
-    void CAiPanelManager::onAiClearChatRequested()
-    {
-        LOGI("[AI] clear chat requested");
-        if (impl->m_pChatWidget)
-            impl->m_pChatWidget->clearMessages();
     }
 
     bool CAiPanelManager::handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam)
@@ -239,13 +508,90 @@ namespace tkc
         pMainLayout->setSpacing(0);
         pMainLayout->setMargin(0, 0, 0, 0);
 
-        // 左侧 AI 对话窗口
-        impl->m_pChatWidget = new tkb::CAiChatWidget(pMainLayout);
-        impl->m_pChatWidget->setObserver(this);
-        pMainLayout->addStretchWidget(impl->m_pChatWidget, 1, tkb::WAC_FILL);
+        // ── 左侧对话历史侧边栏 ──────────────────────────────────
+        tkb::CWidget* pHistoryPanel = new tkb::CWidget(QString(), pMainLayout);
+        pHistoryPanel->setFixedWidth(200);
+        pHistoryPanel->setObjectName("ai_history_panel");
+        pHistoryPanel->setStyleSheet(QStringLiteral(
+            "QWidget#ai_history_panel {"
+            "  background-color: #131316;"
+            "  border-right: 2px solid %1;"
+            "}")
+            .arg(TK_CLR(tkb::CLR_PrimaryNormal).name()));
 
-        // 右侧 AI 洞察面板（固定宽度）
-        impl->m_pInsightPanel = new tkb::CAiInsightPanel(pMainLayout);
+        QVBoxLayout* pHistoryLayout = new QVBoxLayout(pHistoryPanel);
+        pHistoryLayout->setContentsMargins(8, 10, 8, 8);
+        pHistoryLayout->setSpacing(6);
+
+        // 标题
+        tkb::CLabel* pHistoryTitle = new tkb::CLabel(QStringLiteral("对话历史"), pHistoryPanel);
+        pHistoryTitle->setStyleSheet(QStringLiteral(
+            "QLabel { color: %1; font-size: 11px; font-weight: bold;"
+            "  background: transparent; border: none; padding-left: 4px; }")
+            .arg(TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
+        pHistoryLayout->addWidget(pHistoryTitle);
+
+        // 新对话按钮
+        tkb::CPushButton* pNewChatBtn = new tkb::CPushButton(9401, pHistoryPanel);
+        pNewChatBtn->setText(QStringLiteral("+ 新对话"));
+        pNewChatBtn->setObjectName("ai_new_chat_btn");
+        pNewChatBtn->setCursor(Qt::PointingHandCursor);
+        pNewChatBtn->setFixedHeight(32);
+        pNewChatBtn->setStyleSheet(QStringLiteral(
+            "QPushButton {"
+            "  background-color: %1; border: 1px solid %2; border-radius: 6px;"
+            "  color: %3; font-size: 13px; font-weight: bold; padding-left: 12px;"
+            "  text-align: left;"
+            "}"
+            "QPushButton:hover {"
+            "  background-color: %4; border: 1px solid %5; color: %5;"
+            "}"
+            "QPushButton:pressed {"
+            "  background-color: %5; color: white;"
+            "}")
+            .arg(TK_CLR(tkb::CLR_BasicBase).name(),
+                 TK_CLR(tkb::CLR_BasicBorder).name(),
+                 TK_CLR(tkb::CLR_TXT_Normal).name(),
+                 TK_CLR(tkb::CLR_BasicHover).name(),
+                 TK_CLR(tkb::CLR_PrimaryNormal).name()));
+        pHistoryLayout->addWidget(pNewChatBtn);
+
+        // 分隔线
+        tkb::CFrame* pHistDivider = new tkb::CFrame(pHistoryPanel);
+        pHistDivider->setFixedHeight(1);
+        pHistDivider->setStyleSheet(QStringLiteral(
+            "QFrame { background-color: %1; border: none; }")
+            .arg(TK_CLR(tkb::CLR_BasicBorder).name()));
+        pHistoryLayout->addWidget(pHistDivider);
+
+        // 历史列表
+        impl->m_pHistoryList = new tkb::CListWidget(pHistoryPanel);
+        impl->m_pHistoryList->setObjectName("ai_history_list");
+        impl->m_pHistoryList->setStyleSheet(QStringLiteral(
+            "QListWidget { background-color: %1; border: 1px solid %2; border-radius: 6px; outline: none; }"
+            "QListWidget::item { padding: 8px 10px; border-radius: 4px; margin: 1px 0px;"
+            "  color: %3; font-size: 12px; }"
+            "QListWidget::item:selected { background-color: %4; color: %5; }"
+            "QListWidget::item:hover { background-color: %6; }"
+            "QScrollBar:vertical { background: transparent; width: 4px; }"
+            "QScrollBar::handle:vertical { background: %7; border-radius: 2px; min-height: 30px; }")
+            .arg(TK_CLR(tkb::CLR_BasicBase).name(),
+                 TK_CLR(tkb::CLR_BasicBorder).name(),
+                 TK_CLR(tkb::CLR_TXT_DetailsNormal).name(),
+                 TK_CLR(tkb::CLR_PrimaryNormal).name(),
+                 TK_CLR(tkb::CLR_TXT_InvertNormal).name(),
+                 TK_CLR(tkb::CLR_BasicHover).name(),
+                 TK_CLR(tkb::CLR_ScrollBarHandle).name()));
+        pHistoryLayout->addWidget(impl->m_pHistoryList, 1);
+
+        pMainLayout->addFixedWidget(pHistoryPanel, tkb::WAC_FILL);
+
+        // ── 中间 AI 对话窗口 ────────────────────────────────────
+        m_pAiChat = new tkb::CAiChatView(pMainLayout);
+        pMainLayout->addStretchWidget(m_pAiChat, 1, tkb::WAC_FILL);
+
+        // ── 右侧 AI 洞察面板 ────────────────────────────────────
+        impl->m_pInsightPanel = new tkb::CAiInsightView(pMainLayout);
         impl->m_pInsightPanel->setTitle(QStringLiteral("AI 交易洞察"));
         impl->m_pInsightPanel->setContent(QStringLiteral(
             "<p style='color:%1; font-size:13px;'><b>AI 引擎初始化中...</b></p>"
@@ -271,11 +617,33 @@ namespace tkc
 
         setInnerStretchWidget(pMainLayout);
 
+        // ── 连接信号 ────────────────────────────────────────────
+        connect(pNewChatBtn, &tkb::CPushButton::clicked, this, [this]() {            newConversation();
+        });
+
+        connect(impl->m_pHistoryList, &tkb::CListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+            r_int32 nIndex = impl->m_pHistoryList->row(item);
+            switchConversation(nIndex);
+        });
+
         // 初始化 AiEngine
-        impl->m_pAiEngine = new CAiEngine();
-        if (impl->m_pAiEngine->initialize())
+        impl->m_pContextManager = new CAiContextManager();
+        setupAiChat(m_pAiChat, CAiEngine::instance());
+        if (m_pAiEngine)
         {
-            LOGI("[AI] === AiEngine Init Complete ===");
+            // 从 CUserSettings 加载自定义模型
+            loadCustomModelFromSettings();
+
+            // 恢复上次选择的模型
+            {
+                tksc::CUserSettings* pSettings = tksc::CUserSettings::instance();
+                if (pSettings && m_pAiChat && m_pAiEngine)
+                {
+                    r_int32 nSavedModel = pSettings->getInt("ai", "current_model", tkb::AI_MODEL_AUTO);
+                    m_pAiChat->setCurrentModel(nSavedModel);
+                    m_pAiEngine->setModel(nSavedModel);
+                }
+            }
             impl->m_pInsightPanel->setContent(QStringLiteral(
                 "<p style='color:%1; font-size:13px;'><b>✅ AI 引擎已就绪</b></p>"
                 "<hr style='border:none; border-top:1px solid %2;'/>"
@@ -305,6 +673,116 @@ namespace tkc
                 "<p style='color:%2; font-size:11px;'>请检查 AI 引擎配置和网络连接</p>")
                 .arg(TK_CLR(tkb::CLR_Price_Down).name(),
                      TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
+        }
+    }
+
+    void CAiPanelManager::newConversation()
+    {
+        // 保存当前对话到历史列表
+        saveCurrentConversation();
+
+        // 清空 UI 和上下文
+        if (m_pAiChat)
+            m_pAiChat->clearMessages();
+        if (impl->m_pContextManager)
+            impl->m_pContextManager->clear();
+
+        impl->m_nCurrentConvIndex = -1;
+        updateHistoryList();
+        LOGI("[AI] new conversation started");
+    }
+
+    void CAiPanelManager::switchConversation(r_int32 nIndex)
+    {
+        if (nIndex < 0 || nIndex >= impl->m_vConversations.size())
+            return;
+
+        // 保存当前对话
+        saveCurrentConversation();
+
+        // 加载选中的对话
+        const SConversation& conv = impl->m_vConversations[nIndex];
+
+        if (m_pAiChat)
+        {
+            m_pAiChat->clearMessages();
+            for (const SAiMessage& msg : conv.m_vMessages)
+            {
+                if (msg.m_nRole == ENG_ROLE_USER)
+                    m_pAiChat->appendUserMessage(msg.m_qsContent);
+                else if (msg.m_nRole == ENG_ROLE_ASSISTANT)
+                    m_pAiChat->appendAssistantMessage(msg.m_qsContent);
+            }
+        }
+
+        // 恢复上下文
+        if (impl->m_pContextManager)
+        {
+            impl->m_pContextManager->clear();
+            for (const SAiMessage& msg : conv.m_vMessages)
+                impl->m_pContextManager->addMessage(msg.m_nRole, msg.m_qsContent);
+        }
+
+        impl->m_nCurrentConvIndex = nIndex;
+        LOGI("[AI] switched to conversation: {}", conv.m_qsTitle.toStdString());
+    }
+
+    void CAiPanelManager::saveCurrentConversation()
+    {
+        if (!impl->m_pContextManager)
+            return;
+
+        std::vector<SAiMessage> vHistory = impl->m_pContextManager->getHistory(999);
+        if (vHistory.empty())
+            return;
+
+        SConversation conv;
+        conv.m_createdTime = QDateTime::currentDateTime();
+
+        // 标题取第一条用户消息
+        for (const SAiMessage& msg : vHistory)
+        {
+            if (msg.m_nRole == ENG_ROLE_USER)
+            {
+                conv.m_qsTitle = msg.m_qsContent;
+                if (conv.m_qsTitle.length() > 20)
+                    conv.m_qsTitle = conv.m_qsTitle.left(20) + "...";
+                break;
+            }
+        }
+        if (conv.m_qsTitle.isEmpty())
+            conv.m_qsTitle = QStringLiteral("对话 ") + QString::number(impl->m_vConversations.size() + 1);
+
+        conv.m_vMessages = std::move(vHistory);
+
+        if (impl->m_nCurrentConvIndex >= 0 && impl->m_nCurrentConvIndex < impl->m_vConversations.size())
+            impl->m_vConversations[impl->m_nCurrentConvIndex] = std::move(conv);
+        else
+        {
+            impl->m_vConversations.prepend(std::move(conv));
+            impl->m_nCurrentConvIndex = 0;
+        }
+
+        updateHistoryList();
+    }
+
+    void CAiPanelManager::updateHistoryList()
+    {
+        if (!impl->m_pHistoryList)
+            return;
+
+        impl->m_pHistoryList->clear();
+        for (r_int32 i = 0; i < impl->m_vConversations.size(); ++i)
+        {
+            const SConversation& conv = impl->m_vConversations[i];
+            QString qsDisplay = conv.m_qsTitle;
+            if (qsDisplay.isEmpty())
+                qsDisplay = QStringLiteral("对话 ") + QString::number(i + 1);
+
+            tkb::CListWidgetItem* pItem = new tkb::CListWidgetItem(qsDisplay);
+            if (i == impl->m_nCurrentConvIndex)
+                pItem->setSelected(true);
+            impl->m_pHistoryList->addItem(pItem);
         }
     }
 }

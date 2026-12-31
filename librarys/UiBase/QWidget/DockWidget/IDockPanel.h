@@ -21,6 +21,7 @@
 #include "CAutoHideTab.h"
 #include "IDockableWidget.h"
 #include <QWidget/BaseWidget/CFrame.h>
+#include <QtWidgets/qsplitter.h>
 
 QT_FORWARD_DECLARE_CLASS(QXmlStreamWriter)
 

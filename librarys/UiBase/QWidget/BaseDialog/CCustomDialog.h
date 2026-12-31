@@ -49,11 +49,15 @@ namespace tkb
         // 设置是否绘制窗口外边框（关闭后由子类自行绘制）
         void setBorderVisible(bool bVisible);
 
+        // 设置边框颜色 (默认取主题 CLR_BasicBorder)
+        void setBorderColor(const QColor& color);
+
     protected:
         void paintEvent(QPaintEvent* e);
 
         CJiuGongImage*                                  m_pBackImg;
         QColor                                          m_backgroundColor;    // 背景色
+        QColor                                          m_borderColor;        // 边框色
         QPixmap                                         m_cachePixmap;        // 缓存的绘制结果
         EImagePosition                                  m_imagePosition;      // 图片位置
         r_int32                                             m_nImageSize;         // 图片尺寸（高度或宽度）

@@ -18,9 +18,9 @@ namespace tkb
 
 namespace tkc
 {
-    TK_CLS_ADV_DECL(CMainNavigationWidget);
+    TK_CLS_ADV_DECL(CMainNavView);
     TK_CLS_ADV_DECL(CMainTitleBar);
-    TK_CLS_ADV_DECL(CStatusBarManager);
+    TK_CLS_ADV_DECL(CStatusBarView);
     class CGlobalSearchDialog;
 
     class CMainWindow : public tkb::IDockWindow
@@ -58,13 +58,13 @@ namespace tkc
         tkb::CWidgetList*                                      m_pMainWidgetList;
         tkb::CWidgetList*                                      m_pContentWidgetList;
 
-        CMainNavigationWidget*                                 m_pMainNavigationWidget;
+        CMainNavView*                                          m_pMainNavigationWidget;
         CMainTitleBar*                                         m_pMainTitleBar;
-        CStatusBarManager*                                     m_pStatusBar;
+        CStatusBarView*                                        m_pStatusBar;
 
         QStackedLayout*                                        m_pCentralLayout;
-        tkb::IDockManager*                                  m_pCurrentDockPanel;
-        map<r_int32, tkb::IDockManager*>                        m_mapPanelManager;
+        tkb::IDockManager*                                     m_pCurrentDockPanel;
+        map<r_int32, tkb::IDockManager*>                       m_mapPanelManager;
     };
 }
 

@@ -1,4 +1,5 @@
 #include "CRiskRulePosition.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -58,7 +59,7 @@ namespace tkc
         // --- Check single-stock position ratio ---
         // Find existing position for this symbol and compute post-order market value.
         r_float64 fSymbolMarketValue = 0.0;
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             if (sPos.m_qsSymbol == sOrder.m_qsSymbol)
             {
@@ -105,7 +106,7 @@ namespace tkc
             return sResult;
         }
 
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             r_float64 fRatio = sPos.m_fMarketValue / sContext.m_fTotalAsset;
             if (fRatio > m_fMaxRatio)

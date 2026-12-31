@@ -1,11 +1,8 @@
 ﻿#include "CHpfStockListTableModel.h"
 
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteMeta.h>
-
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
-#include <utils/Func/CMathex.h>
 #include <utils_ui/commonFunc.h>
 
 namespace tkc
@@ -161,6 +158,21 @@ namespace tkc
     tkb::EThemeColor CHpfStockListTableModel::getBackgroundColor(r_int32 nRowIndex) const
     {
         return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt;
+    }
+
+    tkb::EThemeColor CHpfStockListTableModel::getHoverColor() const
+    {
+        return tkb::CLR_Quote_Hover;
+    }
+
+    tkb::EThemeColor CHpfStockListTableModel::getSelectedColor() const
+    {
+        return tkb::CLR_Quote_SelectedRow;
+    }
+
+    tkb::EThemeColor CHpfStockListTableModel::getHeaderBackgroundColor() const
+    {
+        return tkb::CLR_Quote_Strip;
     }
 
     bool CHpfStockListTableModel::isCustomSort() const

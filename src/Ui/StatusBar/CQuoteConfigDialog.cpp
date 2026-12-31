@@ -1,37 +1,29 @@
-﻿#include "CQuoteConfigDialog.h"
-#include "CStatusBarManager.h"
-#include <UiResource/CThemeDef.h>
-#include <UiResource/CThemeManager.h>
-#include <QWidget/BaseWidget/CPushButton.h>
+#include "CQuoteConfigDialog.h"
+#include "CStatusBarView.h"
 #include <Client/ClientManager/CClientManager.h>
 #include <Client/ClientManager/CDataInitializer.h>
 #include <Client/ClientManager/QuoteSourceTypes.h>
 #include <Env/CUserSettings.h>
-#include <QTabWidget>
-#include <QTabBar>
-#include <QStyle>
-#include <QTableWidget>
-#include <QTableWidgetItem>
-#include <QHeaderView>
-#include <QListWidget>
-#include <QListWidgetItem>
-#include <QRadioButton>
-#include <QButtonGroup>
-#include <QLabel>
-#include <QFrame>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QPushButton>
+#include <QWidget/BaseWidget/CButtonGroup.h>
 #include <QWidget/BaseWidget/CCheckBox.h>
-#include <QScrollArea>
-#include <QDialog>
-#include <QLineEdit>
-#include <QFormLayout>
-#include <QDialogButtonBox>
-#include <QIntValidator>
-#include <QPointer>
-#include <QPainter>
-#include <functional>
+#include <QWidget/BaseWidget/CFrame.h>
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CIconButton.h>
+#include <QWidget/BaseWidget/CLineEdit.h>
+#include <QWidget/BaseWidget/CListWidget.h>
+#include <QWidget/BaseWidget/CListWidgetItem.h>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CRadioButton.h>
+#include <QWidget/BaseWidget/CScrollArea.h>
+#include <QWidget/BaseWidget/CTabWidget.h>
+#include <QWidget/BaseWidget/CTableWidget.h>
+#include <QWidget/BaseWidget/CTableWidgetItem.h>
+#include <QWidget/BaseWidget/CWidget.h>
+#include <UiResource/CThemeDef.h>
+#include <UiResource/CThemeManager.h>
+#include <QtWidgets/qformlayout.h>
+#include <QtWidgets/qheaderview.h>
+#include <QtWidgets/qdialog.h>
 
 namespace tkc
 {
@@ -73,95 +65,126 @@ namespace tkc
 
     static const r_int32 kDialogW = 1030;
     static const r_int32 kDialogH = 600;
-    static const r_int32 kTitleH  = 40;
+    static const r_int32 kTitleH  = 56;
     static const r_int32 kLeftW   = 100;
     static const r_int32 kRightW  = 220;   // 右侧市场订阅面板宽度
 
-    static const char* kszStyleSheet = R"(
-        QListWidget#quote_cfg_provider_list {
-            border: none; background-color: transparent; outline: none; padding: 8px 0px;
-        }
-        QListWidget#quote_cfg_provider_list::item {
-            padding: 10px 16px; color: #475569; border-left: 3px solid transparent;
-        }
-        QListWidget#quote_cfg_provider_list::item:hover { color: #0F172A; background-color: #F1F5F9; }
-        QListWidget#quote_cfg_provider_list::item:selected {
-            color: #409EFF; border-left: 3px solid #409EFF; background-color: #ECF5FF; font-weight: 500;
-        }
-        QTabWidget::pane { border: none; background-color: transparent; top: -1px; }
-        QTabBar::tab {
-            background: transparent; color: #475569; padding: 6px 18px;
-            border: none; border-bottom: 2px solid transparent; margin-right: 4px;
-        }
-        QTabBar::tab:hover { color: #0F172A; }
-        QTabBar::tab:selected { color: #409EFF; border-bottom: 2px solid #409EFF; }
-        QTableWidget {
-            border: none; background-color: transparent; gridline-color: #F1F5F9;
-            outline: none; selection-background-color: #ECF5FF; selection-color: #409EFF;
-        }
-        QHeaderView::section {
-            background-color: transparent; color: #475569; padding: 6px 8px;
-            border: none; border-bottom: 1px solid #E2E8F0; font-weight: 500;
-        }
-        QTableWidget::item { padding: 4px 4px; }
-        QLineEdit {
-            border: 1px solid #E2E8F0; border-radius: 6px; background-color: #FFFFFF;
-            padding: 0px 6px; color: #0F172A; selection-background-color: #409EFF;
-        }
-        QLineEdit:hover { border: 1px solid #CBD5E1; }
-        QLineEdit:focus { border: 1px solid #409EFF; }
-        QPushButton#quote_cfg_btn_connect {
-            border: 1px solid #22C55E; border-radius: 4px; background-color: #F0FDF4; color: #16A34A; padding: 2px 6px;
-        }
-        QPushButton#quote_cfg_btn_connect:hover { background-color: #DCFCE7; }
-        QPushButton#quote_cfg_btn_connect:pressed { background-color: #BBF7D0; }
-        QPushButton#quote_cfg_btn_connect:disabled { border-color: #E2E8F0; color: #CBD5E1; background-color: #F8FAFC; }
-        QPushButton#quote_cfg_btn_connecting {
-            border: 1px solid #F59E0B; border-radius: 4px; background-color: #FFFBEB; color: #D97706; padding: 2px 6px;
-        }
-        QPushButton#quote_cfg_btn_connecting:disabled { border-color: #F59E0B; color: #D97706; background-color: #FFFBEB; }
-        QPushButton#quote_cfg_btn_disconnect {
-            border: 1px solid #F59E0B; border-radius: 4px; background-color: #FFFBEB; color: #D97706; padding: 2px 6px;
-        }
-        QPushButton#quote_cfg_btn_disconnect:hover { background-color: #FEF3C7; }
-        QPushButton#quote_cfg_btn_disconnect:pressed { background-color: #FDE68A; }
-        QPushButton#quote_cfg_btn_edit {
-            border: 1px solid #409EFF; border-radius: 4px; background-color: #ECF5FF; color: #2563EB; padding: 2px 6px;
-        }
-        QPushButton#quote_cfg_btn_edit:hover { background-color: #DBEAFE; }
-        QPushButton#quote_cfg_btn_edit:pressed { background-color: #BFDBFE; }
-        QPushButton#quote_cfg_btn_delete {
-            border: 1px solid #EF4444; border-radius: 4px; background-color: #FEF2F2; color: #DC2626; padding: 2px 6px;
-        }
-        QPushButton#quote_cfg_btn_delete:hover { background-color: #FEE2E2; }
-        QPushButton#quote_cfg_btn_delete:pressed { background-color: #FECACA; }
-        QPushButton#quote_cfg_btn_add {
-            border: 1px dashed #CBD5E1; border-radius: 6px; background-color: #F8FAFC; color: #64748B; padding: 8px 24px;
-        }
-        QPushButton#quote_cfg_btn_add:hover { border: 1px dashed #409EFF; color: #409EFF; background-color: #ECF5FF; }
-        QPushButton#quote_cfg_btn_save {
-            border: none; border-radius: 6px; background-color: #2563EB; color: #FFFFFF;
-            font-size: 10pt; font-weight: 600; padding: 6px 16px;
-        }
-        QPushButton#quote_cfg_btn_save:hover { background-color: #1D4ED8; }
-        QPushButton#quote_cfg_btn_save:pressed { background-color: #1E40AF; }
-        QRadioButton { color: #475569; spacing: 6px; background: transparent; }
-        QRadioButton::indicator { width: 14px; height: 14px; }
-        QLabel { color: #475569; background: transparent; }
-        QFrame#quote_cfg_sep { background-color: #E2E8F0; max-height: 1px; }
-        QFrame#quote_cfg_vline { background-color: #E2E8F0; max-width: 1px; }
-        QWidget#quote_cfg_market_status_panel { background-color: transparent; border: none; }
-        QLabel#quote_cfg_market_status_title { color: #0F172A; font-weight: 600; padding: 4px 0px 6px 0px; }
-        QLabel#quote_cfg_market_dot { font-size: 11pt; }
-        QLabel#quote_cfg_market_name { color: #334155; font-size: 10pt; }
-        QLabel#quote_cfg_market_status_text { color: #94A3B8; font-size: 9pt; }
-        QScrollArea#quote_cfg_market_scroll { background-color: transparent; border: none; }
-        QWidget#quote_cfg_market_content { background-color: transparent; }
-        QLabel#quote_cfg_market_grp_title { color: #0F172A; font-weight: 700; font-size: 10pt; padding: 10px 8px 4px 8px; }
-        QWidget#quote_cfg_market_row { border-radius: 4px; }
-        QWidget#quote_cfg_market_row:hover { background-color: #F1F5F9; }
-        QLabel#quote_cfg_market_status { font-size: 9pt; background: transparent; }
-    )";
+    // 主题感知样式表 — 与消息面板配色保持一致
+    static QString buildStyleSheet(bool bDark)
+    {
+        // 与 MessageDialogView.qml 对齐的色值
+        const QString clrText      = bDark ? "#E2E8F0" : "#1E293B";
+        const QString clrTextMuted = bDark ? "#64748B" : "#64748B";
+        const QString clrHover     = bDark ? "#1E2838" : "#F1F5F9";
+        const QString clrBorder    = bDark ? "#2D3748" : "#E2E8F0";
+        const QString clrInputBg   = bDark ? "#161E2E" : "#FFFFFF";
+        const QString clrAccent    = "#409EFF";
+        const QString clrAccentBg  = bDark ? "#1A2A3A" : "#ECF5FF";
+        const QString clrGrid      = bDark ? "#2D3748" : "#F1F5F9";
+        const QString clrConnBg    = bDark ? "#0D2818" : "#F0FDF4";
+
+        // 左侧菜单背景色 = 标题栏色, 与内容区区分
+        const QColor* pClrSide = TK_COLOR(tkb::CLR_Dialog_TitleBar);
+        QString clrSideBg = pClrSide ? pClrSide->name() : "#E8ECF1";
+
+        QString ss = QString(R"(
+            QListWidget#quote_cfg_provider_list {
+                border: none; background-color: @sidebg; outline: none; padding: 8px 0px;
+            }
+            QListWidget#quote_cfg_provider_list::item {
+                padding: 10px 16px; color: @muted; border-left: 3px solid transparent;
+            }
+            QListWidget#quote_cfg_provider_list::item:hover { color: @text; background-color: @hover; }
+            QListWidget#quote_cfg_provider_list::item:selected {
+                color: @accent; border-left: 3px solid @accent; background-color: @accentbg; font-weight: 500;
+            }
+            QTabWidget::pane { border: none; background-color: transparent; top: -1px; }
+            QTabBar::tab {
+                background: transparent; color: @muted; padding: 6px 18px;
+                border: none; border-bottom: 2px solid transparent; margin-right: 4px;
+            }
+            QTabBar::tab:hover { color: @text; }
+            QTabBar::tab:selected { color: @accent; border-bottom: 2px solid @accent; }
+            QTableWidget {
+                border: none; background-color: transparent; gridline-color: @grid;
+                outline: none; selection-background-color: @accentbg; selection-color: @accent;
+            }
+            QHeaderView::section {
+                background-color: transparent; color: @muted; padding: 6px 8px;
+                border: none; border-bottom: 1px solid @border; font-weight: 500;
+            }
+            QTableWidget::item { padding: 4px 4px; }
+            QLineEdit {
+                border: 1px solid @border; border-radius: 6px; background-color: @inputbg;
+                padding: 0px 6px; color: @text; selection-background-color: @accent;
+            }
+            QLineEdit:hover { border: 1px solid @border; }
+            QLineEdit:focus { border: 1px solid @accent; }
+            QPushButton#quote_cfg_btn_connect {
+                border: 1px solid #22C55E; border-radius: 4px; background-color: @connbg; color: #16A34A; padding: 2px 6px;
+            }
+            QPushButton#quote_cfg_btn_connect:hover { background-color: #DCFCE7; }
+            QPushButton#quote_cfg_btn_connect:pressed { background-color: #BBF7D0; }
+            QPushButton#quote_cfg_btn_connect:disabled { border-color: @border; color: @muted; background-color: transparent; }
+            QPushButton#quote_cfg_btn_connecting {
+                border: 1px solid #F59E0B; border-radius: 4px; background-color: #FFFBEB; color: #D97706; padding: 2px 6px;
+            }
+            QPushButton#quote_cfg_btn_connecting:disabled { border-color: #F59E0B; color: #D97706; background-color: #FFFBEB; }
+            QPushButton#quote_cfg_btn_disconnect {
+                border: 1px solid #F59E0B; border-radius: 4px; background-color: #FFFBEB; color: #D97706; padding: 2px 6px;
+            }
+            QPushButton#quote_cfg_btn_disconnect:hover { background-color: #FEF3C7; }
+            QPushButton#quote_cfg_btn_disconnect:pressed { background-color: #FDE68A; }
+            QPushButton#quote_cfg_btn_edit {
+                border: 1px solid @accent; border-radius: 4px; background-color: @accentbg; color: #2563EB; padding: 2px 6px;
+            }
+            QPushButton#quote_cfg_btn_edit:hover { background-color: @accentbg; }
+            QPushButton#quote_cfg_btn_edit:pressed { background-color: @accentbg; }
+            QPushButton#quote_cfg_btn_delete {
+                border: 1px solid #EF4444; border-radius: 4px; background-color: #FEF2F2; color: #DC2626; padding: 2px 6px;
+            }
+            QPushButton#quote_cfg_btn_delete:hover { background-color: #FEE2E2; }
+            QPushButton#quote_cfg_btn_delete:pressed { background-color: #FECACA; }
+            QPushButton#quote_cfg_btn_add {
+                border: 1px dashed @border; border-radius: 6px; background-color: transparent; color: @muted; padding: 8px 24px;
+            }
+            QPushButton#quote_cfg_btn_add:hover { border: 1px dashed @accent; color: @accent; background-color: @accentbg; }
+            QPushButton#quote_cfg_btn_save {
+                border: none; border-radius: 6px; background-color: #2563EB; color: #FFFFFF;
+                font-size: 10pt; font-weight: 600; padding: 6px 16px;
+            }
+            QPushButton#quote_cfg_btn_save:hover { background-color: #1D4ED8; }
+            QPushButton#quote_cfg_btn_save:pressed { background-color: #1E40AF; }
+            QRadioButton { color: @muted; spacing: 6px; background: transparent; }
+            QRadioButton::indicator { width: 14px; height: 14px; }
+            QLabel { color: @muted; background: transparent; }
+            QFrame#quote_cfg_sep { background-color: @border; max-height: 1px; }
+            QFrame#quote_cfg_vline { background-color: @border; max-width: 1px; }
+            QWidget#quote_cfg_market_status_panel { background-color: transparent; border: none; }
+            QLabel#quote_cfg_market_status_title { color: @text; font-weight: 600; padding: 4px 0px 6px 0px; }
+            QLabel#quote_cfg_market_dot { font-size: 11pt; }
+            QLabel#quote_cfg_market_name { color: @text; font-size: 10pt; }
+            QLabel#quote_cfg_market_status_text { color: @muted; font-size: 9pt; }
+            QScrollArea#quote_cfg_market_scroll { background-color: transparent; border: none; }
+            QWidget#quote_cfg_market_content { background-color: transparent; }
+            QLabel#quote_cfg_market_grp_title { color: @text; font-weight: 700; font-size: 10pt; padding: 10px 8px 4px 8px; }
+            QWidget#quote_cfg_market_row { border-radius: 4px; }
+            QWidget#quote_cfg_market_row:hover { background-color: @hover; }
+            QLabel#quote_cfg_market_status { font-size: 9pt; background: transparent; }
+        )");
+
+        ss.replace("@sidebg",   clrSideBg)
+          .replace("@text",     clrText)
+          .replace("@muted",    clrTextMuted)
+          .replace("@hover",    clrHover)
+          .replace("@border",   clrBorder)
+          .replace("@inputbg",  clrInputBg)
+          .replace("@accentbg", clrAccentBg)   // 先于 @accent 替换
+          .replace("@accent",   clrAccent)
+          .replace("@grid",     clrGrid)
+          .replace("@connbg",   clrConnBg);
+        return ss;
+    }
 
     // 操作列按钮组：nConnState 0=未连接,1=连接中,2=已连接 (按钮文本与状态列一致)
     static QWidget* createOpWidget(r_int32 nRow, bool bCentralized, r_int32 nConnState, bool bCanConnect,
@@ -169,7 +192,8 @@ namespace tkc
                                    std::function<void(r_int32,bool)> fnEdit,
                                    std::function<void(r_int32,bool)> fnDelete)
     {
-        QWidget* pWidget = new QWidget();
+        tkb::CWidget* pWidget = new tkb::CWidget();
+        pWidget->setBackgroundColor(tkb::CLR_NONE);
         QHBoxLayout* pLayout = new QHBoxLayout(pWidget);
         pLayout->setAlignment(Qt::AlignCenter);
         pLayout->setContentsMargins(4, 0, 4, 0);
@@ -179,10 +203,10 @@ namespace tkc
         QString qsText;
         QString qsObjName;
         bool bConnEnabled = bCanConnect;
-        if (nConnState == CStatusBarManager::QUOTE_ONLINE) {
+        if (nConnState == QUOTE_ONLINE) {
             qsText = QStringLiteral("断开");
             qsObjName = "quote_cfg_btn_disconnect";
-        } else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) {
+        } else if (nConnState == QUOTE_PARTIAL) {
             qsText = QStringLiteral("连接中");
             qsObjName = "quote_cfg_btn_connecting";
             bConnEnabled = false;  // 连接中不可重复点击
@@ -191,22 +215,25 @@ namespace tkc
             qsObjName = "quote_cfg_btn_connect";
         }
 
-        QPushButton* pBtnConn = new QPushButton(qsText);
+        tkb::CPushButton* pBtnConn = new tkb::CPushButton(0, nullptr);
+        pBtnConn->setText(qsText);
         pBtnConn->setObjectName(qsObjName);
         pBtnConn->setFixedHeight(22);
         pBtnConn->setEnabled(bConnEnabled);
 
-        QPushButton* pBtnEdit = new QPushButton(QStringLiteral("编辑"));
+        tkb::CPushButton* pBtnEdit = new tkb::CPushButton(0, nullptr);
+        pBtnEdit->setText(QStringLiteral("编辑"));
         pBtnEdit->setObjectName("quote_cfg_btn_edit");
         pBtnEdit->setFixedHeight(22);
 
-        QPushButton* pBtnDel = new QPushButton(QStringLiteral("删除"));
+        tkb::CPushButton* pBtnDel = new tkb::CPushButton(0, nullptr);
+        pBtnDel->setText(QStringLiteral("删除"));
         pBtnDel->setObjectName("quote_cfg_btn_delete");
         pBtnDel->setFixedHeight(22);
 
-        QObject::connect(pBtnConn, &QPushButton::clicked, pWidget, [nRow,bCentralized,fnToggle]() { fnToggle(nRow,bCentralized); });
-        QObject::connect(pBtnEdit, &QPushButton::clicked, pWidget, [nRow,bCentralized,fnEdit]()   { fnEdit(nRow,bCentralized); });
-        QObject::connect(pBtnDel,  &QPushButton::clicked, pWidget, [nRow,bCentralized,fnDelete]() { fnDelete(nRow,bCentralized); });
+        QObject::connect(pBtnConn, &tkb::CPushButton::clicked, pWidget, [nRow,bCentralized,fnToggle]() { fnToggle(nRow,bCentralized); });
+        QObject::connect(pBtnEdit, &tkb::CPushButton::clicked, pWidget, [nRow,bCentralized,fnEdit]()   { fnEdit(nRow,bCentralized); });
+        QObject::connect(pBtnDel,  &tkb::CPushButton::clicked, pWidget, [nRow,bCentralized,fnDelete]() { fnDelete(nRow,bCentralized); });
 
         pLayout->addWidget(pBtnConn);
         pLayout->addWidget(pBtnEdit);
@@ -215,22 +242,22 @@ namespace tkc
     }
 
     // 状态列: 用 item 的 text+foreground 颜色表示, 不创建 widget
-    static QTableWidgetItem* createStatusItem(r_int32 nConnState)
+    static tkb::CTableWidgetItem* createStatusItem(r_int32 nConnState)
     {
         QString qsText;
         QColor clr;
-        if (nConnState == CStatusBarManager::QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
-        else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
+        if (nConnState == QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
+        else if (nConnState == QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
         else                       { qsText = QStringLiteral("未连接"); clr = QColor("#94A3B8"); }
-        QTableWidgetItem* pItem = new QTableWidgetItem(qsText);
+        tkb::CTableWidgetItem* pItem = new tkb::CTableWidgetItem(qsText);
         pItem->setTextAlignment(Qt::AlignCenter);
         pItem->setForeground(QBrush(clr));
         return pItem;
     }
 
-    static QTableWidgetItem* createCenteredItem(const QString& qsText)
+    static tkb::CTableWidgetItem* createCenteredItem(const QString& qsText)
     {
-        QTableWidgetItem* pItem = new QTableWidgetItem(qsText);
+        tkb::CTableWidgetItem* pItem = new tkb::CTableWidgetItem(qsText);
         pItem->setTextAlignment(Qt::AlignCenter);
         return pItem;
     }
@@ -238,7 +265,7 @@ namespace tkc
     /************************************************************************/
     CQuoteConfigDialog::CQuoteConfigDialog(QWidget* parent)
         : tkb::CCustomDialog(13, 0, "", 15, 38, 15, 38, parent)
-        , m_pBtnClose(nullptr), m_pProviderList(nullptr), m_pProviderGroup(nullptr)
+        , m_pBtnClose(nullptr), m_pTitleBar(nullptr), m_pProviderList(nullptr), m_pProviderGroup(nullptr)
         , m_pModeTabs(nullptr), m_pNormalTable(nullptr), m_pCentralizedTable(nullptr)
         , m_pMarketScroll(nullptr), m_pMarketContent(nullptr), m_pBtnSaveMarkets(nullptr)
         , m_nActiveNormal(-1), m_nActiveCentralized(-1), m_nActiveProvider(tksc::QP_XUNTOU)
@@ -246,7 +273,8 @@ namespace tkc
     {
         setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
         setFixedSize(kDialogW, kDialogH);
-        setBackgroundColor(QColor(0xF8, 0xFA, 0xFC));
+        const QColor* pClrBg = TK_COLOR(tkb::CLR_Dialog_Bg);
+        setBackgroundColor(pClrBg ? *pClrBg : QColor(0xF8, 0xFA, 0xFC));
         setBorderVisible(true);
         setWindowTitle(QStringLiteral("行情源设置"));
         createUi();
@@ -265,30 +293,45 @@ namespace tkc
 
     void CQuoteConfigDialog::createUi()
     {
-        m_pBtnClose = new tkb::CPushButton(ID_BTN_CLOSE,
-            ":/dialog_login/image/svg/Dialog/tk_img_dialog_close.svg", this);
-        m_pBtnClose->setFixedSize(28, 28);
+        m_pBtnClose = new tkb::CIconButton(ID_BTN_CLOSE, tkb::IMG_SystemClose, "", this);
+        m_pBtnClose->setFixedSize(36, 36);
+        m_pBtnClose->setIconMargin(10);
 
-        QWidget* pMain = new QWidget(this);
-        pMain->setObjectName("quote_cfg_main");
-        pMain->setStyleSheet(QString("QWidget#quote_cfg_main { background: transparent; }") + kszStyleSheet);
+        tkb::CWidget* pMain = new tkb::CWidget("quote_cfg_main", this);
+        bool bDark = (TK_THEME() == tkb::MODE_ThemeNighttime);
+        pMain->setBackgroundColor(tkb::CLR_Dialog_Bg);
+        pMain->setStyleSheet(buildStyleSheet(bDark));
 
         QVBoxLayout* pRoot = new QVBoxLayout(pMain);
-        pRoot->setSpacing(8);
-        pRoot->setContentsMargins(20, 0, 20, 0);
+        pRoot->setSpacing(0);
+        pRoot->setContentsMargins(0, 0, 0, 0);
 
-        // 标题
+        // 标题栏容器 (带背景色) — 使用对话框专用配色
+        const QColor* pClrTitleTxt = TK_COLOR(tkb::CLR_Dialog_TitleText);
+        QString clrTitleText = pClrTitleTxt ? pClrTitleTxt->name() : "#1E293B";
+
+        tkb::CWidget* pTitleBar = new tkb::CWidget("quote_cfg_titlebar", pMain);
+        pTitleBar->setFixedHeight(kTitleH);
+        pTitleBar->setBackgroundColor(tkb::CLR_Dialog_TitleBar);
+        pTitleBar->setCursor(Qt::ArrowCursor);
+        pTitleBar->installEventFilter(this);
+        m_pTitleBar = pTitleBar;
+        QHBoxLayout* pTitleLayout = new QHBoxLayout(pTitleBar);
+        pTitleLayout->setContentsMargins(20, 0, 20, 0);
+        pTitleLayout->setSpacing(0);
         {
-            QLabel* pTitle = new QLabel(QStringLiteral("行情源设置"), pMain);
+            tkb::CLabel* pTitle = new tkb::CLabel(QStringLiteral("行情源设置"), pTitleBar);
             QFont f = pTitle->font(); f.setPointSize(13); f.setBold(true);
             pTitle->setFont(f);
-            pTitle->setStyleSheet("color: #0F172A; font-size: 13pt; font-weight: bold; background: transparent;");
-            pTitle->setFixedHeight(kTitleH);
-            pRoot->addWidget(pTitle);
+            pTitle->setStyleSheet(QString("color: %1; font-size: 16pt; font-weight: bold; background: transparent;").arg(clrTitleText));
+            pTitleLayout->addWidget(pTitle);
+            pTitleLayout->addStretch();
         }
+        pRoot->addWidget(pTitleBar);
 
-        QFrame* pSep1 = new QFrame(pMain);
-        pSep1->setObjectName("quote_cfg_sep");
+        // 分隔线
+        tkb::CFrame* pSep1 = new tkb::CFrame(pMain);
+        pSep1->setBackgroundColor(tkb::CLR_Dialog_Separator);
         pSep1->setFrameShape(QFrame::NoFrame);
         pSep1->setFixedHeight(1);
         pRoot->addWidget(pSep1);
@@ -300,41 +343,43 @@ namespace tkc
             pBodyLayout->setContentsMargins(0, 0, 0, 0);
 
             // 左侧服务商列表（切换查看）
-            m_pProviderList = new QListWidget(pMain);
+            m_pProviderList = new tkb::CListWidget(pMain);
             m_pProviderList->setObjectName("quote_cfg_provider_list");
             m_pProviderList->setFixedWidth(kLeftW);
             m_pProviderList->setFocusPolicy(Qt::NoFocus);
-            QListWidgetItem* pItemXT = new QListWidgetItem(QStringLiteral("迅投"));
+            tkb::CListWidgetItem* pItemXT = new tkb::CListWidgetItem(QStringLiteral("迅投"));
             pItemXT->setData(Qt::UserRole, tksc::QP_XUNTOU);
             m_pProviderList->addItem(pItemXT);
             m_pProviderList->setCurrentRow(0);
-            QListWidgetItem* pItemRes = new QListWidgetItem(QStringLiteral("预留"));
+            tkb::CListWidgetItem* pItemRes = new tkb::CListWidgetItem(QStringLiteral("预留"));
             pItemRes->setData(Qt::UserRole, 1);
             pItemRes->setFlags(pItemRes->flags() & ~Qt::ItemIsEnabled & ~Qt::ItemIsSelectable);
             m_pProviderList->addItem(pItemRes);
-            QObject::connect(m_pProviderList, &QListWidget::currentRowChanged, this, [this]() { onProviderViewChanged(); });
+            QObject::connect(m_pProviderList, &tkb::CListWidget::currentRowChanged, this, [this]() { onProviderViewChanged(); });
             pBodyLayout->addWidget(m_pProviderList);
 
             // 淡色竖分隔线（不用很长，固定高度）
-            QFrame* pVLine = new QFrame(pMain);
+            tkb::CFrame* pVLine = new tkb::CFrame(pMain);
             pVLine->setObjectName("quote_cfg_vline");
+            pVLine->setBackgroundColor(tkb::CLR_Dialog_Separator);
             pVLine->setFrameShape(QFrame::NoFrame);
             pVLine->setFixedWidth(1);
             pVLine->setMaximumHeight(360);
             pBodyLayout->addWidget(pVLine);
 
             // 右侧 tab
-            m_pModeTabs = new QTabWidget(pMain);
+            m_pModeTabs = new tkb::CTabWidget(pMain);
             m_pModeTabs->setObjectName("quote_cfg_mode_tabs");
 
             // 普通行情
             {
-                QWidget* pPage = new QWidget(pMain);
+                tkb::CWidget* pPage = new tkb::CWidget(QString(), pMain);
+                pPage->setBackgroundColor(tkb::CLR_Dialog_Bg);
                 QVBoxLayout* pLayout = new QVBoxLayout(pPage);
                 pLayout->setContentsMargins(8, 8, 0, 0);
                 pLayout->setSpacing(0);
 
-                m_pNormalTable = new QTableWidget(0, COL_N_COUNT, pPage);
+                m_pNormalTable = new tkb::CTableWidget(0, COL_N_COUNT, pPage);
                 m_pNormalTable->setObjectName("quote_cfg_normal_table");
                 m_pNormalTable->setHorizontalHeaderLabels(
                     QStringList() << QStringLiteral("名称") << QStringLiteral("地址")
@@ -353,23 +398,25 @@ namespace tkc
                 m_pNormalTable->setSelectionBehavior(QAbstractItemView::SelectRows);
                 m_pNormalTable->setFocusPolicy(Qt::NoFocus);
                 pLayout->addWidget(m_pNormalTable);
-                m_pBtnAddNormal = new QPushButton(QStringLiteral("+ 添加行情源"));
+                m_pBtnAddNormal = new tkb::CPushButton(0, nullptr);
+                m_pBtnAddNormal->setText(QStringLiteral("+ 添加行情源"));
                 m_pBtnAddNormal->setObjectName("quote_cfg_btn_add");
                 m_pBtnAddNormal->setFixedHeight(34);
                 m_pBtnAddNormal->setCursor(Qt::PointingHandCursor);
-                QObject::connect(m_pBtnAddNormal, &QPushButton::clicked, pPage, [this](){ onAddRow(false); });
+                QObject::connect(m_pBtnAddNormal, &tkb::CPushButton::clicked, pPage, [this](){ onAddRow(false); });
                 pLayout->addWidget(m_pBtnAddNormal);
                 m_pModeTabs->addTab(pPage, QStringLiteral("普通行情"));
             }
 
             // 集中行情
             {
-                QWidget* pPage = new QWidget(pMain);
+                tkb::CWidget* pPage = new tkb::CWidget(QString(), pMain);
+                pPage->setBackgroundColor(tkb::CLR_Dialog_Bg);
                 QVBoxLayout* pLayout = new QVBoxLayout(pPage);
                 pLayout->setContentsMargins(8, 8, 0, 0);
                 pLayout->setSpacing(0);
 
-                m_pCentralizedTable = new QTableWidget(0, COL_C_COUNT, pPage);
+                m_pCentralizedTable = new tkb::CTableWidget(0, COL_C_COUNT, pPage);
                 m_pCentralizedTable->setObjectName("quote_cfg_centralized_table");
                 m_pCentralizedTable->setHorizontalHeaderLabels(
                     QStringList() << QStringLiteral("名称") << QStringLiteral("地址")
@@ -390,11 +437,12 @@ namespace tkc
                 m_pCentralizedTable->setSelectionBehavior(QAbstractItemView::SelectRows);
                 m_pCentralizedTable->setFocusPolicy(Qt::NoFocus);
                 pLayout->addWidget(m_pCentralizedTable);
-                m_pBtnAddCentralized = new QPushButton(QStringLiteral("+ 添加行情源"));
+                m_pBtnAddCentralized = new tkb::CPushButton(0, nullptr);
+                m_pBtnAddCentralized->setText(QStringLiteral("+ 添加行情源"));
                 m_pBtnAddCentralized->setObjectName("quote_cfg_btn_add");
                 m_pBtnAddCentralized->setFixedHeight(34);
                 m_pBtnAddCentralized->setCursor(Qt::PointingHandCursor);
-                QObject::connect(m_pBtnAddCentralized, &QPushButton::clicked, pPage, [this](){ onAddRow(true); });
+                QObject::connect(m_pBtnAddCentralized, &tkb::CPushButton::clicked, pPage, [this](){ onAddRow(true); });
                 pLayout->addWidget(m_pBtnAddCentralized);
                 m_pModeTabs->addTab(pPage, QStringLiteral("集中行情"));
             }
@@ -403,8 +451,9 @@ namespace tkc
 
             // 右侧：市场订阅面板 (独立区域, 单独保存)
             {
-                QFrame* pVLineR = new QFrame(pMain);
+                tkb::CFrame* pVLineR = new tkb::CFrame(pMain);
                 pVLineR->setObjectName("quote_cfg_vline");
+                pVLineR->setBackgroundColor(tkb::CLR_Dialog_Separator);
                 pVLineR->setFrameShape(QFrame::NoFrame);
                 pVLineR->setFixedWidth(1);
                 pBodyLayout->addWidget(pVLineR);
@@ -416,56 +465,58 @@ namespace tkc
             pRoot->addLayout(pBodyLayout, 1);
         }
 
-        QFrame* pSep2 = new QFrame(pMain);
-        pSep2->setObjectName("quote_cfg_sep");
+        // 底部分隔线
+        tkb::CFrame* pSep2 = new tkb::CFrame(pMain);
+        pSep2->setBackgroundColor(tkb::CLR_Dialog_Separator);
         pSep2->setFrameShape(QFrame::NoFrame);
         pSep2->setFixedHeight(1);
         pRoot->addWidget(pSep2);
 
-        // 底部：选当前激活服务商 + 关闭按钮
-        {
-            QHBoxLayout* pBottom = new QHBoxLayout();
-            pBottom->setContentsMargins(0, 8, 0, 8);
-            pBottom->setSpacing(20);
+        // 底部容器 (带背景色)
+        tkb::CWidget* pBottomBar = new tkb::CWidget("quote_cfg_bottombar", pMain);
+        pBottomBar->setFixedHeight(52);
+        pBottomBar->setBackgroundColor(tkb::CLR_Dialog_TitleBar);
+        QHBoxLayout* pBottom = new QHBoxLayout(pBottomBar);
+        pBottom->setContentsMargins(20, 8, 20, 8);
+        pBottom->setSpacing(20);
 
-            QLabel* pLbl = new QLabel(QStringLiteral("当前服务商："), pMain);
-            pBottom->addWidget(pLbl);
+        tkb::CLabel* pLbl = new tkb::CLabel(QStringLiteral("当前服务商："), pBottomBar);
+        pBottom->addWidget(pLbl);
 
-            m_pProviderGroup = new QButtonGroup(pMain);
-            m_pProviderGroup->setExclusive(true);
-            QRadioButton* pRadioXT = new QRadioButton(QStringLiteral("迅投"), pMain);
-            pRadioXT->setChecked(true);
-            m_pProviderGroup->addButton(pRadioXT, tksc::QP_XUNTOU);
-            pBottom->addWidget(pRadioXT);
-            QRadioButton* pRadioRes = new QRadioButton(QStringLiteral("预留"), pMain);
-            pRadioRes->setEnabled(false);
-            m_pProviderGroup->addButton(pRadioRes, 1);
-            pBottom->addWidget(pRadioRes);
+        m_pProviderGroup = new tkb::CButtonGroup(pBottomBar);
+        m_pProviderGroup->setExclusive(true);
+        tkb::CRadioButton* pRadioXT = new tkb::CRadioButton(QStringLiteral("迅投"), pBottomBar);
+        pRadioXT->setChecked(true);
+        m_pProviderGroup->addButton(pRadioXT, tksc::QP_XUNTOU);
+        pBottom->addWidget(pRadioXT);
+        tkb::CRadioButton* pRadioRes = new tkb::CRadioButton(QStringLiteral("预留"), pBottomBar);
+        pRadioRes->setEnabled(false);
+        m_pProviderGroup->addButton(pRadioRes, 1);
+        pBottom->addWidget(pRadioRes);
 
-            // 切换激活服务商时刷新表格（非激活服务商禁用连接按钮）
-            QObject::connect(m_pProviderGroup, &QButtonGroup::idToggled, this, [this](r_int32, bool) {
-                r_int32 nNewProvider = m_pProviderGroup->checkedId();
-                if (nNewProvider != m_nActiveProvider) {
-                    m_nActiveProvider = nNewProvider;
-                    bool bCanConnect = true; // 当前只有迅投，始终可连接
-                    refreshRowStates(m_pNormalTable, false, m_nActiveNormal, bCanConnect);
-                    refreshRowStates(m_pCentralizedTable, true, m_nActiveCentralized, bCanConnect);
-                }
-            });
+        // 切换激活服务商时刷新表格（非激活服务商禁用连接按钮）
+        QObject::connect(m_pProviderGroup, &tkb::CButtonGroup::idToggled, this, [this](r_int32, bool) {
+            r_int32 nNewProvider = m_pProviderGroup->checkedId();
+            if (nNewProvider != m_nActiveProvider) {
+                m_nActiveProvider = nNewProvider;
+                bool bCanConnect = true; // 当前只有迅投，始终可连接
+                refreshRowStates(m_pNormalTable, false, m_nActiveNormal, bCanConnect);
+                refreshRowStates(m_pCentralizedTable, true, m_nActiveCentralized, bCanConnect);
+            }
+        });
 
-            pBottom->addStretch();
+        pBottom->addStretch();
 
-            tkb::CPushButton* pBtnClose = new tkb::CPushButton(ID_BTN_CLOSE_BOTTOM, "", pMain);
-            pBtnClose->setText(QStringLiteral("关闭"));
-            pBtnClose->setFixedSize(80, 32);
-            pBtnClose->setRadius(8);
-            pBtnClose->setButtonColor(tkb::CPushButton::CButtonColor(
-                tkb::CLR_PrimaryNormal, tkb::CLR_PrimaryHover, tkb::CLR_PrimaryPress, tkb::CLR_PrimaryPress));
-            pBtnClose->setTextColorKey(tkb::CPushButton::CButtonColor(
-                tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal));
-            pBottom->addWidget(pBtnClose);
-            pRoot->addLayout(pBottom);
-        }
+        tkb::CPushButton* pBtnClose = new tkb::CPushButton(ID_BTN_CLOSE_BOTTOM, "", pBottomBar);
+        pBtnClose->setText(QStringLiteral("关闭"));
+        pBtnClose->setFixedSize(80, 32);
+        pBtnClose->setRadius(8);
+        pBtnClose->setButtonColor(tkb::CPushButton::CButtonColor(
+            tkb::CLR_PrimaryNormal, tkb::CLR_PrimaryHover, tkb::CLR_PrimaryPress, tkb::CLR_PrimaryPress));
+        pBtnClose->setTextColorKey(tkb::CPushButton::CButtonColor(
+            tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal, tkb::CLR_TXT_InvertNormal));
+        pBottom->addWidget(pBtnClose);
+        pRoot->addWidget(pBottomBar);
     }
 
     void CQuoteConfigDialog::resetLayout()
@@ -473,9 +524,13 @@ namespace tkc
         QObjectList children = this->children();
         for (QObject* obj : children) {
             QWidget* pW = qobject_cast<QWidget*>(obj);
-            if (pW && pW->objectName() == "quote_cfg_main") { pW->setGeometry(0,0,width(),height()); break; }
+            if (pW && pW->objectName() == "quote_cfg_main") {
+                // 只覆盖圆角内容区, 留出 13px 边距让对话框背景/边框可见
+                pW->setGeometry(1, 1, width()-2, height()-2);
+                break;
+            }
         }
-        if (m_pBtnClose) { m_pBtnClose->move(width()-34, 6); m_pBtnClose->raise(); }
+        if (m_pBtnClose) { m_pBtnClose->move(width()-36-8, (kTitleH-36)/2); m_pBtnClose->raise(); }
     }
 
     /************************************************************************/
@@ -524,7 +579,7 @@ namespace tkc
         loadFromManager();
     }
 
-    void CQuoteConfigDialog::fillTable(QTableWidget* pTable, bool bCentralized,
+    void CQuoteConfigDialog::fillTable(tkb::CTableWidget* pTable, bool bCentralized,
                                        const std::vector<tksc::QuoteSourceItem>& vItems,
                                        r_int32 nActiveIdx, bool bCanConnect)
     {
@@ -549,7 +604,7 @@ namespace tkc
                 createCenteredItem(qsAddr));
             if (bCentralized) {
                 // 密码不再显示在表格列中, 存储于用户名列的 UserRole
-                QTableWidgetItem* pUserItem = createCenteredItem(QString::fromStdString(item.config.strUser));
+                tkb::CTableWidgetItem* pUserItem = createCenteredItem(QString::fromStdString(item.config.strUser));
                 pUserItem->setData(Qt::UserRole, QString::fromStdString(item.config.strPassword));
                 pTable->setItem(nRow, COL_C_USER, pUserItem);
             }
@@ -561,7 +616,7 @@ namespace tkc
         // 添加行已移到表格外部 (m_pBtnAddNormal / m_pBtnAddCentralized)
     }
 
-    void CQuoteConfigDialog::collectTable(QTableWidget* pTable, bool bCentralized,
+    void CQuoteConfigDialog::collectTable(tkb::CTableWidget* pTable, bool bCentralized,
                                           std::vector<tksc::QuoteSourceItem>& vOut)
     {
         vOut.clear();
@@ -570,8 +625,8 @@ namespace tkc
             tksc::QuoteSourceItem item;
             item.eProvider = tksc::QP_XUNTOU;
             item.nSubMode = bCentralized ? tksc::XTQM_CENTRALIZED : tksc::XTQM_NORMAL;
-            QTableWidgetItem* pName = pTable->item(i, bCentralized?COL_C_NAME:COL_N_NAME);
-            QTableWidgetItem* pAddr = pTable->item(i, bCentralized?COL_C_ADDR:COL_N_ADDR);
+            tkb::CTableWidgetItem* pName = static_cast<tkb::CTableWidgetItem*>(pTable->item(i, bCentralized?COL_C_NAME:COL_N_NAME));
+            tkb::CTableWidgetItem* pAddr = static_cast<tkb::CTableWidgetItem*>(pTable->item(i, bCentralized?COL_C_ADDR:COL_N_ADDR));
             if (pName) item.strName = pName->text().trimmed().toStdString();
             // 地址: 解析 "host:port" 格式, 空则跳过此行
             QString qsAddr = pAddr ? pAddr->text().trimmed() : QString();
@@ -588,7 +643,7 @@ namespace tkc
             item.config.strHost = qsHost.toStdString();
             item.config.nPort = nPort;
             if (bCentralized) {
-                QTableWidgetItem* pUser = pTable->item(i, COL_C_USER);
+                tkb::CTableWidgetItem* pUser = static_cast<tkb::CTableWidgetItem*>(pTable->item(i, COL_C_USER));
                 if (pUser) {
                     item.config.strUser = pUser->text().trimmed().toStdString();
                     // 密码从用户名列的 UserRole 读取 (不再有独立的密码列)
@@ -600,7 +655,7 @@ namespace tkc
         }
     }
 
-    void CQuoteConfigDialog::refreshRowStates(QTableWidget* pTable, bool bCentralized,
+    void CQuoteConfigDialog::refreshRowStates(tkb::CTableWidget* pTable, bool bCentralized,
                                               r_int32 nActiveIdx, bool bCanConnect)
     {
         r_int32 nDataRows = pTable->rowCount();
@@ -610,10 +665,10 @@ namespace tkc
         for (r_int32 i = 0; i < nDataRows; ++i) {
             r_int32 nConnState = computeRowConnState(i, bCentralized);
             // 更新状态列 item (text + 颜色)
-            if (QTableWidgetItem* pStatusItem = pTable->item(i, nStatusCol)) {
+            if (tkb::CTableWidgetItem* pStatusItem = static_cast<tkb::CTableWidgetItem*>(pTable->item(i, nStatusCol))) {
                 QString qsText; QColor clr;
-                if (nConnState == CStatusBarManager::QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
-                else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
+                if (nConnState == QUOTE_ONLINE)      { qsText = QStringLiteral("已连接"); clr = QColor("#22C55E"); }
+                else if (nConnState == QUOTE_PARTIAL) { qsText = QStringLiteral("连接中"); clr = QColor("#F59E0B"); }
                 else                       { qsText = QStringLiteral("未连接"); clr = QColor("#94A3B8"); }
                 pStatusItem->setText(qsText);
                 pStatusItem->setForeground(QBrush(clr));
@@ -621,14 +676,14 @@ namespace tkc
             // 更新操作列按钮 (不重建 widget)
             QWidget* pOld = pTable->cellWidget(i, nOpCol);
             if (!pOld) continue;
-            QList<QPushButton*> buttons = pOld->findChildren<QPushButton*>();
+            QList<tkb::CPushButton*> buttons = pOld->findChildren<tkb::CPushButton*>();
             if (buttons.isEmpty()) continue;
-            QPushButton* pBtnConn = buttons.first();
-            if (nConnState == CStatusBarManager::QUOTE_ONLINE) {
+            tkb::CPushButton* pBtnConn = buttons.first();
+            if (nConnState == QUOTE_ONLINE) {
                 pBtnConn->setText(QStringLiteral("断开"));
                 pBtnConn->setObjectName("quote_cfg_btn_disconnect");
                 pBtnConn->setEnabled(true);
-            } else if (nConnState == CStatusBarManager::QUOTE_PARTIAL) {
+            } else if (nConnState == QUOTE_PARTIAL) {
                 pBtnConn->setText(QStringLiteral("连接中"));
                 pBtnConn->setObjectName("quote_cfg_btn_connecting");
                 pBtnConn->setEnabled(false);
@@ -654,7 +709,7 @@ namespace tkc
         if (!showEditDialog(bCentralized, strName, strHost, strPort, strUser, strPwd))
             return; // 用户取消
 
-        QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
+        tkb::CTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         r_int32 nNewRow = pTable->rowCount();
         pTable->insertRow(nNewRow);
         r_int32 nOpCol = bCentralized ? COL_C_OP : COL_N_OP;
@@ -668,7 +723,7 @@ namespace tkc
         pTable->setItem(nNewRow, nStatusCol, createStatusItem(0));
         if (bCentralized) {
             // 密码不再显示在表格列中, 存储于用户名列的 UserRole
-            QTableWidgetItem* pUserItem = createCenteredItem(strUser);
+            tkb::CTableWidgetItem* pUserItem = createCenteredItem(strUser);
             pUserItem->setData(Qt::UserRole, strPwd);
             pTable->setItem(nNewRow, COL_C_USER, pUserItem);
         }
@@ -682,7 +737,7 @@ namespace tkc
 
     void CQuoteConfigDialog::onDeleteRow(r_int32 nRow, bool bCentralized)
     {
-        QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
+        tkb::CTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         r_int32 nDataRows = pTable->rowCount();
         if (nRow < 0 || nRow >= nDataRows) return;
         if (!bCentralized && nDataRows <= 1) return;
@@ -695,7 +750,7 @@ namespace tkc
 
     void CQuoteConfigDialog::onEditRow(r_int32 nRow, bool bCentralized)
     {
-        QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
+        tkb::CTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         if (nRow < 0 || nRow >= pTable->rowCount()) return;
 
         // 取当前行数据
@@ -713,7 +768,7 @@ namespace tkc
         }
         QString qsUser, qsPwd;
         if (bCentralized) {
-            QTableWidgetItem* pUserItem = pTable->item(nRow, COL_C_USER);
+            tkb::CTableWidgetItem* pUserItem = static_cast<tkb::CTableWidgetItem*>(pTable->item(nRow, COL_C_USER));
             if (pUserItem) {
                 qsUser = pUserItem->text();
                 qsPwd = pUserItem->data(Qt::UserRole).toString();
@@ -728,7 +783,7 @@ namespace tkc
         // 合并 host:port 写回地址列
         if (pTable->item(nRow, nAddr)) pTable->item(nRow, nAddr)->setText(qsHost + QStringLiteral(":") + qsPort);
         if (bCentralized) {
-            QTableWidgetItem* pUserItem = pTable->item(nRow, COL_C_USER);
+            tkb::CTableWidgetItem* pUserItem = static_cast<tkb::CTableWidgetItem*>(pTable->item(nRow, COL_C_USER));
             if (pUserItem) {
                 pUserItem->setText(qsUser);
                 pUserItem->setData(Qt::UserRole, qsPwd);
@@ -743,7 +798,8 @@ namespace tkc
         QDialog dlg(this);
         dlg.setWindowTitle(bCentralized ? QStringLiteral("集中行情源") : QStringLiteral("行情源"));
         dlg.setFixedSize(340, bCentralized ? 220 : 160);
-        dlg.setStyleSheet(QString("QDialog { background-color: #F8FAFC; }") + kszStyleSheet);
+        bool bDarkEdit = (TK_THEME() == tkb::MODE_ThemeNighttime);
+        dlg.setStyleSheet(QString("QDialog { background-color: %1; }").arg(bDarkEdit ? "#0F1521" : "#F8FAFC") + buildStyleSheet(bDarkEdit));
 
         QVBoxLayout* pRoot = new QVBoxLayout(&dlg);
         pRoot->setContentsMargins(20, 16, 20, 16);
@@ -753,20 +809,25 @@ namespace tkc
         pForm->setSpacing(10);
         pForm->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
 
-        QLineEdit editName(strName, &dlg);
-        QLineEdit editHost(strHost, &dlg);
-        QLineEdit editPort(strPort, &dlg);
+        tkb::CLineEdit editName(0, &dlg);
+        editName.setText(strName);
+        tkb::CLineEdit editHost(0, &dlg);
+        editHost.setText(strHost);
+        tkb::CLineEdit editPort(0, &dlg);
+        editPort.setText(strPort);
         editPort.setValidator(new QIntValidator(1, 65535, &dlg));
 
         pForm->addRow(QStringLiteral("名称"), &editName);
         pForm->addRow(QStringLiteral("地址"), &editHost);
         pForm->addRow(QStringLiteral("端口"), &editPort);
 
-        QLineEdit* pEditUser = nullptr;
-        QLineEdit* pEditPwd = nullptr;
+        tkb::CLineEdit* pEditUser = nullptr;
+        tkb::CLineEdit* pEditPwd = nullptr;
         if (bCentralized) {
-            pEditUser = new QLineEdit(strUser, &dlg);
-            pEditPwd = new QLineEdit(strPwd, &dlg);
+            pEditUser = new tkb::CLineEdit(0, &dlg);
+            pEditUser->setText(strUser);
+            pEditPwd = new tkb::CLineEdit(0, &dlg);
+            pEditPwd->setText(strPwd);
             pEditPwd->setEchoMode(QLineEdit::Password);
             pForm->addRow(QStringLiteral("用户名"), pEditUser);
             pForm->addRow(QStringLiteral("密码"), pEditPwd);
@@ -777,7 +838,8 @@ namespace tkc
         QHBoxLayout* pBtnLayout = new QHBoxLayout();
         pBtnLayout->addStretch();
 
-        QPushButton btnOk(QStringLiteral("确定"), &dlg);
+        tkb::CPushButton btnOk(0, &dlg);
+        btnOk.setText(QStringLiteral("确定"));
         btnOk.setStyleSheet(
             "QPushButton { border: none; border-radius: 4px; background-color: #409EFF; "
             "color: #FFFFFF; padding: 4px 18px; }"
@@ -785,20 +847,26 @@ namespace tkc
             "QPushButton:pressed { background-color: #3A8EE6; }");
         btnOk.setFixedSize(72, 28);
 
-        QPushButton btnCancel(QStringLiteral("取消"), &dlg);
-        btnCancel.setStyleSheet(
-            "QPushButton { border: 1px solid #CBD5E1; border-radius: 4px; background-color: #FFFFFF; "
-            "color: #475569; padding: 4px 18px; }"
-            "QPushButton:hover { border-color: #94A3B8; color: #0F172A; }"
-            "QPushButton:pressed { background-color: #F1F5F9; }");
+        tkb::CPushButton btnCancel(0, &dlg);
+        btnCancel.setText(QStringLiteral("取消"));
+        btnCancel.setStyleSheet(QString(
+            "QPushButton { border: 1px solid %1; border-radius: 4px; background-color: %2; "
+            "color: %3; padding: 4px 18px; }"
+            "QPushButton:hover { border-color: #94A3B8; color: %4; }"
+            "QPushButton:pressed { background-color: %5; }")
+            .arg(bDarkEdit ? "#2D3748" : "#CBD5E1")
+            .arg(bDarkEdit ? "#161E2E" : "#FFFFFF")
+            .arg(bDarkEdit ? "#64748B" : "#475569")
+            .arg(bDarkEdit ? "#E2E8F0" : "#1E293B")
+            .arg(bDarkEdit ? "#1E2838" : "#F1F5F9"));
         btnCancel.setFixedSize(72, 28);
 
         pBtnLayout->addWidget(&btnOk);
         pBtnLayout->addWidget(&btnCancel);
         pRoot->addLayout(pBtnLayout);
 
-        QObject::connect(&btnOk, &QPushButton::clicked, &dlg, &QDialog::accept);
-        QObject::connect(&btnCancel, &QPushButton::clicked, &dlg, &QDialog::reject);
+        QObject::connect(&btnOk, &tkb::CPushButton::clicked, &dlg, &QDialog::accept);
+        QObject::connect(&btnCancel, &tkb::CPushButton::clicked, &dlg, &QDialog::reject);
 
         if (dlg.exec() == QDialog::Accepted)
         {
@@ -816,7 +884,7 @@ namespace tkc
 
     void CQuoteConfigDialog::onToggleConnect(r_int32 nRow, bool bCentralized)
     {
-        QTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
+        tkb::CTableWidget* pTable = bCentralized ? m_pCentralizedTable : m_pNormalTable;
         if (nRow < 0 || nRow >= pTable->rowCount()) return;
         // 结束表格编辑状态，提交未保存的单元格内容（防止读到空值崩溃）
         pTable->setCurrentCell(-1, -1);
@@ -915,26 +983,28 @@ namespace tkc
 
     QWidget* CQuoteConfigDialog::createMarketSubscriptionPanel(QWidget* pParent)
     {
-        QWidget* pPanel = new QWidget(pParent);
-        pPanel->setObjectName("quote_cfg_market_panel");
+        tkb::CWidget* pPanel = new tkb::CWidget("quote_cfg_market_panel", pParent);
         pPanel->setFixedWidth(kRightW);
+        pPanel->setBackgroundColor(tkb::CLR_Dialog_Bg);
 
         QVBoxLayout* pLayout = new QVBoxLayout(pPanel);
         pLayout->setContentsMargins(8, 8, 8, 8);
         pLayout->setSpacing(4);
 
-        QLabel* pTitle = new QLabel(QStringLiteral("市场订阅"), pPanel);
+        tkb::CLabel* pTitle = new tkb::CLabel(QStringLiteral("市场订阅"), pPanel);
         pTitle->setObjectName("quote_cfg_market_title");
         pLayout->addWidget(pTitle);
 
-        m_pMarketScroll = new QScrollArea(pPanel);
+        m_pMarketScroll = new tkb::CScrollArea(pPanel);
         m_pMarketScroll->setObjectName("quote_cfg_market_scroll");
         m_pMarketScroll->setWidgetResizable(true);
         m_pMarketScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         m_pMarketScroll->setFrameShape(QFrame::NoFrame);
 
-        m_pMarketContent = new QWidget();
-        m_pMarketContent->setObjectName("quote_cfg_market_content");
+        tkb::CWidget* pMarketContent = new tkb::CWidget();
+        pMarketContent->setObjectName("quote_cfg_market_content");
+        pMarketContent->setBackgroundColor(tkb::CLR_Dialog_Bg);
+        m_pMarketContent = pMarketContent;
         QVBoxLayout* pContentLayout = new QVBoxLayout(m_pMarketContent);
         pContentLayout->setContentsMargins(0, 0, 0, 0);
         pContentLayout->setSpacing(2);
@@ -945,12 +1015,14 @@ namespace tkc
         refreshMarketSubscription();
 
         pLayout->addWidget(m_pMarketScroll, 1);
+        pLayout->addSpacing(12);
 
-        m_pBtnSaveMarkets = new QPushButton(QStringLiteral("保存并初始化"), pPanel);
+        m_pBtnSaveMarkets = new tkb::CPushButton(0, pPanel);
+        m_pBtnSaveMarkets->setText(QStringLiteral("保存并初始化"));
         m_pBtnSaveMarkets->setObjectName("quote_cfg_btn_save");
         m_pBtnSaveMarkets->setFixedHeight(34);
         m_pBtnSaveMarkets->setCursor(Qt::PointingHandCursor);
-        QObject::connect(m_pBtnSaveMarkets, &QPushButton::clicked, pPanel, [this]() {
+        QObject::connect(m_pBtnSaveMarkets, &tkb::CPushButton::clicked, pPanel, [this]() {
             saveMarketSubscription();
         });
         pLayout->addWidget(m_pBtnSaveMarkets);
@@ -980,7 +1052,7 @@ namespace tkc
             const MarketGroup& grp = s_groups[g];
 
             // 分组标题 (纯文字)
-            QLabel* pHeader = new QLabel(QString::fromUtf8(grp.title), m_pMarketContent);
+            tkb::CLabel* pHeader = new tkb::CLabel(QString::fromUtf8(grp.title), m_pMarketContent);
             pHeader->setObjectName("quote_cfg_market_grp_title");
             pContentLayout->addWidget(pHeader);
 
@@ -1004,8 +1076,8 @@ namespace tkc
                     }
                 }
 
-                QWidget* pRow = new QWidget(m_pMarketContent);
-                pRow->setObjectName("quote_cfg_market_row");
+                tkb::CWidget* pRow = new tkb::CWidget("quote_cfg_market_row", m_pMarketContent);
+                pRow->setBackgroundColor(tkb::CLR_NONE);
                 QHBoxLayout* pRowLayout = new QHBoxLayout(pRow);
                 pRowLayout->setContentsMargins(12, 4, 12, 4);
                 pRowLayout->setSpacing(8);
@@ -1018,18 +1090,18 @@ namespace tkc
 
                 // 交易所独立图标 (在名称前面)
                 QString qsName = QString::fromUtf8(rowDef.name);
-                QLabel* pIcon = new QLabel(pRow);
+                tkb::CLabel* pIcon = new tkb::CLabel(pRow);
                 pIcon->setPixmap(drawExchangeIcon(qsName, nExchangeIdx, 16));
                 pRowLayout->addWidget(pIcon);
                 ++nExchangeIdx;
 
-                QLabel* pName = new QLabel(qsName, pRow);
+                tkb::CLabel* pName = new tkb::CLabel(qsName, pRow);
                 pName->setObjectName("quote_cfg_market_name");
                 pRowLayout->addWidget(pName);
 
                 pRowLayout->addStretch();
 
-                QLabel* pStatus = new QLabel(pRow);
+                tkb::CLabel* pStatus = new tkb::CLabel(pRow);
                 pStatus->setObjectName("quote_cfg_market_status");
                 pStatus->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
                 if (bInitialized)
@@ -1144,7 +1216,6 @@ namespace tkc
         return false;
     }
 
-    void CQuoteConfigDialog::paintEvent(QPaintEvent* e) { tkb::CCustomDialog::paintEvent(e); }
     void CQuoteConfigDialog::resizeEvent(QResizeEvent* e) { tkb::CCustomDialog::resizeEvent(e); resetLayout(); }
     void CQuoteConfigDialog::mousePressEvent(QMouseEvent* e) {
         if (e->button()==Qt::LeftButton) { m_bDragging=true; m_dragStartPoint=e->globalPos()-frameGeometry().topLeft(); e->accept(); return; }
@@ -1157,5 +1228,36 @@ namespace tkc
     void CQuoteConfigDialog::mouseReleaseEvent(QMouseEvent* e) {
         if (m_bDragging) { m_bDragging=false; e->accept(); return; }
         tkb::CCustomDialog::mouseReleaseEvent(e);
+    }
+
+    bool CQuoteConfigDialog::eventFilter(QObject* obj, QEvent* e)
+    {
+        // 标题栏拖动: pMain 覆盖整个对话框, mousePressEvent 到不了 dialog,
+        // 通过事件过滤器在标题栏容器上拦截鼠标事件实现拖动
+        if (obj == m_pTitleBar) {
+            if (e->type() == QEvent::MouseButtonPress) {
+                QMouseEvent* me = static_cast<QMouseEvent*>(e);
+                if (me->button() == Qt::LeftButton) {
+                    m_bDragging = true;
+                    m_dragStartPoint = me->globalPos() - frameGeometry().topLeft();
+                    me->accept();
+                    return true;
+                }
+            } else if (e->type() == QEvent::MouseMove) {
+                QMouseEvent* me = static_cast<QMouseEvent*>(e);
+                if (m_bDragging && (me->buttons() & Qt::LeftButton)) {
+                    move(me->globalPos() - m_dragStartPoint);
+                    me->accept();
+                    return true;
+                }
+            } else if (e->type() == QEvent::MouseButtonRelease) {
+                if (m_bDragging) {
+                    m_bDragging = false;
+                    static_cast<QMouseEvent*>(e)->accept();
+                    return true;
+                }
+            }
+        }
+        return tkb::CCustomDialog::eventFilter(obj, e);
     }
 }

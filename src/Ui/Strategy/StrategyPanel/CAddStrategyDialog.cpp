@@ -2,18 +2,12 @@
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CColorCenter.h>
 #include <UiResource/CThemeManager.h>
-
-#include <QtWidgets/qlayout.h>
-#include <QtWidgets/qlabel.h>
-#include <QtWidgets/qlineedit.h>
-#include <QtWidgets/qcombobox.h>
-#include <QtWidgets/qpushbutton.h>
-#include <QtGui/qpalette.h>
+#include <QtWidgets/qdialog.h>
 
 namespace tkc
 {
     CAddStrategyDialog::CAddStrategyDialog(const QStringList& groups, QWidget* parent)
-        : QDialog(parent)
+        : tkb::IBaseDialog(QStringLiteral("新建策略"), QString(), parent)
         , m_pNameEdit(nullptr)
         , m_pGroupCombo(nullptr)
         , m_pDescEdit(nullptr)
@@ -38,7 +32,7 @@ namespace tkc
         pMain->setSpacing(14);
 
         // 标题
-        QLabel* pTitle = new QLabel(QStringLiteral("新建策略"), this);
+        tkb::CLabel* pTitle = new tkb::CLabel(QStringLiteral("新建策略"), this);
         QFont titleFont = pTitle->font();
         titleFont.setPointSize(14);
         titleFont.setBold(true);
@@ -51,32 +45,32 @@ namespace tkc
         pForm->setVerticalSpacing(12);
 
         // 策略名称
-        QLabel* pNameLabel = new QLabel(QStringLiteral("策略名称"), this);
+        tkb::CLabel* pNameLabel = new tkb::CLabel(QStringLiteral("策略名称"), this);
         pNameLabel->setFixedWidth(60);
-        m_pNameEdit = new QLineEdit(this);
+        m_pNameEdit = new tkb::CLineEdit(0, this);
         m_pNameEdit->setText(QStringLiteral("新策略"));
         m_pNameEdit->selectAll();
         pForm->addWidget(pNameLabel, 0, 0);
         pForm->addWidget(m_pNameEdit, 0, 1);
 
         // 分组
-        QLabel* pGroupLabel = new QLabel(QStringLiteral("分组"), this);
+        tkb::CLabel* pGroupLabel = new tkb::CLabel(QStringLiteral("分组"), this);
         pGroupLabel->setFixedWidth(60);
-        m_pGroupCombo = new QComboBox(this);
+        m_pGroupCombo = new tkb::CComboBox(0, this);
         m_pGroupCombo->setEditable(true);
         m_pGroupCombo->addItems(m_groups);
         if (m_groups.isEmpty())
             m_pGroupCombo->addItem(QStringLiteral("默认分组"));
         // 默认选中"默认分组"
-        int defIdx = m_pGroupCombo->findText(QStringLiteral("默认分组"));
+        r_int32 defIdx = m_pGroupCombo->findText(QStringLiteral("默认分组"));
         if (defIdx >= 0) m_pGroupCombo->setCurrentIndex(defIdx);
         pForm->addWidget(pGroupLabel, 1, 0);
         pForm->addWidget(m_pGroupCombo, 1, 1);
 
         // 描述
-        QLabel* pDescLabel = new QLabel(QStringLiteral("描述"), this);
+        tkb::CLabel* pDescLabel = new tkb::CLabel(QStringLiteral("描述"), this);
         pDescLabel->setFixedWidth(60);
-        m_pDescEdit = new QLineEdit(this);
+        m_pDescEdit = new tkb::CLineEdit(0, this);
         m_pDescEdit->setPlaceholderText(QStringLiteral("可选"));
         pForm->addWidget(pDescLabel, 2, 0);
         pForm->addWidget(m_pDescEdit, 2, 1);
@@ -90,12 +84,14 @@ namespace tkc
         QHBoxLayout* pBtnLayout = new QHBoxLayout();
         pBtnLayout->addStretch();
 
-        m_pCancelBtn = new QPushButton(QStringLiteral("取消"), this);
+        m_pCancelBtn = new tkb::CPushButton(0, this);
+        m_pCancelBtn->setText(QStringLiteral("取消"));
         m_pCancelBtn->setFixedSize(72, 30);
         m_pCancelBtn->setCursor(Qt::PointingHandCursor);
         pBtnLayout->addWidget(m_pCancelBtn);
 
-        m_pOkBtn = new QPushButton(QStringLiteral("确定"), this);
+        m_pOkBtn = new tkb::CPushButton(0, this);
+        m_pOkBtn->setText(QStringLiteral("确定"));
         m_pOkBtn->setFixedSize(72, 30);
         m_pOkBtn->setCursor(Qt::PointingHandCursor);
         m_pOkBtn->setDefault(true);
@@ -104,12 +100,12 @@ namespace tkc
         pMain->addLayout(pBtnLayout);
 
         // 连接
-        connect(m_pOkBtn, &QPushButton::clicked, this, [this]() {
+        connect(m_pOkBtn, &tkb::CPushButton::clicked, this, [this]() {
             if (!m_pNameEdit->text().trimmed().isEmpty())
                 accept();
         });
-        connect(m_pCancelBtn, &QPushButton::clicked, this, &QDialog::reject);
-        connect(m_pNameEdit, &QLineEdit::returnPressed, this, [this]() {
+        connect(m_pCancelBtn, &tkb::CPushButton::clicked, this, &QDialog::reject);
+        connect(m_pNameEdit, &tkb::CLineEdit::returnPressed, this, [this]() {
             if (!m_pNameEdit->text().trimmed().isEmpty())
                 accept();
         });

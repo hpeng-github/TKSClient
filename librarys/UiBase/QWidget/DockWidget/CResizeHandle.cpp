@@ -1,4 +1,5 @@
 ﻿#include "CResizeHandle.h"
+#include <QtWidgets/qrubberband.h>
 
 namespace tkb
 {

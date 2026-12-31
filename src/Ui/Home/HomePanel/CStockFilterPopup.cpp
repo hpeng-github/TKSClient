@@ -1,32 +1,21 @@
 ﻿#include "CStockFilterPopup.h"
 
-#include <DataCenter/CMarketStatsCollector.h>
 #include <DataCenter/CFutureStatsCollector.h>
 #include <DataCenter/CInstrumentCenter.h>
+#include <DataCenter/CMarketStatsCollector.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/SecurityCategory.h>
-#include <quoter/QuoteMeta.h>
-
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
 #include <QWidget/BaseTable/CHpfTable.h>
 #include <QWidget/BaseTable/CHpfTableModel.h>
-#include <QWidget/BaseTable/CTableStruct.h>
 #include <QWidget/BaseTable/CTableDef.h>
+#include <QWidget/BaseTable/CTableStruct.h>
 #include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
-#include <utils_ui/qstrings.h>
-#include <utils/Func/CTypes.h>
-#include <utils/Func/CMathex.h>
-
-#include <QPainter>
-#include <QKeyEvent>
-#include <QFocusEvent>
-#include <QScreen>
-#include <QGuiApplication>
+#include <quoter/QuoteFunc.h>
+#include <quoter/SecurityCategory.h>
 
 // ── 列定义 ──
 enum EStockFilterColumn
@@ -128,6 +117,13 @@ public:
     {
         return tkb::FNT_QuoteTableContent;
     }
+
+    // 行情表格: 用行情专用色覆盖基类默认的 CLR_TABLE_*
+    tkb::EThemeColor getBackgroundColor(r_int32 nRowIndex) const override
+    { return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt; }
+    tkb::EThemeColor getHoverColor() const override { return tkb::CLR_Quote_Hover; }
+    tkb::EThemeColor getSelectedColor() const override { return tkb::CLR_Quote_SelectedRow; }
+    tkb::EThemeColor getHeaderBackgroundColor() const override { return tkb::CLR_Quote_Strip; }
 
     r_int32 rowHeight() const override { return 24; }
     bool isCustomSort() const override { return true; }
@@ -426,7 +422,7 @@ static QVector<QSharedPointer<StockRowData> > filterFutures(const tkc::StockFilt
     if (!pFutures || pFutures->empty())
         return result;
 
-    for (const auto& pair : *pFutures)
+    for (const std::pair<const r_uint64, tks::CFutureInstrumentDetailPtr>& pair : *pFutures)
     {
         const tks::CFutureInstrumentDetailPtr& pDetail = pair.second;
         if (!pDetail)
@@ -541,16 +537,18 @@ namespace tkc
     static const r_int32 TITLE_H = 36;
 
     CStockFilterPopup::CStockFilterPopup(const StockFilterCriteria& criteria, const QPoint& globalPos, QWidget* parent)
-        : QWidget(parent)
+        : tkb::CWidget("stock_filter_popup", parent)
         , m_pTable(nullptr)
         , m_pModel(nullptr)
         , m_bEmpty(false)
         , m_criteria(criteria)
     {
-        setWindowFlags(Qt::Popup | Qt::FramelessWindowHint);
+        setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
         setAttribute(Qt::WA_TranslucentBackground);
         setAttribute(Qt::WA_DeleteOnClose);
         setFixedSize(POPUP_W, POPUP_H);
+
+        qApp->installEventFilter(this);
 
         buildTitle();
         createUi();
@@ -718,10 +716,28 @@ namespace tkc
         QWidget::keyPressEvent(e);
     }
 
-    void CStockFilterPopup::focusOutEvent(QFocusEvent* e)
+    bool CStockFilterPopup::eventFilter(QObject* /*obj*/, QEvent* e)
     {
-        Q_UNUSED(e);
-        close();
+        if (e->type() == QEvent::KeyPress)
+        {
+            // 弹窗未取得键盘焦点, 按键会送到主窗口, 这里全局拦截 Esc 关闭
+            QKeyEvent* ke = static_cast<QKeyEvent*>(e);
+            if (ke->key() == Qt::Key_Escape)
+            {
+                close();
+                return true;
+            }
+            return false;
+        }
+
+        if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick)
+        {
+            QMouseEvent* me = static_cast<QMouseEvent*>(e);
+            QPoint local = mapFromGlobal(me->globalPos());
+            if (!rect().contains(local))
+                close();
+        }
+        return false;  // 不阻断事件，让点击同时传递到下层控件
     }
 
 } // namespace tkc

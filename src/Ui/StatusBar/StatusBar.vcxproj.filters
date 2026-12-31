@@ -11,14 +11,23 @@
     </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms;qrc</Extensions>
+    </Filter>
+    <Filter Include="QML Files">
+      <UniqueIdentifier>{a1b2c3d4-e5f6-7890-abcd-ef1234567890}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="CStatusBarManager.cpp">
+    <ClCompile Include="CStatusBarView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CQuoteConfigDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CMessageDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CMessageDialogView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="stdafx.cpp">
@@ -26,11 +35,44 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CStatusBarManager.h">
+    <ClInclude Include="CStatusBarView.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="CMessageDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="CMessageDialogView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CQuoteConfigDialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="CStatusBarView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CMessageDialogView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="StatusBar.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\StatusBarView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\StatusBarIndexZone.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\StatusBarWatchZone.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\MessageDialogView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
   </ItemGroup>
 </Project>

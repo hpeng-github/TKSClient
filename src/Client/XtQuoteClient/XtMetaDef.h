@@ -20,8 +20,6 @@
 #ifndef __TKSC_XTQUOTECLIENT_XMETADEF_H__
 #define __TKSC_XTQUOTECLIENT_XMETADEF_H__
 
-#include <utils/Func/CTypes.h>
-
 namespace tksc
 {
     /*==================================================================*

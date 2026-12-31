@@ -19,16 +19,6 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="stdafx.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|x64'">declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-    </ClCompile>
     <ClCompile Include="CPythonEngine.cpp" />
     <ClCompile Include="CPythonOutputCapture.cpp" />
     <ClCompile Include="CTksPythonModule.cpp" />
@@ -36,13 +26,13 @@
     <ClCompile Include="CStrategyManager.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="stdafx.h" />
     <ClInclude Include="IStrategyEngine.h" />
     <ClInclude Include="CPythonEngine.h" />
     <ClInclude Include="CPythonOutputCapture.h" />
     <ClInclude Include="CTksPythonModule.h" />
     <ClInclude Include="CStrategyMeta.h" />
     <ClInclude Include="CStrategyManager.h" />
+    <ClInclude Include="PythonInclude.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Env\Env.vcxproj">
@@ -136,8 +126,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_STRATEGYENGINE;UNICODE;_UNICODE;_DEBUG</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx.h;declspec_3rd.hpp;declspecBase.hpp;declspecOrdinary.hpp;PythonInclude.h</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;$(QT6DIR)\include\QtXml;$(QT6DIR)\include\QtQml;$(QT6DIR)\include\QtSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -145,7 +135,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(BOOST180DIR)\lib64;$(QT6DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>python312.lib;Qt6Cored.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>python312.lib;Qt6Cored.lib;fmtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>copy /Y "$(SolutionDir)_runtime\python\python312.dll" "$(OutDir)"</Command>
@@ -159,8 +149,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_STRATEGYENGINE;UNICODE;_UNICODE;_DEBUG</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx.h;declspec_3rd.hpp;declspecBase.hpp;declspecOrdinary.hpp;PythonInclude.h</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;$(QT6DIR)\include\QtXml;$(QT6DIR)\include\QtQml;$(QT6DIR)\include\QtSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -168,7 +158,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(BOOST180DIR)\lib;$(QT6DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>python312.lib;Qt6Cored.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>python312.lib;Qt6Cored.lib;fmtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>copy /Y "$(SolutionDir)_runtime\python\python312.dll" "$(OutDir)"</Command>
@@ -184,8 +174,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_STRATEGYENGINE;UNICODE;_UNICODE;NDEBUG</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx.h;declspec_3rd.hpp;declspecBase.hpp;declspecOrdinary.hpp;PythonInclude.h</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;$(QT6DIR)\include\QtXml;$(QT6DIR)\include\QtQml;$(QT6DIR)\include\QtSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -195,7 +185,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(BOOST180DIR)\lib;$(QT6DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>python312.lib;Qt6Core.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>python312.lib;Qt6Core.lib;fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>copy /Y "$(SolutionDir)_runtime\python\python312.dll" "$(OutDir)"</Command>
@@ -211,8 +201,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_STRATEGYENGINE;UNICODE;_UNICODE;NDEBUG</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <ForcedIncludeFiles>declspecOrdinary.hpp;stdafx.h;declspecBase.hpp</ForcedIncludeFiles>
-      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx.h;declspec_3rd.hpp;declspecBase.hpp;declspecOrdinary.hpp;PythonInclude.h</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(EXTERNAL_DIR)\include;$(EXTERNAL_DIR)\include\python3.12;$(SRC_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(LIBRARYS_DIR);$(UNCLASSIFY_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QtCore;$(QT6DIR)\include\QtGui;$(QT6DIR)\include\QtXml;$(QT6DIR)\include\QtQml;$(QT6DIR)\include\QtSvg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
@@ -222,7 +212,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(BOOST180DIR)\lib64;$(QT6DIR)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>python312.lib;Qt6Core.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>python312.lib;Qt6Core.lib;fmt.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>copy /Y "$(SolutionDir)_runtime\python\python312.dll" "$(OutDir)"</Command>

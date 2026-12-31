@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/statusbar">
+        <file>qml/StatusBarView.qml</file>
+        <file>qml/StatusBarIndexZone.qml</file>
+        <file>qml/StatusBarWatchZone.qml</file>
+        <file>qml/MessageDialogView.qml</file>
+    </qresource>
+</RCC>

@@ -2,15 +2,9 @@
 #define __TKC_UI_SETTING_CSETTINGEDITORPAGE_H__
 
 #include "CSettingPageBase.h"
-#include <QtCore/qjsonobject.h>
 #include <UiResource/CCodeColorScheme.h>
 
-class QComboBox;
-class QPushButton;
-class QListWidget;
-class QListWidgetItem;
-
-namespace tkb { class CComboBox; class CLabel; class CWidget; class CColorPickerPopup; }
+namespace tkb { class CComboBox; class CLabel; class CWidget; class CColorPickerPopup; class CPushButton; class CListWidget; class CListWidgetItem; }
 
 namespace tkc
 {
@@ -47,7 +41,7 @@ namespace tkc
         void updatePreview();
 
         // 颜色选择器
-        void showColorPicker(QPushButton* btn, bool isBackground);
+        void showColorPicker(tkb::CPushButton* btn, bool isBackground);
 
         // Staging 辅助
         QString stagingGet(const QString& key, const QString& def = QString()) const;
@@ -64,19 +58,19 @@ namespace tkc
         // ── 成员 ──
         tkb::CComboBox*        m_pLangCombo;
         tkb::CComboBox*        m_pSchemeCombo;
-        QPushButton*           m_pRestoreBtn;
+        tkb::CPushButton*       m_pRestoreBtn;
 
         tkb::CComboBox*        m_pFontCombo;
         tkb::CComboBox*        m_pSizeCombo;
 
-        QListWidget*           m_pElementList;
+        tkb::CListWidget*      m_pElementList;
         tkb::CLabel*           m_pElementNameLabel;
         tkb::CLabel*           m_pElementHintLabel;
-        QPushButton*           m_pBoldBtn;
-        QPushButton*           m_pItalicBtn;
-        QPushButton*           m_pUnderlineBtn;
-        QPushButton*           m_pFgColorBtn;
-        QPushButton*           m_pBgColorBtn;
+        tkb::CPushButton*       m_pBoldBtn;
+        tkb::CPushButton*       m_pItalicBtn;
+        tkb::CPushButton*       m_pUnderlineBtn;
+        tkb::CPushButton*       m_pFgColorBtn;
+        tkb::CPushButton*       m_pBgColorBtn;
 
         CCodeEditor*           m_pPreview;
         CPythonHighlighter*    m_pPreviewHL;

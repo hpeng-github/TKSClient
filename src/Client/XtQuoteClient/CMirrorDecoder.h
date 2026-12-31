@@ -23,13 +23,9 @@
 #define __TKSC_XTQUOTECLIENT_CMIRRORDECODER_H__
 
 #include <jsoncons/json.hpp>
-#include <utils/Func/CTypes.h>
 #include <Quote/tks_QuoteStructs_Def.h>
-#include <string>
 #include <unordered_map>
-#include <vector>
 #include <map>
-#include <mutex>
 
 namespace tksc
 {

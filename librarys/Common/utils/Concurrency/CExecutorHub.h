@@ -1,6 +1,7 @@
 ﻿#ifndef __TKU_UTILS_CONCURRENCY_CEXECUTORHUB_H__
 #define __TKU_UTILS_CONCURRENCY_CEXECUTORHUB_H__
 
+#include <utils/UtilsCommon.h>
 #include "declspec_3rd.hpp"
 #include "CThreadPool.h"
 #include <utils/Template/CAutoSingletonT.h>
@@ -26,6 +27,7 @@ namespace tku
         POOL_NET       = 4,   // 网络 I/O（非 asio）
         POOL_GENERAL       = 5,   // 通用
         POOL_QUOTE_PARSE   = 6,   // 行情查询/订阅/解析
+        POOL_AI            = 7,   // AI 请求/流式输出
         _POOL_COUNT,
     };
 

@@ -13,6 +13,7 @@
 #include "CFloatingPanel.h"
 #include "CDockSplitter.h"
 #include "CDockComponentsFactory.h"
+#include <QtWidgets/qtoolbar.h>
 
 
 

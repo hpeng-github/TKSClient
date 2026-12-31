@@ -2,15 +2,12 @@
 #include "IPriceTierStrategy.h"
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/QuoteMeta.h>
-#include <quoter/SecurityCategory.h>
 #include <UiResource/CThemeManager.h>
-#include <utils/Func/CMathex.h>
-#include <utils_ui/commonFunc.h>
-#include <cstring>
 #include <cmath>
-#include <functional>
+#include <cstring>
+#include <quoter/QuoteFunc.h>
+#include <quoter/SecurityCategory.h>
+#include <utils_ui/commonFunc.h>
 
 namespace tkc
 {
@@ -76,9 +73,9 @@ namespace tkc
         impl->m_qsMarket = tkb::sToQs(ptrIns->m_stock.m_strExchangeID);
         impl->m_qsCode = tkb::sToQs(ptrIns->m_stock.m_strInstrumentID);
         impl->m_qsName = tkb::sToQs(ptrIns->m_stock.m_strInstrumentName);
-        // 套利合约和期权只显示代码, 不显示名称
+        // 期权只显示代码, 不显示名称 (套利合约放开显示名称)
         r_uint64 uSecID = ptrIns->m_stock.m_uSecurityID;
-        if (tkq::isFutureSpread(uSecID) || tkq::isFutureOption(uSecID) || tkq::isOption(uSecID))
+        if (tkq::isFutureOption(uSecID) || tkq::isOption(uSecID))
             impl->m_qsName.clear();
         impl->m_dPrevClosePrice = ptrIns->m_dPrevClosePrice;
         impl->m_dPreSettlementPrice = ptrIns->m_dPrevSettlementPrice;
@@ -340,6 +337,9 @@ namespace tkc
     {
         Super::paintEvent(event);
         Q_UNUSED(event);
+
+        if (!impl->m_pStrategy)
+            return;
 
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);

@@ -64,6 +64,11 @@ public:
     QString columnHeader(r_int32 nColID) const override;
     QVariant::Type columnType(r_int32 nColID) const override;
     tkb::EThemeFont columnFont(r_int32 nColID) const override;
+    // 行情表格: 用行情专用色覆盖基类默认的 CLR_TABLE_*
+    tkb::EThemeColor getBackgroundColor(r_int32 nRowIndex) const override;
+    tkb::EThemeColor getHoverColor() const override;
+    tkb::EThemeColor getSelectedColor() const override;
+    tkb::EThemeColor getHeaderBackgroundColor() const override;
     r_int32 rowHeight() const override;
     bool isCustomSort() const override;
     r_int32 borderWidth() const override;

@@ -9,8 +9,6 @@
 #ifndef __RZRK_COMMON_H__
 #define __RZRK_COMMON_H__
 
-#include <utils/Func/CTypes.h>
-
 #ifndef WIN32
     #define DLL_EXPORT_P4DELTA
 #else

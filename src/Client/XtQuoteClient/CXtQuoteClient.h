@@ -14,17 +14,11 @@
 #define __TKSC_XTQUOTECLIENT_CXTQUOTECLIENT_H__
 
 #include <utils/Template/CAutoSingletonT.h>
-#include <utils/Func/commonFunc.h>
-#include <utils/Func/CTypes.h>
-#include <utils/Func/commonDef.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <quoter/QuoteFunc.h>
 #include <Client/ClientManager/QuoteSourceTypes.h>
 #include "CFutureMirrorDecoder.h"
 #include <boost/signals2.hpp>
-#include <functional>
-#include <vector>
-#include <set>
 #include <unordered_map>
 
 namespace tksc
@@ -200,7 +194,7 @@ namespace tksc
     private:
         // ── 期货订阅状态 (独立于股票) ──
         set<string>                                   m_subscribedFutureMarkets;
-        unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder>>   m_futureMirrorDecoders;
+        unordered_map<string, boost::shared_ptr<CFutureMirrorDecoder> >   m_futureMirrorDecoders;
         tku::RWMutex                                    m_futureDecoderMutex;
         boost::signals2::signal<void(const vector<tks::CFutureInstrumentPricePtr>&)> m_sigFuturePriceChanged;
 

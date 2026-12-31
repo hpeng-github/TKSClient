@@ -1,12 +1,9 @@
 ﻿#include "CHpfFutureListTableModel.h"
 
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteMeta.h>
-#include <quoter/SecurityClassifier.h>
-
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
-#include <utils/Func/CMathex.h>
+#include <quoter/SecurityClassifier.h>
 #include <utils_ui/commonFunc.h>
 
 namespace tkc
@@ -187,6 +184,21 @@ namespace tkc
     tkb::EThemeColor CHpfFutureListTableModel::getBackgroundColor(r_int32 nRowIndex) const
     {
         return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt;
+    }
+
+    tkb::EThemeColor CHpfFutureListTableModel::getHoverColor() const
+    {
+        return tkb::CLR_Quote_Hover;
+    }
+
+    tkb::EThemeColor CHpfFutureListTableModel::getSelectedColor() const
+    {
+        return tkb::CLR_Quote_SelectedRow;
+    }
+
+    tkb::EThemeColor CHpfFutureListTableModel::getHeaderBackgroundColor() const
+    {
+        return tkb::CLR_Quote_Strip;
     }
 
     bool CHpfFutureListTableModel::isCustomSort() const

@@ -18,6 +18,7 @@ namespace tkb
 
         QString text() const;
         void clear();
+        void setStreaming(bool bStreaming);
 
     signals:
         void sendRequested(const QString& qsText);
@@ -27,10 +28,12 @@ namespace tkb
     protected:
         bool eventFilter(QObject* pObj, QEvent* pEvent) override;
         void paintEvent(QPaintEvent* pEvent) override;
+        void resizeEvent(QResizeEvent* pEvent) override;
         void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;
 
     private:
         QString buildStyleSheet();
+        void adjustInputHeight();
     };
 }
 

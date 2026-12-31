@@ -39,7 +39,7 @@ namespace tkc
             "pass", "break", "continue", "lambda", "yield", "global",
             "nonlocal", "async", "await", "in", "not", "and", "or", "is", "del", "raise", "assert"
         };
-        for (const auto& kw : keywords)
+        for (const QString& kw : keywords)
         {
             HighlightRule rule;
             rule.pattern = QRegularExpression(QString("\\b%1\\b").arg(kw));
@@ -60,7 +60,7 @@ namespace tkc
             "isinstance", "enumerate", "zip", "map", "filter", "sorted",
             "open", "abs", "round", "min", "max", "sum", "format"
         };
-        for (const auto& bi : builtins)
+        for (const QString& bi : builtins)
         {
             HighlightRule rule;
             rule.pattern = QRegularExpression(QString("\\b%1\\b").arg(bi));
@@ -139,8 +139,8 @@ namespace tkc
     void CPythonHighlighter::highlightBlock(const QString& text)
     {
         // 处理三引号多行字符串
-        int tripleState = previousBlockState();
-        int pos = 0;
+        r_int32 tripleState = previousBlockState();
+        r_int32 pos = 0;
 
         if (tripleState == 1)
         {
@@ -149,7 +149,7 @@ namespace tkc
             QRegularExpressionMatch m = closeRegex.match(text, 0);
             if (m.hasMatch())
             {
-                int endPos = m.capturedEnd();
+                r_int32 endPos = m.capturedEnd();
                 setFormat(0, endPos, m_stringFormat);
                 pos = endPos;
                 setCurrentBlockState(0);
@@ -168,9 +168,9 @@ namespace tkc
             QRegularExpressionMatch m = m_tripleQuoteRegex.match(text, pos);
             if (!m.hasMatch())
                 break;
-            int startPos = m.capturedStart();
+            r_int32 startPos = m.capturedStart();
             QString quote = m.captured(0);
-            int endPos = text.indexOf(quote, m.capturedEnd());
+            r_int32 endPos = text.indexOf(quote, m.capturedEnd());
             if (endPos == -1)
             {
                 // 跨行字符串
@@ -184,7 +184,7 @@ namespace tkc
         }
 
         // 应用其余规则
-        for (const auto& rule : m_rules)
+        for (const HighlightRule& rule : m_rules)
         {
             QRegularExpressionMatchIterator rit = rule.pattern.globalMatch(text);
             while (rit.hasNext())

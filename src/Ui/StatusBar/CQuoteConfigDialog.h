@@ -4,26 +4,23 @@
 #include <QWidget/BaseDialog/CCustomDialog.h>
 #include <Client/ClientManager/CClientManager.h>
 #include <Client/ClientManager/QuoteSourceTypes.h>
-#include <vector>
-#include <map>
-
-QT_BEGIN_NAMESPACE
-class QTabWidget;
-class QTableWidget;
-class QTableWidgetItem;
-class QListWidget;
-class QListWidgetItem;
-class QRadioButton;
-class QButtonGroup;
-class QLabel;
-class QPushButton;
-class QScrollArea;
-QT_END_NAMESPACE
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CIconButton.h>
+#include <QWidget/BaseWidget/CListWidget.h>
+#include <QWidget/BaseWidget/CLabel.h>
 
 namespace tkb
 {
-    class CPushButton;
     class CCheckBox;
+    class CScrollArea;
+    class CTabWidget;
+    class CRadioButton;
+    class CButtonGroup;
+    class CTableWidget;
+    class CTableWidgetItem;
+    class CListWidgetItem;
+    class CIconButton;
+    class CWidget;
 }
 
 namespace tkc
@@ -39,10 +36,10 @@ namespace tkc
 
     protected:
         virtual void resizeEvent(QResizeEvent* e) override;
-        virtual void paintEvent(QPaintEvent* e) override;
         virtual void mousePressEvent(QMouseEvent* e) override;
         virtual void mouseMoveEvent(QMouseEvent* e) override;
         virtual void mouseReleaseEvent(QMouseEvent* e) override;
+        virtual bool eventFilter(QObject* obj, QEvent* e) override;
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 uIntParam, QString qsParam, void* pParam) override;
         virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 nIntParam, QString qsParam, void* pParam);
 
@@ -50,12 +47,12 @@ namespace tkc
         void createUi();
         void resetLayout();
         void loadFromManager();
-        void fillTable(QTableWidget* pTable, bool bCentralized,
+        void fillTable(tkb::CTableWidget* pTable, bool bCentralized,
                        const std::vector<tksc::QuoteSourceItem>& vItems,
                        r_int32 nActiveIdx, bool bCanConnect);
-        void collectTable(QTableWidget* pTable, bool bCentralized,
+        void collectTable(tkb::CTableWidget* pTable, bool bCentralized,
                           std::vector<tksc::QuoteSourceItem>& vOut);
-        void refreshRowStates(QTableWidget* pTable, bool bCentralized,
+        void refreshRowStates(tkb::CTableWidget* pTable, bool bCentralized,
                               r_int32 nActiveIdx, bool bCanConnect);
         void onAddRow(bool bCentralized);
         void onDeleteRow(r_int32 nRow, bool bCentralized);
@@ -83,14 +80,15 @@ namespace tkc
         enum NormalCol      { COL_N_NAME=0, COL_N_ADDR, COL_N_STATUS, COL_N_OP, COL_N_COUNT };
         enum CentralizedCol { COL_C_NAME=0, COL_C_ADDR, COL_C_USER, COL_C_STATUS, COL_C_OP, COL_C_COUNT };
 
-        tkb::CPushButton*       m_pBtnClose;
-        QListWidget*            m_pProviderList;     // 左侧：切换查看服务商
-        QButtonGroup*           m_pProviderGroup;    // 底部：选当前激活服务商
-        QTabWidget*             m_pModeTabs;
-        QTableWidget*           m_pNormalTable;
-        QTableWidget*           m_pCentralizedTable;
-        QPushButton*            m_pBtnAddNormal;
-        QPushButton*            m_pBtnAddCentralized;
+        tkb::CIconButton*        m_pBtnClose;
+        tkb::CWidget*             m_pTitleBar;
+        tkb::CListWidget*           m_pProviderList;     // 左侧：切换查看服务商
+        tkb::CButtonGroup*          m_pProviderGroup;    // 底部：选当前激活服务商
+        tkb::CTabWidget*            m_pModeTabs;
+        tkb::CTableWidget*       m_pNormalTable;
+        tkb::CTableWidget*       m_pCentralizedTable;
+        tkb::CPushButton*          m_pBtnAddNormal;
+        tkb::CPushButton*          m_pBtnAddCentralized;
 
         std::vector<tksc::QuoteSourceItem>  m_normalSources;
         std::vector<tksc::QuoteSourceItem>  m_centralizedSources;
@@ -103,10 +101,10 @@ namespace tkc
         void refreshMarketSubscription();
         void saveMarketSubscription();
         std::vector<tksc::MarketSelectionItem> m_marketItems;
-        QScrollArea*            m_pMarketScroll;
+        tkb::CScrollArea*            m_pMarketScroll;
         QWidget*                m_pMarketContent;
         std::vector<tkb::CCheckBox*> m_marketChecks;
-        QPushButton*            m_pBtnSaveMarkets;
+        tkb::CPushButton*          m_pBtnSaveMarkets;
     };
 }
 

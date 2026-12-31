@@ -1,15 +1,9 @@
 ﻿#include "CMarketSegmentTable.h"
 #include "CStockFilterPopup.h"
 
+#include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
-#include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
-#include <utils/Func/CMathex.h>
-
-#include <QPainter>
-#include <QString>
-#include <QMouseEvent>
 
 namespace tkc
 {

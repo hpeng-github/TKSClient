@@ -3,9 +3,6 @@
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
 
-#include <QtWidgets/qlabel.h>
-#include <QtWidgets/qboxlayout.h>
-
 namespace tkc
 {
     CStrategyInfoPanel::CStrategyInfoPanel(QWidget* parent)
@@ -20,63 +17,63 @@ namespace tkc
         pLayout->setContentsMargins(16, 6, 16, 6);
 
         // 名称 — 加粗显示
-        QLabel* pNameTitle = new QLabel(QStringLiteral("策略"), this);
+        tkb::CLabel* pNameTitle = new tkb::CLabel(QStringLiteral("策略"), this);
         pNameTitle->setStyleSheet(QString("color: %1; font-size: 12px;")
             .arg(TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
         pLayout->addWidget(pNameTitle);
 
-        m_pLblNameValue = new QLabel(QStringLiteral("--"), this);
+        m_pLblNameValue = new tkb::CLabel(QStringLiteral("--"), this);
         m_pLblNameValue->setStyleSheet(QString("color: %1; font-size: 13px; font-weight: bold;")
             .arg(TK_CLR(tkb::CLR_TXT_Normal).name()));
         pLayout->addWidget(m_pLblNameValue);
 
         // 分隔竖线
-        QLabel* pSep1 = new QLabel(this);
+        tkb::CLabel* pSep1 = new tkb::CLabel(this);
         pSep1->setFixedWidth(1);
         pSep1->setStyleSheet(QString("background: %1;").arg(TK_CLR(tkb::CLR_BasicBorder).name()));
         pLayout->addWidget(pSep1);
 
         // 状态
-        QLabel* pStatusTitle = new QLabel(QStringLiteral("状态"), this);
+        tkb::CLabel* pStatusTitle = new tkb::CLabel(QStringLiteral("状态"), this);
         pStatusTitle->setStyleSheet(QString("color: %1; font-size: 12px;")
             .arg(TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
         pLayout->addWidget(pStatusTitle);
 
-        m_pLblStatusValue = new QLabel(QStringLiteral("--"), this);
+        m_pLblStatusValue = new tkb::CLabel(QStringLiteral("--"), this);
         m_pLblStatusValue->setStyleSheet(QString("color: %1; font-size: 13px;")
             .arg(TK_CLR(tkb::CLR_TXT_Normal).name()));
         pLayout->addWidget(m_pLblStatusValue);
 
         // 分隔竖线
-        QLabel* pSep2 = new QLabel(this);
+        tkb::CLabel* pSep2 = new tkb::CLabel(this);
         pSep2->setFixedWidth(1);
         pSep2->setStyleSheet(QString("background: %1;").arg(TK_CLR(tkb::CLR_BasicBorder).name()));
         pLayout->addWidget(pSep2);
 
         // 最后运行
-        QLabel* pRunTitle = new QLabel(QStringLiteral("最后运行"), this);
+        tkb::CLabel* pRunTitle = new tkb::CLabel(QStringLiteral("最后运行"), this);
         pRunTitle->setStyleSheet(QString("color: %1; font-size: 12px;")
             .arg(TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
         pLayout->addWidget(pRunTitle);
 
-        m_pLblLastRunValue = new QLabel(QStringLiteral("--"), this);
+        m_pLblLastRunValue = new tkb::CLabel(QStringLiteral("--"), this);
         m_pLblLastRunValue->setStyleSheet(QString("color: %1; font-size: 13px;")
             .arg(TK_CLR(tkb::CLR_TXT_Normal).name()));
         pLayout->addWidget(m_pLblLastRunValue);
 
         // 分隔竖线
-        QLabel* pSep3 = new QLabel(this);
+        tkb::CLabel* pSep3 = new tkb::CLabel(this);
         pSep3->setFixedWidth(1);
         pSep3->setStyleSheet(QString("background: %1;").arg(TK_CLR(tkb::CLR_BasicBorder).name()));
         pLayout->addWidget(pSep3);
 
         // 描述
-        QLabel* pDescTitle = new QLabel(QStringLiteral("描述"), this);
+        tkb::CLabel* pDescTitle = new tkb::CLabel(QStringLiteral("描述"), this);
         pDescTitle->setStyleSheet(QString("color: %1; font-size: 12px;")
             .arg(TK_CLR(tkb::CLR_TXT_DetailsNormal).name()));
         pLayout->addWidget(pDescTitle);
 
-        m_pLblDescValue = new QLabel(QStringLiteral("--"), this);
+        m_pLblDescValue = new tkb::CLabel(QStringLiteral("--"), this);
         m_pLblDescValue->setStyleSheet(QString("color: %1; font-size: 13px;")
             .arg(TK_CLR(tkb::CLR_TXT_Normal).name()));
         pLayout->addWidget(m_pLblDescValue);

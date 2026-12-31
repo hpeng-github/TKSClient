@@ -1,7 +1,8 @@
 #ifndef __TKC_UI_STRATEGY_CCODEEDITOR_H__
 #define __TKC_UI_STRATEGY_CCODEEDITOR_H__
 
-#include <QtWidgets/qplaintextedit.h>
+#include <QWidget/BaseWidget/CPlainTextEdit.h>
+#include <QWidget/BaseWidget/CWidget.h>
 
 namespace tkc
 {
@@ -9,7 +10,7 @@ namespace tkc
 
     class CCodeEditor;
 
-    class DLL_TRANS_STRATEGYPANEL CLineNumberArea : public QWidget
+    class DLL_TRANS_STRATEGYPANEL CLineNumberArea : public tkb::CWidget
     {
     public:
         CLineNumberArea(CCodeEditor* editor);
@@ -24,7 +25,7 @@ namespace tkc
         CCodeEditor* m_pEditor;
     };
 
-    class DLL_TRANS_STRATEGYPANEL CCodeEditor : public QPlainTextEdit
+    class DLL_TRANS_STRATEGYPANEL CCodeEditor : public tkb::CPlainTextEdit
     {
         Q_OBJECT
 
@@ -33,21 +34,21 @@ namespace tkc
         virtual ~CCodeEditor();
 
         void lineNumberAreaPaintEvent(QPaintEvent* e);
-        int lineNumberAreaWidth();
+        r_int32 lineNumberAreaWidth();
 
         /// 应用配色方案 (从 CCodeColorScheme::resolve 取得的 SCodeColors)
         void applyColors(const SCodeColors& colors);
 
         /// 应用字体
-        void applyFont(const QString& family, int nSize);
+        void applyFont(const QString& family, r_int32 nSize);
 
     protected:
         void resizeEvent(QResizeEvent* e) override;
         void keyPressEvent(QKeyEvent* e) override;
 
     private slots:
-        void updateLineNumberAreaWidth(int newBlockCount);
-        void updateLineNumberArea(const QRect& rect, int dy);
+        void updateLineNumberAreaWidth(r_int32 newBlockCount);
+        void updateLineNumberArea(const QRect& rect, r_int32 dy);
 
     private:
         CLineNumberArea* m_pLineNumberArea;

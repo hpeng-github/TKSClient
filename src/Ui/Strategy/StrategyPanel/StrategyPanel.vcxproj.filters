@@ -22,10 +22,34 @@
     <ClCompile Include="CCodeEditor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CAiCodeDiff.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiDiffWidget.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="CPythonHighlighter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CStrategyEditorPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CCodeColorUtils.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAddStrategyDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CStrategyListPage.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfStrategyTable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CHpfStrategyData.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CStrategyInfoPanel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -36,15 +60,39 @@
     <ClInclude Include="CStrategyPageBase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="CAiCodeDiff.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CHpfStrategyData.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CCodeColorUtils.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="CCodeEditor.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiDiffWidget.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="CPythonHighlighter.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="CStrategyEditorPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAddStrategyDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CStrategyListPage.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CHpfStrategyTable.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CStrategyInfoPanel.h">
       <Filter>Header Files</Filter>
     </QtMoc>
   </ItemGroup>

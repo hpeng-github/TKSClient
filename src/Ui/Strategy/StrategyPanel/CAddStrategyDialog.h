@@ -1,15 +1,15 @@
 #ifndef __TKC_UI_STRATEGYPANEL_CADDSTRATEGYDIALOG_H__
 #define __TKC_UI_STRATEGYPANEL_CADDSTRATEGYDIALOG_H__
 
-#include <QtWidgets/qdialog.h>
-
-class QLineEdit;
-class QComboBox;
-class QPushButton;
+#include <QWidget/BaseDialog/IBaseDialog.h>
+#include <QWidget/BaseWidget/CLineEdit.h>
+#include <QWidget/BaseWidget/CComboBox.h>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CLabel.h>
 
 namespace tkc
 {
-    class CAddStrategyDialog : public QDialog
+    class CAddStrategyDialog : public tkb::IBaseDialog
     {
         Q_OBJECT
 
@@ -25,12 +25,12 @@ namespace tkc
         void setupUi();
         void applyThemeStyle();
 
-        QLineEdit*    m_pNameEdit;
-        QComboBox*    m_pGroupCombo;
-        QLineEdit*    m_pDescEdit;
-        QPushButton*  m_pOkBtn;
-        QPushButton*  m_pCancelBtn;
-        QStringList   m_groups;
+        tkb::CLineEdit*    m_pNameEdit;
+        tkb::CComboBox*    m_pGroupCombo;
+        tkb::CLineEdit*    m_pDescEdit;
+        tkb::CPushButton*  m_pOkBtn;
+        tkb::CPushButton*  m_pCancelBtn;
+        QStringList        m_groups;
     };
 }
 

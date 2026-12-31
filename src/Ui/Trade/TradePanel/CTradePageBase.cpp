@@ -2,10 +2,10 @@
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/BaseWidget/CLabel.h>
 #include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CTableWidget.h>
+#include <QWidget/BaseWidget/CTableWidgetItem.h>
 #include <UiResource/CThemeManager.h>
-#include <QtWidgets/QTableWidget>
-#include <QtWidgets/QHeaderView>
-#include <QtWidgets/QScrollBar>
+#include <QtWidgets/qheaderview.h>
 
 namespace tkc
 {
@@ -197,9 +197,9 @@ namespace tkc
         m_pLayout->addFixedSpace(16);
     }
 
-    QTableWidget* CTradePageBase::addTable(const QStringList& headers, const QList<QStringList>& rows)
+    tkb::CTableWidget* CTradePageBase::addTable(const QStringList& headers, const QList<QStringList>& rows)
     {
-        QTableWidget* pTable = new QTableWidget(m_pLayout);
+        tkb::CTableWidget* pTable = new tkb::CTableWidget(m_pLayout);
         pTable->setColumnCount(headers.size());
         pTable->setHorizontalHeaderLabels(headers);
         pTable->setRowCount(rows.size());
@@ -229,7 +229,7 @@ namespace tkc
         {
             for (r_int32 c = 0; c < rows[r].size() && c < headers.size(); ++c)
             {
-                QTableWidgetItem* pItem = new QTableWidgetItem(rows[r][c]);
+                tkb::CTableWidgetItem* pItem = new tkb::CTableWidgetItem(rows[r][c]);
                 pItem->setTextAlignment(Qt::AlignCenter);
                 pTable->setItem(r, c, pItem);
             }

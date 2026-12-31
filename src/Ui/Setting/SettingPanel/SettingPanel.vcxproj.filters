@@ -10,6 +10,9 @@
     <Filter Include="Resource Files">
       <UniqueIdentifier>{ffaa4530-1453-4249-9fc3-fe8b831cbea9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="QML Files">
+      <UniqueIdentifier>{a1b2c3d4-e5f6-7890-abcd-ef0123456789}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -22,22 +25,7 @@
     <ClCompile Include="CSettingPageBase.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CSettingGeneralPage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CSettingAppearancePage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CSettingQuotePage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CSettingTradePage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CSettingShortcutPage.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="CSettingAboutPage.cpp">
+    <ClCompile Include="CSettingView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CSettingEditorPage.cpp">
@@ -54,24 +42,6 @@
     <ClInclude Include="CSettingPageBase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="CSettingGeneralPage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CSettingAppearancePage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CSettingQuotePage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CSettingTradePage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CSettingShortcutPage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="CSettingAboutPage.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="CSettingEditorPage.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -80,5 +50,24 @@
     <QtMoc Include="CSettingEditorPage.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="CSettingView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="SettingPanel.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\SettingView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\SettingComboBox.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\SettingSpinBox.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
   </ItemGroup>
 </Project>

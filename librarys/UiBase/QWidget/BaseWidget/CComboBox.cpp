@@ -5,6 +5,8 @@
 #include <QtAwesome/QtAwesome.h>
 #include <QtCore/QStandardPaths>
 #include <QtGui/QPixmap>
+#include <QtWidgets/qlistview.h>
+#include <QtWidgets/qlineedit.h>
 
 namespace tkb
 {
@@ -243,7 +245,6 @@ namespace tkb
             "  border-radius: 6px;"
             "  padding: 4px 12px 4px 14px;"
             "  color: %3;"
-            "  min-height: 20px;"
             "}"
             "QComboBox:hover { border-color: %4; }"
             "QComboBox::drop-down {"

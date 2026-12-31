@@ -2,7 +2,7 @@
 #define __TKC_UI_TRADE_CTRADEPAGEBASE_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
-class QTableWidget;
+namespace tkb { class CTableWidget; }
 
 namespace tkb
 {
@@ -34,7 +34,7 @@ namespace tkc
         // 横向卡片行: 多个卡片并排
         void addCardRow(const QList<TradeCard>& cards);
         // 添加 QTableWidget (自动应用主题样式)
-        QTableWidget* addTable(const QStringList& headers, const QList<QStringList>& rows);
+        tkb::CTableWidget* addTable(const QStringList& headers, const QList<QStringList>& rows);
         void addSpacing(r_int32 nSpace);
     };
 }

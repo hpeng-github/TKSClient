@@ -3,8 +3,6 @@
 
 #include "RiskControlDef.h"
 
-#include <thread>
-
 namespace tkc
 {
     class CRiskEngine;

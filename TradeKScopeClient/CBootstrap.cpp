@@ -131,6 +131,7 @@ namespace tkc
                 {"data_init", tku::POOL_DATA_INIT},
                 {"net",       tku::POOL_NET},
                 {"general",   tku::POOL_GENERAL},
+                {"ai",        tku::POOL_AI},
             };
             for (const std::pair<const std::string, tku::CExecutorHub::PoolConfig>& pair : pCfg->threadPools())
             {
@@ -162,6 +163,12 @@ namespace tkc
                 tku::CExecutorHub::PoolConfig cfg;
                 cfg.nThreadCount = 2;
                 poolCfg[tku::POOL_QUOTE] = cfg;
+            }
+            if (poolCfg.find(tku::POOL_AI) == poolCfg.end())
+            {
+                tku::CExecutorHub::PoolConfig cfg;
+                cfg.nThreadCount = 4;
+                poolCfg[tku::POOL_AI] = cfg;
             }
             tku::CExecutorHub::instance()->init(poolCfg);
         }

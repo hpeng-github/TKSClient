@@ -1,6 +1,7 @@
 ﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CLABEL_H__
 #define __TKB_LIBRARY_BASEWIDGET_CLABEL_H__
 
+#include <QtWidgets/qlabel.h>
 #include <UiEvent/CEventWidgetT.h>
 #include <utils_ui/commonStruct.h>
 #include <UiResource/IUiResourceHandler.h>

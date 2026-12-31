@@ -6,6 +6,7 @@
 #ifndef __TKB_LIBRARYS_UIEVENT_CEVENTWIDGET_T_H__
 #define __TKB_LIBRARYS_UIEVENT_CEVENTWIDGET_T_H__
 
+#include <QtWidgets/qwidget.h>
 #include <UiEvent/eventDef.h>
 #include <UiEvent/CEventDeliverer.h>
 

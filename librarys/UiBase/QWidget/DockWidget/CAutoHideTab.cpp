@@ -7,6 +7,8 @@
 #include "IDockableWidget.h"
 #include "CFloatingDragPreview.h"
 #include "CDockOverlay.h"
+#include <QtWidgets/qmenu.h>
+#include <QtWidgets/qstyleoption.h>
 
 namespace tkb
 {

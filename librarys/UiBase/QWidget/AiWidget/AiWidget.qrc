@@ -1,0 +1,18 @@
+<RCC>
+    <qresource prefix="/ai_chat">
+        <file>qml/AiChatView.qml</file>
+        <file>qml/AiToolbar.qml</file>
+        <file>qml/AiWelcomePage.qml</file>
+        <file>qml/AiMessageDelegate.qml</file>
+        <file>qml/AiInputArea.qml</file>
+        <file>qml/AiModelPopup.qml</file>
+        <file>qml/AiInsightView.qml</file>
+        <file>qml/AiAddModelView.qml</file>
+    </qresource>
+    <qresource prefix="/ai_widget">
+        <file alias="image/svg/Common/tk_img_common_arrow_right.svg">../../../../TradeKScopeClient/Resource/image/svg/Common/tk_img_common_arrow_right.svg</file>
+        <file alias="image/svg/Common/tk_img_common_arrow_down.svg">../../../../TradeKScopeClient/Resource/image/svg/Common/tk_img_common_arrow_down.svg</file>
+        <file alias="image/svg/Common/tk_img_common_copy.svg">../../../../TradeKScopeClient/Resource/image/svg/Common/tk_img_common_copy.svg</file>
+        <file alias="image/svg/Common/tk_img_common_refresh.svg">../../../../TradeKScopeClient/Resource/image/svg/Common/tk_img_common_refresh.svg</file>
+    </qresource>
+</RCC>

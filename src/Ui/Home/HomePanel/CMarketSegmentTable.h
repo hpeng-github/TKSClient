@@ -2,13 +2,6 @@
 #define __TKC_UI_HOME_CMARKETSEGMENTTABLE_H__
 #include <QWidget/BaseWidget/CWidget.h>
 #include <DataCenter/CMarketStatsCollector.h>
-#include <quoter/QuoteMeta.h>
-
-#include <QStringList>
-#include <QIcon>
-#include <QFont>
-#include <QVector>
-#include <vector>
 
 namespace tkc
 {

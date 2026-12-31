@@ -1,10 +1,9 @@
-﻿#include "CSettingQuotePage.h"
+#include "CSettingQuotePage.h"
+#include <Env/CUserSettings.h>
 #include <QWidget/BaseWidget/CCheckBox.h>
 #include <QWidget/BaseWidget/CComboBox.h>
 #include <QWidget/BaseWidget/CLineEdit.h>
-#include <Env/CUserSettings.h>
-#include <QSpinBox>
-#include <QLabel>
+#include <QWidget/BaseWidget/CSpinBox.h>
 
 namespace tkc
 {
@@ -20,7 +19,7 @@ namespace tkc
         // ── 行情显示设置 ────────────────────────────────────────────
 
         // 数据刷新间隔: QSpinBox (最小1秒, 最大60秒, 默认3秒)
-        QSpinBox* pRefreshSpin = new QSpinBox(this);
+        tkb::CSpinBox* pRefreshSpin = new tkb::CSpinBox(this);
         pRefreshSpin->setMinimum(1);
         pRefreshSpin->setMaximum(60);
         pRefreshSpin->setSuffix(" 秒");
@@ -31,7 +30,7 @@ namespace tkc
         pRefreshSpin->setValue(nCurSec);
 
         // 值变更 → 持久化 + 触发 settingChanged 信号 (实时生效)
-        connect(pRefreshSpin, QOverload<r_int32>::of(&QSpinBox::valueChanged), this,
+        connect(pRefreshSpin, QOverload<r_int32>::of(&tkb::CSpinBox::valueChanged), this,
             [this](r_int32 nSec)
             {
                 tksc::CUserSettings::instance()->setInt(kSecQuote, kKeyRefreshMs, nSec * 1000);

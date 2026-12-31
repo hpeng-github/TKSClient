@@ -36,6 +36,8 @@ namespace tkb
     void CHpfTableHeader::setTableModel(CHpfTableModelQtr qModel)
     {
         m_qTModel = qModel;
+        TK_CALLFUNC(m_pNumberColumn, setTableModel, qModel);
+        TK_CALLFUNC(m_pPlaceholderColumn, setTableModel, qModel);
         initHeaders();
     }
 

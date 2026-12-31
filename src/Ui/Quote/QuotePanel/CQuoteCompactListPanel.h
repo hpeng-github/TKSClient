@@ -10,8 +10,6 @@
 #include <quoter/SecurityCategory.h>
 #include "CHpfFutureListTable.h"
 #include <boost/signals2.hpp>
-#include <QTimer>
-#include <QHash>
 
 namespace tkb
 {
@@ -23,7 +21,7 @@ namespace tkb
     class CLineEdit;
 }
 
-class QToolButton;
+
 
 namespace tkc
 {
@@ -35,6 +33,9 @@ namespace tkc
 
         void populateStockList();
         void populateFavoritesList();
+
+        // 异步填充股票列表: 数据组装在 POOL_DATA 线程池执行, 完成后 marshal 回 UI 线程 reloadData
+        void populateStockListAsync();
 
         // ── 外部控制接口 (菜单栏移出到 CQuotePanelManager) ──
         void setLocalMarketType(r_int32 nType);                 // 0=股票 1=期货 2=期权
@@ -56,7 +57,7 @@ namespace tkc
     private:
         tkb::CToolButton*                           m_pBtnContracts;
         tkb::CToolButton*                           m_pBtnFavorites;
-        QToolButton*                                m_pBtnMenu;
+        tkb::CToolButton*                           m_pBtnMenu;
         tkb::CLineEdit*                             m_pSearchBox;
         tkb::CHpfTable*                             m_pTable;
         tkb::CHpfTable*                             m_pFavoritesTable;

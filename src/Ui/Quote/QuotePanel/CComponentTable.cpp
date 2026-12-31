@@ -1,8 +1,7 @@
 #include "CComponentTable.h"
 #include <DataCenter/CInstrumentCenter.h>
-#include <quoter/QuoteMeta.h>
-#include <utils_ui/commonFunc.h>
 #include <UiResource/CThemeDef.h>
+#include <utils_ui/commonFunc.h>
 
 // ── CHpfComponentData ──
 
@@ -106,6 +105,26 @@ QVariant::Type CHpfComponentModel::columnType(r_int32 nColID) const
 tkb::EThemeFont CHpfComponentModel::columnFont(r_int32 /*nColID*/) const
 {
     return tkb::FNT_QuoteTableContent;
+}
+
+tkb::EThemeColor CHpfComponentModel::getBackgroundColor(r_int32 nRowIndex) const
+{
+    return (nRowIndex % 2 == 0) ? tkb::CLR_WIDGET_Quote : tkb::CLR_Quote_RowAlt;
+}
+
+tkb::EThemeColor CHpfComponentModel::getHoverColor() const
+{
+    return tkb::CLR_Quote_Hover;
+}
+
+tkb::EThemeColor CHpfComponentModel::getSelectedColor() const
+{
+    return tkb::CLR_Quote_SelectedRow;
+}
+
+tkb::EThemeColor CHpfComponentModel::getHeaderBackgroundColor() const
+{
+    return tkb::CLR_Quote_Strip;
 }
 
 r_int32 CHpfComponentModel::rowHeight() const

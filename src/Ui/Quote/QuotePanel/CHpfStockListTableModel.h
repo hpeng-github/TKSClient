@@ -76,6 +76,9 @@ namespace tkc
         virtual QVariant::Type columnType(r_int32 nColID) const override;
         virtual tkb::EThemeFont columnFont(r_int32 nColID) const override;
         virtual tkb::EThemeColor getBackgroundColor(r_int32 nRowIndex) const override;
+        virtual tkb::EThemeColor getHoverColor() const override;
+        virtual tkb::EThemeColor getSelectedColor() const override;
+        virtual tkb::EThemeColor getHeaderBackgroundColor() const override;
 
         virtual bool isCustomSort() const override;
         virtual r_int32 borderWidth() const override;

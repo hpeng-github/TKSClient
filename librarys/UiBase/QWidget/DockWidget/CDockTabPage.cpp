@@ -11,6 +11,8 @@
 #include "CDockOverlay.h"
 #include "IDockManager.h"
 #include "CDockFocusController.h"
+#include <QtWidgets/qtoolbutton.h>
+#include <QtWidgets/qmenu.h>
 
 
 namespace tkb

@@ -1,16 +1,9 @@
 ﻿#include "CMarketIndexBar.h"
 
 #include <DataCenter/CQuotePriceCenter.h>
+#include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
-#include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
-#include <utils/Func/CMathex.h>
-
-#include <QPainter>
-#include <QTime>
-#include <QRandomGenerator>
-#include <string>
 
 namespace tkc
 {

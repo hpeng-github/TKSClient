@@ -9,6 +9,7 @@
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
 
+#include <QtWidgets/qabstractitemview.h>
 #include <QtGui/qpainter.h>
 #include <QtGui/qpainterpath.h>
 #include <QtGui/qevent.h>

@@ -1,7 +1,10 @@
 #include "CAiStreamLabel.h"
 #include <QWidget/BaseWidget/CLabel.h>
+#include "CAiMarkdownWidget.h"
 #include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CFrame.h>
 #include <UiResource/CThemeManager.h>
+#include <QtWidgets/QTextEdit>
 #include <QtWidgets/qlayout.h>
 #include <QtCore/qtimer.h>
 
@@ -16,14 +19,26 @@ namespace tkb
         QColor clrPrimary = TK_CLR(CLR_PrimaryNormal);
 
         return QStringLiteral(
-            "CAiStreamLabel { background-color: %1; border: 1px solid %2; border-radius: 12px; }"
-            "QLabel#ai_stream_text { font-size: 13px; color: %3; background: transparent; border: none; }"
+            "CAiStreamLabel { background-color: %1; border: 1px solid %2; border-radius: 10px; }"
+            "QLabel#ai_stream_text, QTextEdit#ai_stream_text { font-size: 13px; color: %3; background: transparent; border: none; }"
             "QLabel#ai_think_header { font-size: 12px; color: %4; background: transparent; border: none; font-weight: bold; }"
-            "QLabel#ai_think_content { font-size: 12px; color: %4; background: transparent; border: none; }"
-            "QFrame#ai_think_frame { background-color: rgba(0,0,0,8); border: 1px solid %2; border-radius: 8px; margin: 4px 0px; }"
+            "QTextEdit#ai_think_content { font-size: 12px; color: %4; background: transparent; border: none; }"
+            "QFrame#ai_think_frame { background-color: rgba(0,0,0,8); border: 1px solid %2; border-radius: 6px; margin: 4px 0px; }"
             "QPushButton#ai_think_toggle { background: transparent; border: none; color: %4; font-size: 11px; padding: 2px 4px; }"
             "QPushButton#ai_think_toggle:hover { color: %5; }"
         ).arg(clrBase.name(), clrBorder.name(), clrText.name(), clrDetails.name(), clrPrimary.name());
+    }
+
+    // 过滤 [STOCK_SELECT]...[/STOCK_SELECT] 标记, 不在聊天中显示选股 JSON 原文
+    static QString filterStockSelectMarkers(const QString& qsText)
+    {
+        int nStart = qsText.indexOf(QStringLiteral("[STOCK_SELECT]"));
+        if (nStart < 0)
+            return qsText;
+        int nEnd = qsText.indexOf(QStringLiteral("[/STOCK_SELECT]"), nStart);
+        if (nEnd >= 0)
+            return qsText.left(nStart) + qsText.mid(nEnd + 15);
+        return qsText.left(nStart);
     }
 
     class CAiStreamLabelPrivate
@@ -37,7 +52,7 @@ namespace tkb
             , m_pThinkHeader(nullptr)
             , m_pThinkToggle(nullptr)
             , m_pThinkContent(nullptr)
-            , m_pLabel(nullptr)
+            , m_pMarkdown(nullptr)
             , m_pBlinkTimer(nullptr)
             , m_pThinkTimer(nullptr)
             , m_bCursorVisible(false)
@@ -49,14 +64,16 @@ namespace tkb
 
         CAiStreamLabel*     impl;
         QVBoxLayout*        m_pMainLayout;
-        QFrame*             m_pThinkFrame;
+        CFrame*             m_pThinkFrame;
         QVBoxLayout*        m_pThinkLayout;
         CLabel*             m_pThinkHeader;
         CPushButton*        m_pThinkToggle;
-        CLabel*             m_pThinkContent;
-        CLabel*             m_pLabel;
+        QTextEdit*          m_pThinkContent;
+        CAiMarkdownWidget*  m_pMarkdown;
         QTimer*             m_pBlinkTimer;
         QTimer*             m_pThinkTimer;
+        QTimer*             m_pFlushTimer;
+        QString             m_qsPending;      // 待追加的增量文本
         bool                m_bCursorVisible;
         bool                m_bStreaming;
         bool                m_bInThinking;
@@ -72,15 +89,15 @@ namespace tkb
         impl = boost::make_shared<CAiStreamLabelPrivate>(this);
 
         impl->m_pMainLayout = new QVBoxLayout(this);
-        impl->m_pMainLayout->setContentsMargins(8, 6, 8, 6);
+        impl->m_pMainLayout->setContentsMargins(12, 8, 12, 8);
         impl->m_pMainLayout->setSpacing(4);
 
         // Thinking section (collapsible)
-        impl->m_pThinkFrame = new QFrame(this);
+        impl->m_pThinkFrame = new CFrame(this);
         impl->m_pThinkFrame->setObjectName("ai_think_frame");
         impl->m_pThinkLayout = new QVBoxLayout(impl->m_pThinkFrame);
-        impl->m_pThinkLayout->setContentsMargins(8, 6, 8, 6);
-        impl->m_pThinkLayout->setSpacing(2);
+        impl->m_pThinkLayout->setContentsMargins(10, 8, 10, 8);
+        impl->m_pThinkLayout->setSpacing(8);
 
         QHBoxLayout* pThinkHeaderLayout = new QHBoxLayout();
         pThinkHeaderLayout->setSpacing(4);
@@ -88,16 +105,17 @@ namespace tkb
         impl->m_pThinkHeader->setObjectName("ai_think_header");
         impl->m_pThinkToggle = new CPushButton(0, impl->m_pThinkFrame);
         impl->m_pThinkToggle->setObjectName("ai_think_toggle");
-        impl->m_pThinkToggle->setText(QStringLiteral("▾"));
         impl->m_pThinkToggle->setCursor(Qt::PointingHandCursor);
-        impl->m_pThinkToggle->setFixedSize(20, 20);
+        impl->m_pThinkToggle->setFixedSize(16, 16);
+        pThinkHeaderLayout->addWidget(impl->m_pThinkToggle);
         pThinkHeaderLayout->addWidget(impl->m_pThinkHeader);
         pThinkHeaderLayout->addStretch();
-        pThinkHeaderLayout->addWidget(impl->m_pThinkToggle);
 
-        impl->m_pThinkContent = new CLabel(QString(), impl->m_pThinkFrame);
+        impl->m_pThinkContent = new QTextEdit(impl->m_pThinkFrame);
         impl->m_pThinkContent->setObjectName("ai_think_content");
-        impl->m_pThinkContent->setWordWrap(true);
+        impl->m_pThinkContent->setReadOnly(true);
+        impl->m_pThinkContent->setFrameShape(QFrame::NoFrame);
+        impl->m_pThinkContent->setMaximumHeight(200);
 
         impl->m_pThinkLayout->addLayout(pThinkHeaderLayout);
         impl->m_pThinkLayout->addWidget(impl->m_pThinkContent);
@@ -105,27 +123,43 @@ namespace tkb
         impl->m_pThinkFrame->setVisible(false);
         impl->m_pMainLayout->addWidget(impl->m_pThinkFrame);
 
-        // Response text
-        impl->m_pLabel = new CLabel(this);
-        impl->m_pLabel->setObjectName("ai_stream_text");
-        impl->m_pLabel->setWordWrap(true);
-        impl->m_pLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        impl->m_pMainLayout->addWidget(impl->m_pLabel);
+        // Response text (自绘 Markdown 控件)
+        impl->m_pMarkdown = new CAiMarkdownWidget(this);
+        impl->m_pMarkdown->setObjectName("ai_stream_text");
+        impl->m_pMarkdown->setMinimumWidth(280);
+        impl->m_pMainLayout->addWidget(impl->m_pMarkdown);
+
+        // 股票代码点击信号转发
+        connect(impl->m_pMarkdown, &CAiMarkdownWidget::stockCodeClicked,
+            this, &CAiStreamLabel::stockCodeClicked);
 
         setStyleSheet(buildStreamLabelStyle());
 
-        // Cursor blink timer
+        // 初始展开图标 (向下箭头)
+        {
+            static const QString SVG_DOWN = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_down.svg");
+            const QPixmap* pix = TK_SVG_PIXMAP(SVG_DOWN, CLR_TXT_DetailsNormal);
+            if (pix) impl->m_pThinkToggle->setIcon(QIcon(*pix));
+        }
+
+        // Cursor — 不使用流式光标 (与 Trae 一致)
         impl->m_pBlinkTimer = new QTimer(this);
         impl->m_pBlinkTimer->setInterval(500);
         impl->m_bStreaming = true;
-        connect(impl->m_pBlinkTimer, &QTimer::timeout, this, [this]() {
-            impl->m_bCursorVisible = !impl->m_bCursorVisible;
-            QString qsDisplay = impl->m_qsText;
-            if (impl->m_bStreaming && impl->m_bCursorVisible)
-                qsDisplay += QStringLiteral("▋");
-            impl->m_pLabel->setText(qsDisplay);
+        impl->m_bCursorVisible = false;
+        impl->m_pMarkdown->setShowCursor(false);
+        // 不启动闪烁定时器
+
+        // 节流定时器：16ms（~60fps）批量渲染
+        impl->m_pFlushTimer = new QTimer(this);
+        impl->m_pFlushTimer->setInterval(16);
+        impl->m_pFlushTimer->setSingleShot(true);
+        connect(impl->m_pFlushTimer, &QTimer::timeout, this, [this]() {
+            if (!impl || impl->m_qsPending.isEmpty()) return;
+            impl->m_pMarkdown->setMarkdown(filterStockSelectMarkers(impl->m_qsText));
+            impl->m_qsPending.clear();
+            emit flushed();
         });
-        impl->m_pBlinkTimer->start();
 
         // Thinking animation timer (rotating dots)
         impl->m_pThinkTimer = new QTimer(this);
@@ -145,7 +179,12 @@ namespace tkb
         connect(impl->m_pThinkToggle, &QAbstractButton::clicked, this, [this]() {
             impl->m_bThinkCollapsed = !impl->m_bThinkCollapsed;
             impl->m_pThinkContent->setVisible(!impl->m_bThinkCollapsed);
-            impl->m_pThinkToggle->setText(impl->m_bThinkCollapsed ? QStringLiteral("▸") : QStringLiteral("▾"));
+            {
+                static const QString SVG_DOWN = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_down.svg");
+                static const QString SVG_RIGHT = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_right.svg");
+                const QPixmap* pix = TK_SVG_PIXMAP(impl->m_bThinkCollapsed ? SVG_RIGHT : SVG_DOWN, CLR_TXT_DetailsNormal);
+                if (pix) impl->m_pThinkToggle->setIcon(QIcon(*pix));
+            }
             if (impl->m_bThinkCollapsed)
             {
                 impl->m_pThinkTimer->stop();
@@ -184,10 +223,19 @@ namespace tkb
                 {
                     // Content before </think> goes to thinking
                     impl->m_qsThinking += qsRemaining.left(nEndIdx);
+                    impl->m_pThinkContent->setPlainText(impl->m_qsThinking);
                     // Switch to response mode
                     impl->m_bInThinking = false;
                     impl->m_pThinkTimer->stop();
                     impl->m_pThinkHeader->setText(QStringLiteral("思考过程"));
+                    // 响应内容开始输出, 自动收起思考区
+                    impl->m_bThinkCollapsed = true;
+                    impl->m_pThinkContent->setVisible(false);
+                    {
+                        static const QString SVG_RIGHT = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_right.svg");
+                        const QPixmap* pix = TK_SVG_PIXMAP(SVG_RIGHT, CLR_TXT_DetailsNormal);
+                        if (pix) impl->m_pThinkToggle->setIcon(QIcon(*pix));
+                    }
                     qsRemaining = qsRemaining.mid(nEndIdx + 8); // skip "</think>"
                     // Skip leading newline after </think>
                     if (qsRemaining.startsWith(QStringLiteral("\n")))
@@ -197,6 +245,7 @@ namespace tkb
                 {
                     // All content is thinking
                     impl->m_qsThinking += qsRemaining;
+                    impl->m_pThinkContent->setPlainText(impl->m_qsThinking);
                     qsRemaining.clear();
                 }
             }
@@ -210,11 +259,19 @@ namespace tkb
                     if (!qsBefore.isEmpty())
                     {
                         impl->m_qsText += qsBefore;
+                        impl->m_qsPending += qsBefore;
                     }
                     // Switch to thinking mode
                     impl->m_bInThinking = true;
                     impl->m_pThinkFrame->setVisible(true);
+                    impl->m_bThinkCollapsed = false;
+                    impl->m_pThinkContent->setVisible(true);
                     impl->m_pThinkTimer->start();
+                    {
+                        static const QString SVG_DOWN = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_down.svg");
+                        const QPixmap* pix = TK_SVG_PIXMAP(SVG_DOWN, CLR_TXT_DetailsNormal);
+                        if (pix) impl->m_pThinkToggle->setIcon(QIcon(*pix));
+                    }
                     qsRemaining = qsRemaining.mid(nStartIdx + 7); // skip "<think>"
                     // Skip leading newline after <think>
                     if (qsRemaining.startsWith(QStringLiteral("\n")))
@@ -224,19 +281,23 @@ namespace tkb
                 {
                     // No tags, all content is response
                     impl->m_qsText += qsRemaining;
+                    impl->m_qsPending += qsRemaining;
                     qsRemaining.clear();
                 }
             }
         }
 
-        // Update UI
-        QString qsDisplay = impl->m_qsText;
-        if (impl->m_bStreaming && impl->m_bCursorVisible)
-            qsDisplay += QStringLiteral("▋");
-        impl->m_pLabel->setText(qsDisplay);
+        // 触发节流刷新（16ms 后批量更新 UI, 60fps）
+        if (!impl->m_pFlushTimer->isActive())
+            impl->m_pFlushTimer->start();
 
         if (!impl->m_qsThinking.isEmpty() && !impl->m_bThinkCollapsed)
-            impl->m_pThinkContent->setText(impl->m_qsThinking);
+        {
+            impl->m_pThinkContent->setPlainText(impl->m_qsThinking);
+            QTextCursor cursor = impl->m_pThinkContent->textCursor();
+            cursor.movePosition(QTextCursor::End);
+            impl->m_pThinkContent->setTextCursor(cursor);
+        }
     }
 
     void CAiStreamLabel::finish()
@@ -247,15 +308,28 @@ namespace tkb
         impl->m_bInThinking = false;
         impl->m_pBlinkTimer->stop();
         impl->m_pThinkTimer->stop();
-        impl->m_pLabel->setText(impl->m_qsText);
+        impl->m_pFlushTimer->stop();
+        // 隐藏流式光标
+        impl->m_pMarkdown->setShowCursor(false);
+        // 完成后做一次完整 Markdown 渲染
+        impl->m_pMarkdown->setMarkdown(filterStockSelectMarkers(impl->m_qsText));
+        impl->m_qsPending.clear();
 
-        // Auto-collapse thinking when done
+        // 思考区收尾 (正常结束时 appendChunk 已自动收起, 此处处理异常未收起的情况)
         if (!impl->m_qsThinking.isEmpty())
         {
-            impl->m_bThinkCollapsed = true;
-            impl->m_pThinkContent->setVisible(false);
-            impl->m_pThinkToggle->setText(QStringLiteral("▸"));
-            impl->m_pThinkHeader->setText(QStringLiteral("已折叠 · 思考过程"));
+            impl->m_pThinkContent->setPlainText(impl->m_qsThinking);
+            if (!impl->m_bThinkCollapsed)
+            {
+                impl->m_bThinkCollapsed = true;
+                impl->m_pThinkContent->setVisible(false);
+                impl->m_pThinkHeader->setText(QStringLiteral("已折叠 · 思考过程"));
+                {
+                    static const QString SVG_RIGHT = QStringLiteral(":/iconfont/image/svg/Common/tk_img_common_arrow_right.svg");
+                    const QPixmap* pix = TK_SVG_PIXMAP(SVG_RIGHT, CLR_TXT_DetailsNormal);
+                    if (pix) impl->m_pThinkToggle->setIcon(QIcon(*pix));
+                }
+            }
         }
     }
 
@@ -263,12 +337,28 @@ namespace tkb
     {
         if (!impl)
             return;
+        // Stop all timers
+        impl->m_pBlinkTimer->stop();
+        impl->m_pThinkTimer->stop();
+        impl->m_pFlushTimer->stop();
+        // Reset all text
         impl->m_qsText.clear();
         impl->m_qsThinking.clear();
+        impl->m_qsPending.clear();
+        // Reset all state flags
         impl->m_bInThinking = false;
-        impl->m_pLabel->setText(QString());
-        impl->m_pThinkContent->setText(QString());
+        impl->m_bStreaming = false;
+        impl->m_bCursorVisible = false;
+        impl->m_bThinkCollapsed = false;
+        impl->m_nThinkDots = 0;
+        // Reset UI
+        impl->m_pMarkdown->setMarkdown(QString());
+        impl->m_pThinkContent->setPlainText(QString());
+        impl->m_pThinkContent->setVisible(true);
         impl->m_pThinkFrame->setVisible(false);
+        impl->m_pThinkHeader->setText(QStringLiteral("思考中"));
+        // 使用与构造函数一致的图标, 而非文字字符
+        impl->m_pThinkToggle->setIcon(QIcon(QStringLiteral(":/AiWidget/Resources/AiWidget/ic_arrow_down.svg")));
     }
 
     QString CAiStreamLabel::thinkingText() const

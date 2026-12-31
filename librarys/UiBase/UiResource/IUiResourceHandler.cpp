@@ -15,7 +15,8 @@ namespace tkb
 
     IUiResourceNotify::~IUiResourceNotify()
     {
-        
+        // 应用退出时 CThemeManager 可能已销毁, 先断开连接避免 QBindingStorage 崩溃
+        disconnect();
     }
 
     void IUiResourceNotify::setNotifyFunc(const boost::function<void(EThemeMode, EThemeMode)>& func)

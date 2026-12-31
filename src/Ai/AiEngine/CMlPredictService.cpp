@@ -1,4 +1,5 @@
 #include "CMlPredictService.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -66,7 +67,7 @@ namespace tkc
         // Batch inference: loop over each input and call predict().
         // When ONNX Runtime is linked, this could be optimized with a single
         // batched Run() call using a tensor of shape [batch, feature_count].
-        for (const auto& sInput : vInputs)
+        for (const SPredictInput& sInput : vInputs)
         {
             vResults.push_back(predict(sInput));
         }

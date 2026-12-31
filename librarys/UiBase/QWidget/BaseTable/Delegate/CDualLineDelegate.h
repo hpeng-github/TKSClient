@@ -34,6 +34,9 @@ namespace tkb
         /// 设置两行间距 (px), 默认 2
         void setLineSpacing(r_int32 nSpacing) { m_nLineSpacing = nSpacing; }
 
+        /// 设置行垂直微调 (px, 负值上移), 用于补偿字体形态造成的视觉偏差, 默认 0
+        void setLineOffsetY(r_int32 nLine, r_int32 nOffsetY);
+
         virtual void handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect,
                                  r_uint64 fntHash, const QFont& fnt, const IBaseTableDataQtr& qData) override;
 
@@ -47,6 +50,7 @@ namespace tkb
             bool         useDataColor = false;
             QFont        font;
             bool         useCustomFont = false;  // true=用自定义字体, false=用列字体
+            r_int32      nOffsetY = 0;           // 行垂直微调 (px)
         };
 
         LineSpec m_specs[2];  // 0=上行, 1=下行

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CPythonOutputCapture.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -173,6 +174,7 @@ namespace tkc
 
     QString CPythonOutputCapture::takeStdout()
     {
+        tku::WriteLock wl(m_mutex);
         QString qsResult = m_qsStdout;
         m_qsStdout.clear();
         return qsResult;
@@ -180,6 +182,7 @@ namespace tkc
 
     QString CPythonOutputCapture::takeStderr()
     {
+        tku::WriteLock wl(m_mutex);
         QString qsResult = m_qsStderr;
         m_qsStderr.clear();
         return qsResult;
@@ -187,11 +190,13 @@ namespace tkc
 
     void CPythonOutputCapture::appendStdout(const QString& text)
     {
+        tku::WriteLock wl(m_mutex);
         m_qsStdout += text;
     }
 
     void CPythonOutputCapture::appendStderr(const QString& text)
     {
+        tku::WriteLock wl(m_mutex);
         m_qsStderr += text;
     }
 }

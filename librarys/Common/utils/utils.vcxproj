@@ -192,6 +192,7 @@
     <ClInclude Include="Func\CFlags.h" />
     <ClInclude Include="Func\CMathex.h" />
     <ClInclude Include="Func\commonDef.h" />
+    <ClInclude Include="UtilsCommon.h" />
     <ClInclude Include="Func\commonFunc.h" />
     <ClInclude Include="Func\commonID.h" />
     <ClInclude Include="Func\CTimeTool.h" />

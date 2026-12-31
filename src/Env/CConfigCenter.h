@@ -2,9 +2,7 @@
 #define __TKSC_ENV_CCONFIGCENTER_H__
 
 #include <utils/Template/CAutoSingletonT.h>
-#include <utils/Func/commonFunc.h>
 #include <utils/Concurrency/CExecutorHub.h>
-#include <string>
 #include <map>
 
 namespace tksc

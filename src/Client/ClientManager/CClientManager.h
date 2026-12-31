@@ -13,10 +13,6 @@
 #define __TKSC_CLIENTMANAGER_CCLIENTMANAGER_H__
 
 #include <utils/Template/CAutoSingletonT.h>
-#include <utils/Func/commonFunc.h>
-#include <string>
-#include <vector>
-#include <functional>
 #include <boost/signals2.hpp>
 #include "QuoteSourceTypes.h"
 

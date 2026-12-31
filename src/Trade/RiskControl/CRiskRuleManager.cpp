@@ -3,6 +3,7 @@
 #include "CRiskRuleOrderSize.h"
 #include "CRiskRuleLossStop.h"
 #include "CRiskRuleConcentration.h"
+#include <utils/Log/CLogCenter.h>
 #include "CRiskRuleVolatility.h"
 
 namespace tkc
@@ -13,7 +14,7 @@ namespace tkc
 
     CRiskRuleManager::~CRiskRuleManager()
     {
-        for (auto* pRule : m_vOwnedRules)
+        for (IRiskRule* pRule : m_vOwnedRules)
             delete pRule;
     }
 
@@ -48,7 +49,7 @@ namespace tkc
         if (!pRule)
             return;
 
-        auto it = std::find(m_vOwnedRules.begin(), m_vOwnedRules.end(), pRule);
+        std::vector<IRiskRule*>::iterator it = std::find(m_vOwnedRules.begin(), m_vOwnedRules.end(), pRule);
         if (it != m_vOwnedRules.end())
             m_vOwnedRules.erase(it);
 

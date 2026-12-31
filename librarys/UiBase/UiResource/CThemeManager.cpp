@@ -128,6 +128,18 @@ namespace tkb
         return m_pImageCenter->getSvgPixmap(qsSvgPath, color);
     }
 
+    const QPixmap* CThemeManager::getSvgPixmap(const QString& qsSvgPath, const QColor& color) const
+    {
+        if (nullptr == m_pImageCenter)
+            return nullptr;
+        return m_pImageCenter->getSvgPixmap(qsSvgPath, color);
+    }
+
+    QPixmap CThemeManager::renderSvg(const QString& qsSvgPath, int nSize) const
+    {
+        return CImageCenter::renderSvg(qsSvgPath, nSize);
+    }
+
     const QString CThemeManager::getImageName(EThemeImage eImage) const
     {
         return TK_GETFUNC(m_pImageCenter, getThemeButton, "", eImage);

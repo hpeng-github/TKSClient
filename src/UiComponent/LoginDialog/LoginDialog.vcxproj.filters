@@ -9,11 +9,18 @@
     </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{ffaa4530-1453-4249-9fc3-fe8b831cbea9}</UniqueIdentifier>
+      <Extensions>qrc;rc;ico;cur;bmp;png;jpg;jpeg</Extensions>
+    </Filter>
+    <Filter Include="QML Files">
+      <UniqueIdentifier>{b2c3d4e5-f6a7-8901-bcde-f23456789012}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
     <ClCompile Include="CLoginDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CLoginView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CLoginGuiQml.cpp">
@@ -35,16 +42,30 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="login.qml">
-      <Filter>Resource Files</Filter>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
     <QtMoc Include="CLoginGuiQml.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CLoginView.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="CLoginDialogStructs.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="LoginView.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\LoginView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\LoginHeader.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\LoginForm.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
   </ItemGroup>
 </Project>

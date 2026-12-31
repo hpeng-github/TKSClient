@@ -269,6 +269,8 @@
     <QtMoc Include="CStackedWidget.h" />
     <QtMoc Include="CListWidget.h" />
     <QtMoc Include="CScrollBar.h" />
+    <QtMoc Include="CTextEdit.h" />
+    <QtMoc Include="CScrollArea.h" />
     <QtMoc Include="CComboBox.h">
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
@@ -294,6 +296,15 @@
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
     </QtMoc>
     <QtMoc Include="CCheckBox.h" />
+    <QtMoc Include="CMenu.h" />
+    <QtMoc Include="CSpinBox.h" />
+    <QtMoc Include="CTabWidget.h" />
+    <QtMoc Include="CTextBrowser.h" />
+    <QtMoc Include="CSplitter.h" />
+    <QtMoc Include="CRadioButton.h" />
+    <QtMoc Include="CButtonGroup.h" />
+    <QtMoc Include="CTableWidget.h" />
+    <QtMoc Include="CPlainTextEdit.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CApplication.cpp" />
@@ -312,6 +323,20 @@
     <ClCompile Include="CPushButton.cpp" />
     <ClCompile Include="CCheckBox.cpp" />
     <ClCompile Include="CScrollBar.cpp" />
+    <ClCompile Include="CTextEdit.cpp" />
+    <ClCompile Include="CScrollArea.cpp" />
+    <ClCompile Include="CMenu.cpp" />
+    <ClCompile Include="CSpinBox.cpp" />
+    <ClCompile Include="CTabWidget.cpp" />
+    <ClCompile Include="CTextBrowser.cpp" />
+    <ClCompile Include="CInputDialog.cpp" />
+    <ClCompile Include="CSplitter.cpp" />
+    <ClCompile Include="CRadioButton.cpp" />
+    <ClCompile Include="CButtonGroup.cpp" />
+    <ClCompile Include="CTableWidget.cpp" />
+    <ClCompile Include="CPlainTextEdit.cpp" />
+    <ClCompile Include="CTableWidgetItem.cpp" />
+    <ClCompile Include="CListWidgetItem.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>

@@ -1,48 +1,35 @@
 #include "CStrategyEditorPage.h"
+#include "CAddStrategyDialog.h"
+#include "CAiDiffWidget.h"
+#include "CCodeColorUtils.h"
 #include "CCodeEditor.h"
 #include "CPythonHighlighter.h"
-#include <UiResource/CCodeColorScheme.h>
-#include "CCodeColorUtils.h"
 #include "CStrategyInfoPanel.h"
-#include "CAddStrategyDialog.h"
+#include <QtWidgets/qfiledialog.h>
+#include <Ai/AiEngine/CAiEngine.h>
+#include <Env/CPathProvider.h>
+#include <Env/CUserSettings.h>
+#include <QWidget/AiWidget/CAiChatView.h>
+#include <QWidget/BaseDialog/CMessageBox.h>
+#include <QWidget/BaseWidget/CInputDialog.h>
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CSplitter.h>
+#include <QWidget/BaseWidget/CTabWidget.h>
+#include <QWidget/BaseWidget/CTextBrowser.h>
+#include <QWidget/BaseWidget/CTreeWidget.h>
+#include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
 #include <Strategy/StrategyEngine/CStrategyManager.h>
 #include <Strategy/StrategyEngine/CStrategyMeta.h>
 #include <Strategy/StrategyEngine/IStrategyEngine.h>
-#include <Env/CPathProvider.h>
-#include <Env/CUserSettings.h>
-#include <QWidget/BaseWidget/CWidgetList.h>
-#include <UiResource/CThemeManager.h>
-#include <UiResource/CThemeDef.h>
+#include <UiResource/CCodeColorScheme.h>
 #include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
+#include <UiResource/CThemeDef.h>
+#include <UiResource/CThemeManager.h>
 
-#include <QWidget/AiWidget/CAiChatWidget.h>
-#include <Ai/AiEngine/IAiEngine.h>
-#include <Ai/AiEngine/CAiEngine.h>
-
-#include <QtWidgets/qtabwidget.h>
-#include <QtWidgets/qtreewidget.h>
-#include <QtWidgets/qtextbrowser.h>
-#include <QtWidgets/qsplitter.h>
-#include <QtWidgets/qlayout.h>
-#include <QtWidgets/qlabel.h>
-#include <QtWidgets/qscrollarea.h>
-#include <QtCore/qfileinfo.h>
-#include <QtCore/qdir.h>
-#include <QtCore/qfile.h>
-#include <QtCore/qtextstream.h>
-#include <QtCore/qregularexpression.h>
-#include <QtCore/qurl.h>
-#include <QtWidgets/qfiledialog.h>
-#include <QtWidgets/qmessagebox.h>
-#include <QtWidgets/qinputdialog.h>
-#include <QtWidgets/qdialogbuttonbox.h>
-#include <QtWidgets/qlineedit.h>
-#include <QtWidgets/qformlayout.h>
-#include <QtWidgets/qshortcut.h>
-#include <QtGui/qkeysequence.h>
-#include <QtGui/qpalette.h>
-#include <QtCore/qdatetime.h>
+using tku::safeDeletePtr;
 
 namespace tkc
 {
@@ -71,6 +58,8 @@ namespace tkc
         , m_pBtnSidebarNew(nullptr)
         , m_pFileTree(nullptr)
         , m_pTabWidget(nullptr)
+        , m_pDiffView(nullptr)
+        , m_bDiffActive(false)
         , m_pConsolePanel(nullptr)
         , m_pConsoleTitle(nullptr)
         , m_pBtnClearConsole(nullptr)
@@ -83,15 +72,14 @@ namespace tkc
         , m_pBtnBack(nullptr)
         , m_pBtnAiToggle(nullptr)
         , m_pAiPanel(nullptr)
-        , m_pAiChat(nullptr)
-        , m_pAiEngine(nullptr)
         , m_bAiPanelVisible(false)
         , m_newFileCounter(0)
         , m_pStrategyManager(nullptr)
+        , m_qsStrategyDir()
         , m_pEngine(nullptr)
         , m_nCurrentStrategyID(-1)
     {
-        QWidget* pContainer = new QWidget(this);
+        tkb::CWidget* pContainer = new tkb::CWidget(QString(), this);
         QVBoxLayout* pLayout = new QVBoxLayout(pContainer);
         pLayout->setSpacing(0);
         pLayout->setContentsMargins(0, 0, 0, 0);
@@ -101,19 +89,19 @@ namespace tkc
         pLayout->addWidget(m_pToolbar);
 
         // 主区域: 水平分割 — 侧边栏 / 编辑器+控制台
-        m_pHSplitter = new QSplitter(Qt::Horizontal, pContainer);
+        m_pHSplitter = new tkb::CSplitter(Qt::Horizontal, pContainer);
         m_pHSplitter->setChildrenCollapsible(false);
         m_pHSplitter->setHandleWidth(1);
 
         setupSidebar(m_pHSplitter);
 
         // 右侧: 垂直分割 — 编辑器 / 控制台
-        m_pVSplitter = new QSplitter(Qt::Vertical, m_pHSplitter);
+        m_pVSplitter = new tkb::CSplitter(Qt::Vertical, m_pHSplitter);
         m_pVSplitter->setChildrenCollapsible(false);
         m_pVSplitter->setHandleWidth(1);
 
         // 编辑器区(含信息面板 + tab)
-        QWidget* pEditorArea = new QWidget(m_pVSplitter);
+        tkb::CWidget* pEditorArea = new tkb::CWidget(QString(), m_pVSplitter);
         QVBoxLayout* pEditorLayout = new QVBoxLayout(pEditorArea);
         pEditorLayout->setSpacing(0);
         pEditorLayout->setContentsMargins(0, 0, 0, 0);
@@ -170,12 +158,10 @@ namespace tkc
 
     CStrategyEditorPage::~CStrategyEditorPage()
     {
-        if (m_pAiEngine)
-        {
-            m_pAiEngine->shutdown();
-            delete m_pAiEngine;
-            m_pAiEngine = nullptr;
-        }
+        // 断开 settings 信号连接, 防止单例信号回调已销毁的对象
+        m_settingsConn.disconnect();
+        // AI 引擎是单例, 不在此释放
+        m_pAiEngine = nullptr;
     }
 
     void CStrategyEditorPage::themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd)
@@ -319,7 +305,7 @@ namespace tkc
 
     void CStrategyEditorPage::setupToolbar(QWidget* parent)
     {
-        m_pToolbar = new QWidget(parent);
+        m_pToolbar = new tkb::CWidget(QString(), parent);
         m_pToolbar->setObjectName("strategy_toolbar");
         m_pToolbar->setFixedHeight(40);
 
@@ -327,17 +313,18 @@ namespace tkc
         pLayout->setSpacing(4);
         pLayout->setContentsMargins(10, 4, 10, 4);
 
-        auto makeBtn = [this](const QString& text) -> QPushButton* {
-            QPushButton* btn = new QPushButton(text, m_pToolbar);
+        std::function<tkb::CPushButton*(const QString&)> makeBtn = [this](const QString& text) -> tkb::CPushButton* {
+            tkb::CPushButton* btn = new tkb::CPushButton(0, m_pToolbar);
+            btn->setText(text);
             btn->setCursor(Qt::PointingHandCursor);
             btn->setFixedHeight(30);
             return btn;
         };
 
         m_pBtnBack = makeBtn(QStringLiteral("返回"));
-        QPushButton* btnNew = makeBtn(QStringLiteral("新建"));
-        QPushButton* btnOpen = makeBtn(QStringLiteral("打开"));
-        QPushButton* btnSave = makeBtn(QStringLiteral("保存"));
+        tkb::CPushButton* btnNew = makeBtn(QStringLiteral("新建"));
+        tkb::CPushButton* btnOpen = makeBtn(QStringLiteral("打开"));
+        tkb::CPushButton* btnSave = makeBtn(QStringLiteral("保存"));
         m_pBtnRun = makeBtn(QStringLiteral("运行"));
         m_pBtnStop = makeBtn(QStringLiteral("停止"));
 
@@ -348,7 +335,7 @@ namespace tkc
         m_pBtnRun->setIcon(tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_play));
         m_pBtnStop->setIcon(tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_stop));
 
-        for (auto btn : {m_pBtnBack, btnNew, btnOpen, btnSave, m_pBtnRun, m_pBtnStop})
+        for (tkb::CPushButton* btn : {m_pBtnBack, btnNew, btnOpen, btnSave, m_pBtnRun, m_pBtnStop})
             btn->setIconSize(QSize(12, 12));
 
         m_pBtnStop->setEnabled(false);
@@ -363,29 +350,39 @@ namespace tkc
         pLayout->addWidget(m_pBtnStop);
         pLayout->addStretch();
 
-        // AI 助手按钮
-        m_pBtnAiToggle = makeBtn(QStringLiteral("AI 助手"));
-        m_pBtnAiToggle->setIcon(tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_robot));
-        m_pBtnAiToggle->setIconSize(QSize(12, 12));
+        // AI 助手按钮（用 logo 图标替代文字+robot图标）
+        m_pBtnAiToggle = makeBtn(QString());
+        {
+            const QPixmap* pixLogo = TK_SVG_PIXMAP(
+                QStringLiteral(":/ai_widget/image/svg/AiWidget/tk_img_ai_logo.svg"),
+                CLR_PrimaryNormal);
+            if (pixLogo && !pixLogo->isNull())
+            {
+                QPixmap scaled = pixLogo->scaledToHeight(24, Qt::SmoothTransformation);
+                m_pBtnAiToggle->setIcon(QIcon(scaled));
+                m_pBtnAiToggle->setIconSize(QSize(scaled.width(), 24));
+                m_pBtnAiToggle->setFixedSize(scaled.width() + 20, 30);
+            }
+        }
         m_pBtnAiToggle->setCheckable(true);
         pLayout->addWidget(m_pBtnAiToggle);
 
-        connect(m_pBtnAiToggle, &QPushButton::toggled, this, [this](bool checked) {
+        connect(m_pBtnAiToggle, &tkb::CPushButton::toggled, this, [this](bool checked) {
             if (checked != m_bAiPanelVisible)
                 onAiToggle();
         });
 
-        connect(m_pBtnBack, &QPushButton::clicked, this, &CStrategyEditorPage::onBackToList);
-        connect(btnNew, &QPushButton::clicked, this, &CStrategyEditorPage::onNewFile);
-        connect(btnOpen, &QPushButton::clicked, this, &CStrategyEditorPage::onOpenFile);
-        connect(btnSave, &QPushButton::clicked, this, &CStrategyEditorPage::onSaveFile);
-        connect(m_pBtnRun, &QPushButton::clicked, this, &CStrategyEditorPage::onRunScript);
-        connect(m_pBtnStop, &QPushButton::clicked, this, &CStrategyEditorPage::onStopScript);
+        connect(m_pBtnBack, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onBackToList);
+        connect(btnNew, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onNewFile);
+        connect(btnOpen, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onOpenFile);
+        connect(btnSave, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onSaveFile);
+        connect(m_pBtnRun, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onRunScript);
+        connect(m_pBtnStop, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onStopScript);
     }
 
-    void CStrategyEditorPage::setupSidebar(QSplitter* parent)
+    void CStrategyEditorPage::setupSidebar(tkb::CSplitter* parent)
     {
-        m_pSidebar = new QWidget(parent);
+        m_pSidebar = new tkb::CWidget(QString(), parent);
         m_pSidebar->setObjectName("sidebar");
 
         QVBoxLayout* pLayout = new QVBoxLayout(m_pSidebar);
@@ -393,18 +390,18 @@ namespace tkc
         pLayout->setContentsMargins(0, 0, 0, 0);
 
         // 侧边栏头部
-        QWidget* pHeader = new QWidget(m_pSidebar);
+        tkb::CWidget* pHeader = new tkb::CWidget(QString(), m_pSidebar);
         pHeader->setFixedHeight(32);
         QHBoxLayout* pHeaderLayout = new QHBoxLayout(pHeader);
         pHeaderLayout->setContentsMargins(10, 0, 6, 0);
         pHeaderLayout->setSpacing(4);
 
-        m_pSidebarTitle = new QLabel(QStringLiteral("策略文件"), pHeader);
+        m_pSidebarTitle = new tkb::CLabel(QStringLiteral("策略文件"), pHeader);
         m_pSidebarTitle->setObjectName("sidebar_title");
         pHeaderLayout->addWidget(m_pSidebarTitle);
         pHeaderLayout->addStretch();
 
-        m_pBtnSidebarNew = new QPushButton(pHeader);
+        m_pBtnSidebarNew = new tkb::CPushButton(0, pHeader);
         m_pBtnSidebarNew->setObjectName("sidebar_new");
         m_pBtnSidebarNew->setIcon(tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_plus));
         m_pBtnSidebarNew->setIconSize(QSize(12, 12));
@@ -416,7 +413,7 @@ namespace tkc
         pLayout->addWidget(pHeader);
 
         // 文件树
-        m_pFileTree = new QTreeWidget(m_pSidebar);
+        m_pFileTree = new tkb::CTreeWidget(m_pSidebar);
         m_pFileTree->setHeaderHidden(true);
         m_pFileTree->setColumnCount(1);
         m_pFileTree->setRootIsDecorated(true);
@@ -424,8 +421,11 @@ namespace tkc
         m_pFileTree->setIndentation(16);
         pLayout->addWidget(m_pFileTree);
 
-        connect(m_pBtnSidebarNew, &QPushButton::clicked, this, &CStrategyEditorPage::onNewFile);
-        connect(m_pFileTree, &QTreeWidget::itemDoubleClicked,
+        connect(m_pBtnSidebarNew, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onNewFile);
+        m_pFileTree->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(m_pFileTree, &tkb::CTreeWidget::customContextMenuRequested,
+                this, &CStrategyEditorPage::onFileTreeContextMenu);
+        connect(m_pFileTree, &tkb::CTreeWidget::itemDoubleClicked,
                 this, &CStrategyEditorPage::onFileTreeItemClicked);
     }
 
@@ -437,19 +437,27 @@ namespace tkc
 
     void CStrategyEditorPage::setupEditorArea(QWidget* parent)
     {
-        m_pTabWidget = new QTabWidget(parent);
+        m_pTabWidget = new tkb::CTabWidget(parent);
         m_pTabWidget->setTabsClosable(true);
         m_pTabWidget->setMovable(true);
 
-        connect(m_pTabWidget, &QTabWidget::currentChanged,
+        // diff 视图作为 TabWidget 的子控件, 覆盖在内容区上 (tab 栏仍可见)
+        m_pDiffView = new CAiDiffWidget(m_pTabWidget);
+        m_pDiffView->hide();
+
+        connect(m_pTabWidget, &tkb::CTabWidget::currentChanged,
                 this, &CStrategyEditorPage::onTabChanged);
-        connect(m_pTabWidget, &QTabWidget::tabCloseRequested,
+        connect(m_pTabWidget, &tkb::CTabWidget::tabCloseRequested,
                 this, &CStrategyEditorPage::onTabCloseRequested);
+        connect(m_pDiffView, &CAiDiffWidget::accepted,
+                this, &CStrategyEditorPage::onDiffAccepted);
+        connect(m_pDiffView, &CAiDiffWidget::rejected,
+                this, &CStrategyEditorPage::onDiffRejected);
     }
 
-    void CStrategyEditorPage::setupAiPanel(QSplitter* parent)
+    void CStrategyEditorPage::setupAiPanel(tkb::CSplitter* parent)
     {
-        m_pAiPanel = new QWidget(parent);
+        m_pAiPanel = new tkb::CWidget(QString(), parent);
         m_pAiPanel->setObjectName("ai_panel");
         m_pAiPanel->setVisible(false);
 
@@ -458,7 +466,7 @@ namespace tkc
         pLayout->setContentsMargins(0, 0, 0, 0);
 
         // Strategy-specific AI quick actions
-        QWidget* pActionRow = new QWidget(m_pAiPanel);
+        tkb::CWidget* pActionRow = new tkb::CWidget(QString(), m_pAiPanel);
         pActionRow->setFixedHeight(32);
         QHBoxLayout* pActionLayout = new QHBoxLayout(pActionRow);
         pActionLayout->setContentsMargins(8, 4, 8, 4);
@@ -473,9 +481,10 @@ namespace tkc
         };
         QColor clrText = tkb::CThemeManager::instance()->getColorRef(tkb::CLR_TXT_DetailsNormal);
         QColor clrHover = tkb::CThemeManager::instance()->getColorRef(tkb::CLR_BasicHover);
-        for (const auto& act : actions)
+        for (const AiAction& act : actions)
         {
-            QPushButton* pBtn = new QPushButton(QString::fromUtf8(act.label), pActionRow);
+            tkb::CPushButton* pBtn = new tkb::CPushButton(0, pActionRow);
+            pBtn->setText(QString::fromUtf8(act.label));
             pBtn->setCursor(Qt::PointingHandCursor);
             pBtn->setStyleSheet(QString(
                 "QPushButton { border: none; border-radius: 4px; color: %1; font-size: 11px;"
@@ -483,20 +492,26 @@ namespace tkc
                 "QPushButton:hover { background-color: %2; color: %3; }")
                 .arg(clrText.name(), clrHover.name(),
                      tkb::CThemeManager::instance()->getColorRef(tkb::CLR_TXT_Normal).name()));
-            connect(pBtn, &QPushButton::clicked, this, act.fn);
+            connect(pBtn, &tkb::CPushButton::clicked, this, act.fn);
             pActionLayout->addWidget(pBtn);
         }
         pActionLayout->addStretch();
         pLayout->addWidget(pActionRow);
 
         // AI Chat widget
-        m_pAiChat = new tkb::CAiChatWidget(m_pAiPanel);
-        m_pAiChat->setObserver(this);
-        connect(m_pAiChat, &tkb::CAiChatWidget::closeRequested, this, &CStrategyEditorPage::onAiToggle);
+        m_pAiChat = new tkb::CAiChatView(m_pAiPanel);
+        connect(m_pAiChat, &tkb::CAiChatView::closeRequested, this, &CStrategyEditorPage::onAiToggle);
         pLayout->addWidget(m_pAiChat, 1);
 
-        m_pAiEngine = new CAiEngine();
-        m_pAiEngine->initialize();
+        // 策略面板卡片两列居中
+        if (auto* root = m_pAiChat->rootObject())
+            root->setProperty("cardColumns", 2);
+
+        // 初始化引擎、绑定 observer、加载共享模型配置
+        setupAiChat(m_pAiChat, CAiEngine::instance());
+        loadCustomModelFromSettings();
+        restoreCurrentModel();
+
         parent->addWidget(m_pAiPanel);
     }
 
@@ -507,7 +522,7 @@ namespace tkc
 
         if (m_bAiPanelVisible)
         {
-            QList<int> sizes = {220, 500, 300};
+            QList<int> sizes = {220, 500, 650};
             m_pHSplitter->setSizes(sizes);
         }
         else
@@ -521,7 +536,7 @@ namespace tkc
     {
         if (!m_pTabWidget || m_pTabWidget->count() == 0)
             return QString();
-        int idx = m_pTabWidget->currentIndex();
+        r_int32 idx = m_pTabWidget->currentIndex();
         if (idx < 0)
             return QString();
         const EditorTab* pTab = getTab(idx);
@@ -530,26 +545,176 @@ namespace tkc
         return pTab->editor->toPlainText();
     }
 
-    void CStrategyEditorPage::sendAiRequest(const QString& qsPrompt, r_int32 nReqType)
+    void CStrategyEditorPage::sendAiRequest(const QString& qsPrompt, r_int32 nReqType,
+                                            const QString& qsDisplayMessage)
     {
         if (!m_pAiEngine || !m_pAiChat)
             return;
 
-        m_pAiChat->appendUserMessage(qsPrompt);
+        m_qsAiResponseBuffer.clear();
+        // 显示消息: 有则用短描述, 无则用完整 prompt
+        m_pAiChat->appendUserMessage(qsDisplayMessage.isEmpty() ? qsPrompt : qsDisplayMessage);
 
         tkc::SAiRequest sReq;
         sReq.m_nType = nReqType;
         sReq.m_qsUserInput = qsPrompt;
+        sReq.m_vHistory = m_vAiHistory;
 
         m_pAiEngine->requestStream(sReq,
             [this](const QString& qsChunk) {
-                if (m_pAiChat)
-                    m_pAiChat->appendAiStreamChunk(qsChunk);
+                QMetaObject::invokeMethod(this,
+                    [this, qsChunk]() {
+                        m_qsAiResponseBuffer += qsChunk;
+                        if (m_pAiChat)
+                            m_pAiChat->appendAiStreamChunk(qsChunk);
+                    }, Qt::QueuedConnection);
             },
-            [this]() {
-                if (m_pAiChat)
-                    m_pAiChat->finishAiStream();
+            [this, nReqType, qsPrompt]() {
+                QMetaObject::invokeMethod(this,
+                    [this, nReqType, qsPrompt]() {
+                        if (m_pAiChat)
+                            m_pAiChat->finishAiStream();
+                        // 保存对话历史 (最多保留 40 条)
+                        tkc::SAiMessage userMsg;
+                        userMsg.m_nRole = tkc::AI_ROLE_USER;
+                        userMsg.m_qsContent = qsPrompt;
+                        m_vAiHistory.push_back(userMsg);
+
+                        tkc::SAiMessage aiMsg;
+                        aiMsg.m_nRole = tkc::AI_ROLE_ASSISTANT;
+                        aiMsg.m_qsContent = m_qsAiResponseBuffer;
+                        m_vAiHistory.push_back(aiMsg);
+
+                        if (m_vAiHistory.size() > 40)
+                        {
+                            m_vAiHistory.erase(m_vAiHistory.begin(),
+                                m_vAiHistory.begin() + (m_vAiHistory.size() - 40));
+                        }
+
+                        onAiResponseFinished(nReqType);
+                    }, Qt::QueuedConnection);
             });
+    }
+
+    void CStrategyEditorPage::onAiResponseFinished(r_int32 nReqType)
+    {
+        // 只对策略生成类和聊天类请求检测代码变更
+        if (nReqType != AI_REQ_STRATEGY_GEN && nReqType != AI_REQ_CHAT)
+            return;
+
+        QStringList vCodeBlocks = extractCodeBlocks(m_qsAiResponseBuffer);
+        if (vCodeBlocks.isEmpty())
+            return;
+
+        // 取最长的代码块作为新代码 (通常是完整的策略代码)
+        // 过滤掉短小的代码片段 (如解释中引用的单行代码)
+        QString qsNewCode;
+        for (const QString& code : vCodeBlocks)
+        {
+            if (code.length() > qsNewCode.length())
+                qsNewCode = code;
+        }
+
+        // 少于 3 行的代码片段不触发 diff (避免解释性引用误弹)
+        if (qsNewCode.count('\n') < 2)
+            return;
+
+        QString qsOldCode = currentCode();
+
+        // 新旧代码相同则不显示 diff
+        if (qsOldCode.trimmed() == qsNewCode.trimmed())
+            return;
+
+        // 延迟到下一事件循环迭代再 show diff 视图
+        // 避免 QNetworkReply::finished 回调中直接 setCurrentWidget 触发
+        // QAccessible 递归 showChildren 崩溃
+        QMetaObject::invokeMethod(this,
+            [this, qsOldCode, qsNewCode]() {
+                showDiffView(qsOldCode, qsNewCode);
+            }, Qt::QueuedConnection);
+    }
+
+    void CStrategyEditorPage::showDiffView(const QString& qsOldCode, const QString& qsNewCode)
+    {
+        if (!m_pDiffView || !m_pTabWidget)
+            return;
+
+        // 确保有 tab 可供应用结果
+        if (m_pTabWidget->count() == 0)
+            newTab(QStringLiteral("AI生成"), QString());
+
+        // 获取当前文件名用于标题
+        QString qsFileName;
+        r_int32 idx = m_pTabWidget->currentIndex();
+        if (idx >= 0)
+        {
+            EditorTab* tab = getTab(idx);
+            if (tab && !tab->filePath.isEmpty())
+                qsFileName = QFileInfo(tab->filePath).fileName();
+        }
+
+        m_pDiffView->setDiff(qsOldCode, qsNewCode, qsFileName);
+        m_bDiffActive = true;
+        positionDiffView();
+        m_pDiffView->show();
+        m_pDiffView->raise();
+        // diff 激活时禁止切换 tab 和关闭 tab
+        m_pTabWidget->tabBar()->setEnabled(false);
+    }
+
+    void CStrategyEditorPage::positionDiffView()
+    {
+        if (!m_pDiffView || !m_pTabWidget)
+            return;
+
+        // 覆盖 tab 内容区 (tab 栏下方), 不遮挡 tab 栏
+        r_int32 nTabBarH = m_pTabWidget->tabBar()->height();
+        // QTabWidget::tabPosition 默认 North, 内容区在 tab 栏下方
+        QRect r = m_pTabWidget->rect();
+        if (m_pTabWidget->tabPosition() == QTabWidget::North)
+            r.setTop(nTabBarH);
+        m_pDiffView->setGeometry(r);
+    }
+
+    void CStrategyEditorPage::onDiffAccepted(const QString& qsMergedCode)
+    {
+        r_int32 idx = m_pTabWidget->currentIndex();
+        if (idx >= 0)
+        {
+            EditorTab* tab = getTab(idx);
+            if (tab && tab->editor)
+            {
+                tab->editor->setPlainText(qsMergedCode);
+                tab->modified = true;
+                updateTabTitle(idx);
+            }
+        }
+        m_bDiffActive = false;
+        m_pDiffView->hide();
+        m_pTabWidget->tabBar()->setEnabled(true);
+        appendOutput(">> AI 代码变更已应用");
+    }
+
+    void CStrategyEditorPage::onDiffRejected()
+    {
+        m_bDiffActive = false;
+        m_pDiffView->hide();
+        m_pTabWidget->tabBar()->setEnabled(true);
+    }
+
+    QStringList CStrategyEditorPage::extractCodeBlocks(const QString& qsResponse)
+    {
+        QStringList vCodeBlocks;
+        // 兼容 \n 和 \r\n 换行符; 结尾 ``` 前的换行可选
+        QRegularExpression re(QStringLiteral("```(?:python|py)?\\r?\\n(.*?)\\r?\\n?```"),
+                              QRegularExpression::DotMatchesEverythingOption);
+        QRegularExpressionMatchIterator it = re.globalMatch(qsResponse);
+        while (it.hasNext())
+        {
+            QRegularExpressionMatch match = it.next();
+            vCodeBlocks.append(match.captured(1));
+        }
+        return vCodeBlocks;
     }
 
     void CStrategyEditorPage::onAiExplainCode()
@@ -561,7 +726,7 @@ namespace tkc
             onAiToggle();
 
         QString qsPrompt = QStringLiteral("请解释以下策略代码的逻辑、关键指标和交易信号:\n\n```python\n%1\n```").arg(qsCode);
-        sendAiRequest(qsPrompt, AI_REQ_CHAT);
+        sendAiRequest(qsPrompt, AI_REQ_CHAT, QStringLiteral("解释代码"));
     }
 
     void CStrategyEditorPage::onAiOptimizeStrategy()
@@ -573,7 +738,7 @@ namespace tkc
             onAiToggle();
 
         QString qsPrompt = QStringLiteral("请优化以下交易策略代码，提出改进建议(性能、逻辑、风控):\n\n```python\n%1\n```").arg(qsCode);
-        sendAiRequest(qsPrompt, AI_REQ_STRATEGY_GEN);
+        sendAiRequest(qsPrompt, AI_REQ_STRATEGY_GEN, QStringLiteral("优化策略"));
     }
 
     void CStrategyEditorPage::onAiDebugError()
@@ -587,7 +752,7 @@ namespace tkc
 
         QString qsPrompt = QStringLiteral("策略代码运行出错，请帮忙诊断和修复:\n\n代码:\n```python\n%1\n```\n\n错误输出:\n%2")
             .arg(qsCode, qsError);
-        sendAiRequest(qsPrompt, AI_REQ_CHAT);
+        sendAiRequest(qsPrompt, AI_REQ_CHAT, QStringLiteral("诊断错误"));
     }
 
     void CStrategyEditorPage::onAiGenerateStrategy()
@@ -596,7 +761,7 @@ namespace tkc
             onAiToggle();
 
         QString qsPrompt = QStringLiteral("请生成一个基于均线交叉的量化交易策略，包含买入卖出信号、止损止盈逻辑和仓位管理。使用 Python 语法。");
-        sendAiRequest(qsPrompt, AI_REQ_STRATEGY_GEN);
+        sendAiRequest(qsPrompt, AI_REQ_STRATEGY_GEN, QStringLiteral("生成策略"));
     }
 
     // IAiWidgetObserver implementation
@@ -605,111 +770,95 @@ namespace tkc
         if (!m_pAiEngine || !m_pAiChat)
             return;
 
+        m_qsAiResponseBuffer.clear();
+
         tkc::SAiRequest sReq;
         sReq.m_nType = AI_REQ_CHAT;
         sReq.m_qsUserInput = qsText;
+        sReq.m_vHistory = m_vAiHistory;
 
         m_pAiEngine->requestStream(sReq,
             [this](const QString& qsChunk) {
-                if (m_pAiChat)
-                    m_pAiChat->appendAiStreamChunk(qsChunk);
+                QMetaObject::invokeMethod(this,
+                    [this, qsChunk]() {
+                        m_qsAiResponseBuffer += qsChunk;
+                        if (m_pAiChat)
+                            m_pAiChat->appendAiStreamChunk(qsChunk);
+                    }, Qt::QueuedConnection);
             },
-            [this]() {
-                if (m_pAiChat)
-                    m_pAiChat->finishAiStream();
+            [this, qsText]() {
+                QMetaObject::invokeMethod(this,
+                    [this, qsText]() {
+                        if (m_pAiChat)
+                            m_pAiChat->finishAiStream();
+                        // 保存对话历史
+                        tkc::SAiMessage userMsg;
+                        userMsg.m_nRole = tkc::AI_ROLE_USER;
+                        userMsg.m_qsContent = qsText;
+                        m_vAiHistory.push_back(userMsg);
+
+                        tkc::SAiMessage aiMsg;
+                        aiMsg.m_nRole = tkc::AI_ROLE_ASSISTANT;
+                        aiMsg.m_qsContent = m_qsAiResponseBuffer;
+                        m_vAiHistory.push_back(aiMsg);
+
+                        if (m_vAiHistory.size() > 40)
+                        {
+                            m_vAiHistory.erase(m_vAiHistory.begin(),
+                                m_vAiHistory.begin() + (m_vAiHistory.size() - 40));
+                        }
+
+                        onAiResponseFinished(AI_REQ_CHAT);
+                    }, Qt::QueuedConnection);
             });
     }
 
-    void CStrategyEditorPage::onAiCardAction(r_int32 nActionID, const QString& qsParam) {}
-    void CStrategyEditorPage::onAiAbortRequest()
-    {
-        if (m_pAiEngine)
-            m_pAiEngine->abort();
-    }
     void CStrategyEditorPage::onAiModelChanged(r_int32 nModel)
     {
-        if (m_pAiEngine)
+        IAiPanel::onAiModelChanged(nModel);
+
+        if (nModel == 0 && m_pAiChat && m_pAiEngine)
         {
-            m_pAiEngine->setModel(nModel);
-            if (nModel == 0 && m_pAiChat)
-            {
-                // Auto model: show status message as system message
-                QString qsStatus = m_pAiEngine->autoStatusMessage();
-                m_pAiChat->appendAssistantMessage(qsStatus);
-            }
+            QString qsStatus = m_pAiEngine->autoStatusMessage();
+            m_pAiChat->appendAssistantMessage(qsStatus);
         }
     }
-    void CStrategyEditorPage::onAiQuickAction(r_int32 nActionID, const QString& qsParam) {}
-    void CStrategyEditorPage::onAiSettingsRequested()
-    {
-        if (!m_pAiEngine)
-            return;
 
-        QDialog dlg(this);
-        dlg.setWindowTitle(QStringLiteral("AI 设置"));
-        dlg.setFixedSize(420, 320);
-        QVBoxLayout* pLayout = new QVBoxLayout(&dlg);
-        pLayout->setContentsMargins(20, 20, 20, 20);
-        pLayout->setSpacing(12);
-
-        QLabel* pKeyLabel = new QLabel(QStringLiteral("API Key"), &dlg);
-        pKeyLabel->setStyleSheet("font-size: 13px; font-weight: bold;");
-        QLineEdit* pKeyEdit = new QLineEdit(&dlg);
-        pKeyEdit->setPlaceholderText(QStringLiteral("粘贴 API Key（GPT/Claude/DeepSeek/Qwen/硅基流动通用）"));
-        pKeyEdit->setEchoMode(QLineEdit::Password);
-
-        QLabel* pKeyHint = new QLabel(QStringLiteral(
-            "获取免费 API Key：\n"
-            "  硅基流动：https://siliconflow.cn（注册送免费额度，GLM-4-9B/Qwen2.5-7B 免费使用）"), &dlg);
-        pKeyHint->setStyleSheet("font-size: 11px; color: gray;");
-
-        QLabel* pCustomLabel = new QLabel(QStringLiteral("自定义模型（可选）"), &dlg);
-        pCustomLabel->setStyleSheet("font-size: 13px; font-weight: bold;");
-
-        QLineEdit* pEndpointEdit = new QLineEdit(&dlg);
-        pEndpointEdit->setPlaceholderText(QStringLiteral("API 端点 URL"));
-
-        QLineEdit* pModelEdit = new QLineEdit(&dlg);
-        pModelEdit->setPlaceholderText(QStringLiteral("模型名称"));
-
-        QDialogButtonBox* pBtns = new QDialogButtonBox(
-            QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
-        connect(pBtns, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
-        connect(pBtns, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
-
-        pLayout->addWidget(pKeyLabel);
-        pLayout->addWidget(pKeyEdit);
-        pLayout->addWidget(pKeyHint);
-        pLayout->addSpacing(8);
-        pLayout->addWidget(pCustomLabel);
-        pLayout->addWidget(pEndpointEdit);
-        pLayout->addWidget(pModelEdit);
-        pLayout->addStretch();
-        pLayout->addWidget(pBtns);
-
-        if (dlg.exec() == QDialog::Accepted)
-        {
-            QString qsKey = pKeyEdit->text().trimmed();
-            if (!qsKey.isEmpty())
-                m_pAiEngine->setApiKey(qsKey);
-
-            QString qsEndpoint = pEndpointEdit->text().trimmed();
-            QString qsModel = pModelEdit->text().trimmed();
-            if (!qsEndpoint.isEmpty() && !qsModel.isEmpty())
-                m_pAiEngine->setCustomModel(qsEndpoint, qsModel, qsKey);
-
-            QMessageBox::information(this, QStringLiteral("AI 设置"), QStringLiteral("设置已保存。"));
-        }
-    }
     void CStrategyEditorPage::onAiClearChatRequested()
     {
-        if (m_pAiChat)
-            m_pAiChat->clearMessages();
+        IAiPanel::onAiClearChatRequested();
+        m_vAiHistory.clear();
     }
 
-    void CStrategyEditorPage::setupConsolePanel(QSplitter* parent)
+    void CStrategyEditorPage::onAiQuickAction(r_int32 nActionID, const QString& qsParam)
     {
-        m_pConsolePanel = new QWidget(parent);
+        switch (nActionID)
+        {
+        case tkb::AI_QUICK_ACTION_EXPLAIN_CODE:      onAiExplainCode();      break;
+        case tkb::AI_QUICK_ACTION_OPTIMIZE_STRATEGY: onAiOptimizeStrategy(); break;
+        case tkb::AI_QUICK_ACTION_DEBUG_ERROR:       onAiDebugError();       break;
+        case tkb::AI_QUICK_ACTION_STRATEGY_GENERATE: onAiGenerateStrategy(); break;
+        default: break;
+        }
+    }
+
+    tkb::SAiWelcomeConfig CStrategyEditorPage::welcomeConfig() const
+    {
+        tkb::SAiWelcomeConfig cfg;
+        cfg.qsTitle    = QStringLiteral("策略 AI 助手");
+        cfg.qsSubtitle = QStringLiteral("我可以帮你解释代码、优化策略、诊断错误、生成策略...");
+        cfg.vCards = {
+            { tkb::AI_QUICK_ACTION_EXPLAIN_CODE,       QStringLiteral("释"), QStringLiteral("解释代码"),   QStringLiteral("逐行解读当前编辑器中的策略代码") },
+            { tkb::AI_QUICK_ACTION_OPTIMIZE_STRATEGY,  QStringLiteral("优"), QStringLiteral("优化策略"),   QStringLiteral("分析并优化当前策略的逻辑与性能") },
+            { tkb::AI_QUICK_ACTION_DEBUG_ERROR,        QStringLiteral("诊"), QStringLiteral("诊断错误"),   QStringLiteral("排查策略运行时的报错与异常") },
+            { tkb::AI_QUICK_ACTION_STRATEGY_GENERATE,  QStringLiteral("生"), QStringLiteral("生成策略"),   QStringLiteral("根据需求描述自动生成策略代码") },
+        };
+        return cfg;
+    }
+
+    void CStrategyEditorPage::setupConsolePanel(tkb::CSplitter* parent)
+    {
+        m_pConsolePanel = new tkb::CWidget(QString(), parent);
         m_pConsolePanel->setObjectName("console_panel");
 
         QVBoxLayout* pLayout = new QVBoxLayout(m_pConsolePanel);
@@ -717,18 +866,19 @@ namespace tkc
         pLayout->setContentsMargins(0, 0, 0, 0);
 
         // 控制台头部
-        QWidget* pHeader = new QWidget(m_pConsolePanel);
+        tkb::CWidget* pHeader = new tkb::CWidget(QString(), m_pConsolePanel);
         pHeader->setFixedHeight(28);
         QHBoxLayout* pHeaderLayout = new QHBoxLayout(pHeader);
         pHeaderLayout->setContentsMargins(10, 0, 6, 0);
         pHeaderLayout->setSpacing(4);
 
-        m_pConsoleTitle = new QLabel(QStringLiteral("输出控制台"), pHeader);
+        m_pConsoleTitle = new tkb::CLabel(QStringLiteral("输出控制台"), pHeader);
         m_pConsoleTitle->setObjectName("console_title");
         pHeaderLayout->addWidget(m_pConsoleTitle);
         pHeaderLayout->addStretch();
 
-        m_pBtnClearConsole = new QPushButton(QStringLiteral("清空"), pHeader);
+        m_pBtnClearConsole = new tkb::CPushButton(0, pHeader);
+        m_pBtnClearConsole->setText(QStringLiteral("清空"));
         m_pBtnClearConsole->setObjectName("console_clear");
         m_pBtnClearConsole->setCursor(Qt::PointingHandCursor);
         m_pBtnClearConsole->setFixedHeight(22);
@@ -737,7 +887,7 @@ namespace tkc
         pLayout->addWidget(pHeader);
 
         // 控制台内容
-        m_pConsole = new QTextBrowser(m_pConsolePanel);
+        m_pConsole = new tkb::CTextBrowser(m_pConsolePanel);
         m_pConsole->setReadOnly(true);
         m_pConsole->setOpenExternalLinks(false);
         m_pConsole->setOpenLinks(false);
@@ -745,8 +895,8 @@ namespace tkc
 
         m_pConsole->append(">> 策略编辑器已就绪");
 
-        connect(m_pBtnClearConsole, &QPushButton::clicked, this, &CStrategyEditorPage::onClearConsole);
-        connect(m_pConsole, &QTextBrowser::anchorClicked,
+        connect(m_pBtnClearConsole, &tkb::CPushButton::clicked, this, &CStrategyEditorPage::onClearConsole);
+        connect(m_pConsole, &tkb::CTextBrowser::anchorClicked,
                 this, &CStrategyEditorPage::onInstallLinkClicked);
     }
 
@@ -761,14 +911,14 @@ namespace tkc
         if (m_pStrategyManager)
         {
             QList<SStrategyMeta> strategies = m_pStrategyManager->getAllStrategies();
-            QMap<QString, QList<SStrategyMeta>> groupMap;
-            for (const auto& meta : strategies)
+            QMap<QString, QList<SStrategyMeta> > groupMap;
+            for (const SStrategyMeta& meta : strategies)
             {
                 QString g = meta.m_qsGroup.isEmpty() ? QStringLiteral("默认分组") : meta.m_qsGroup;
                 groupMap[g].append(meta);
             }
 
-            for (auto it = groupMap.begin(); it != groupMap.end(); ++it)
+            for (QMap<QString, QList<SStrategyMeta> >::iterator it = groupMap.begin(); it != groupMap.end(); ++it)
             {
                 QTreeWidgetItem* pGroup = new QTreeWidgetItem(m_pFileTree);
                 pGroup->setText(0, QString("%1 (%2)").arg(it.key()).arg(it.value().size()));
@@ -777,12 +927,30 @@ namespace tkc
                 f.setBold(true);
                 pGroup->setFont(0, f);
 
-                for (const auto& meta : it.value())
+                for (const SStrategyMeta& meta : it.value())
                 {
                     QTreeWidgetItem* pItem = new QTreeWidgetItem(pGroup);
                     pItem->setText(0, meta.m_qsName);
                     pItem->setData(0, Qt::UserRole, meta.m_qsFilePath);
                     pItem->setData(0, Qt::UserRole + 1, meta.m_nID);
+
+                    // 多文件: 展开策略显示目录下所有 .py 文件
+                    if (m_pStrategyManager && !meta.m_qsDirPath.isEmpty())
+                    {
+                        QStringList files = m_pStrategyManager->getStrategyFiles(meta.m_nID);
+                        for (r_int32 k = 0; k < files.size(); ++k)
+                        {
+                            QTreeWidgetItem* pFileItem = new QTreeWidgetItem(pItem);
+                            pFileItem->setText(0, files.at(k));
+                            pFileItem->setData(0, Qt::UserRole, QDir(meta.m_qsDirPath).filePath(files.at(k)));
+                            pFileItem->setData(0, Qt::UserRole + 1, meta.m_nID);
+                            pFileItem->setData(0, Qt::UserRole + 2, files.at(k));
+                        }
+                    }
+
+                    // 当前打开的策略自动展开
+                    if (meta.m_nID == m_nCurrentStrategyID)
+                        pItem->setExpanded(true);
                 }
             }
 
@@ -835,7 +1003,7 @@ namespace tkc
             "strategy/editor", "colorScheme", QStringLiteral("auto"));
         SCodeColors colors = resolveColorsWithOverrides(qsScheme, TK_THEME());
 
-        for (int i = 0; i < m_pTabWidget->count(); ++i)
+        for (r_int32 i = 0; i < m_pTabWidget->count(); ++i)
         {
             EditorTab* pTab = getTab(i);
             if (!pTab) continue;
@@ -862,8 +1030,38 @@ namespace tkc
             return;
 
         SStrategyMeta meta = m_pStrategyManager->getStrategy(nStrategyID);
-        if (meta.m_qsFilePath.isEmpty())
+        if (meta.m_qsFilePath.isEmpty() || !QFile::exists(meta.m_qsFilePath))
+        {
+            appendOutput(">> 策略文件不存在: " + meta.m_qsFilePath);
             return;
+        }
+
+        m_qsStrategyDir = meta.m_qsDirPath;
+
+        // 关闭所有现有 tab (旧策略的文件), 避免多策略标签页混杂
+        while (m_pTabWidget->count() > 0)
+        {
+            EditorTab* tab = getTab(0);
+            if (tab)
+            {
+                if (!tab->filePath.isEmpty())
+                    m_filePathToTab.remove(tab->filePath);
+                QWidget* pWidget = m_pTabWidget->widget(0);
+                m_pTabWidget->removeTab(0);
+                if (pWidget)
+                    pWidget->deleteLater();
+                if (tab->editor)
+                    tab->editor->deleteLater();
+                if (tab->highlighter)
+                    tab->highlighter->deleteLater();
+                safeDeletePtr(tab);
+            }
+            else
+            {
+                m_pTabWidget->removeTab(0);
+            }
+        }
+        m_filePathToTab.clear();
 
         if (m_pInfoPanel)
             m_pInfoPanel->setStrategyMeta(meta);
@@ -876,20 +1074,20 @@ namespace tkc
     //  Tab 管理
     // ══════════════════════════════════════════════════════════════
 
-    int CStrategyEditorPage::newTab(const QString& title, const QString& content)
+    r_int32 CStrategyEditorPage::newTab(const QString& title, const QString& content)
     {
         CCodeEditor* editor = new CCodeEditor(m_pTabWidget);
         CPythonHighlighter* hl = new CPythonHighlighter(editor->document());
         editor->setPlainText(content);
 
-        int idx = m_pTabWidget->addTab(editor, title);
+        r_int32 idx = m_pTabWidget->addTab(editor, title);
         m_pTabWidget->setCurrentIndex(idx);
 
         EditorTab* tab = new EditorTab{editor, hl, "", false};
         editor->setProperty("tabPtr", QVariant::fromValue(static_cast<void*>(tab)));
 
         connect(editor, &QPlainTextEdit::textChanged, this, [this, editor]() {
-            for (int i = 0; i < m_pTabWidget->count(); ++i)
+            for (r_int32 i = 0; i < m_pTabWidget->count(); ++i)
             {
                 if (m_pTabWidget->widget(i) == editor)
                 {
@@ -903,9 +1101,9 @@ namespace tkc
         return idx;
     }
 
-    int CStrategyEditorPage::openFileToTab(const QString& filePath)
+    r_int32 CStrategyEditorPage::openFileToTab(const QString& filePath)
     {
-        auto it = m_filePathToTab.find(filePath);
+        QHash<QString, r_int32>::iterator it = m_filePathToTab.find(filePath);
         if (it != m_filePathToTab.end() && it.value() < m_pTabWidget->count())
         {
             m_pTabWidget->setCurrentIndex(it.value());
@@ -918,11 +1116,12 @@ namespace tkc
             appendOutput(">> 无法打开文件: " + filePath);
             return -1;
         }
-        QString content = QTextStream(&file).readAll();
+        // 使用 UTF-8 编码读写, 兼容含中文注释的 Python 文件
+        QString content = QString::fromUtf8(file.readAll());
         file.close();
 
         QFileInfo fi(filePath);
-        int idx = newTab(fi.fileName(), content);
+        r_int32 idx = newTab(fi.fileName(), content);
 
         EditorTab* tab = getTab(idx);
         if (tab)
@@ -934,7 +1133,7 @@ namespace tkc
         return idx;
     }
 
-    void CStrategyEditorPage::saveTab(int index)
+    void CStrategyEditorPage::saveTab(r_int32 index)
     {
         EditorTab* tab = getTab(index);
         if (!tab) return;
@@ -942,9 +1141,10 @@ namespace tkc
         QString filePath = tab->filePath;
         if (filePath.isEmpty())
         {
-            QString strDir = tkc::strategyDir();
+            // 匿名 Tab 保存: 默认目录为当前策略目录 (而非策略根目录)
+            QString strDir = m_qsStrategyDir.isEmpty() ? tkc::strategyDir() : m_qsStrategyDir;
             filePath = QFileDialog::getSaveFileName(
-                this, "保存策略", strDir, "Python Files (*.py)");
+                this, "保存文件", strDir, "Python Files (*.py)");
             if (filePath.isEmpty()) return;
         }
 
@@ -954,7 +1154,8 @@ namespace tkc
             appendOutput(">> 无法保存文件: " + filePath);
             return;
         }
-        QTextStream(&file) << tab->editor->toPlainText();
+        // 使用 UTF-8 编码写入, 避免中文 Windows locale (GBK) 导致乱码
+        file.write(tab->editor->toPlainText().toUtf8());
         file.close();
 
         tab->filePath = filePath;
@@ -965,7 +1166,7 @@ namespace tkc
         appendOutput(">> 已保存: " + QFileInfo(filePath).fileName());
     }
 
-    void CStrategyEditorPage::updateTabTitle(int index)
+    void CStrategyEditorPage::updateTabTitle(r_int32 index)
     {
         EditorTab* tab = getTab(index);
         if (!tab) return;
@@ -977,7 +1178,7 @@ namespace tkc
         m_pTabWidget->setTabText(index, title);
     }
 
-    CStrategyEditorPage::EditorTab* CStrategyEditorPage::getTab(int index) const
+    CStrategyEditorPage::EditorTab* CStrategyEditorPage::getTab(r_int32 index) const
     {
         if (index < 0 || index >= m_pTabWidget->count()) return nullptr;
         QWidget* w = m_pTabWidget->widget(index);
@@ -998,13 +1199,71 @@ namespace tkc
 
     void CStrategyEditorPage::onBackToList()
     {
+        // 检查未保存的 Tab
+        bool bHasUnsaved = false;
+        for (r_int32 i = 0; i < m_pTabWidget->count(); ++i)
+        {
+            EditorTab* tab = getTab(i);
+            if (tab && tab->modified)
+            {
+                bHasUnsaved = true;
+                break;
+            }
+        }
+        if (bHasUnsaved)
+        {
+            tkb::CMessageBox::StandardButton ret = tkb::CMessageBox::question(
+                this, QStringLiteral("未保存"),
+                QStringLiteral("有未保存的修改，是否保存？"),
+                tkb::CMessageBox::Yes | tkb::CMessageBox::No | tkb::CMessageBox::Cancel);
+            if (ret == tkb::CMessageBox::Cancel)
+                return;
+            if (ret == tkb::CMessageBox::Yes)
+            {
+                for (r_int32 i = 0; i < m_pTabWidget->count(); ++i)
+                {
+                    EditorTab* tab = getTab(i);
+                    if (tab && tab->modified)
+                    {
+                        saveTab(i);
+                        // 若保存被取消 (匿名 Tab 弹出对话框后用户取消), 不继续返回
+                        if (tab->modified)
+                            return;
+                    }
+                }
+            }
+        }
         if (m_fnBackToList)
             m_fnBackToList();
     }
 
     void CStrategyEditorPage::onNewFile()
     {
-        // 侧边栏 [+] 按钮 → 弹对话框创建策略(含分组)
+        // 侧边栏 [+] 按钮
+        if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
+        {
+            // 已有策略打开 → 在当前策略目录新建文件
+            bool bOk = false;
+            QString qsFileName = tkb::CInputDialog::getText(
+                this, QStringLiteral("新建文件"),
+                QStringLiteral("文件名 (例如 indicators.py):"),
+                QLineEdit::Normal, ".py", &bOk);
+            if (!bOk || qsFileName.isEmpty())
+                return;
+            if (!qsFileName.endsWith(".py"))
+                qsFileName += ".py";
+
+            if (m_pStrategyManager->createStrategyFile(m_nCurrentStrategyID, qsFileName))
+            {
+                refreshFileTree();
+                SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
+                if (!meta.m_qsDirPath.isEmpty())
+                    openFileToTab(QDir(meta.m_qsDirPath).filePath(qsFileName));
+            }
+            return;
+        }
+
+        // 无策略打开 → 弹对话框创建新策略
         if (m_pStrategyManager)
         {
             QStringList groups = m_pStrategyManager->getGroups();
@@ -1023,6 +1282,7 @@ namespace tkc
             }
             return;
         }
+
         // 无 manager → 直接建空白 tab
         ++m_newFileCounter;
         newTab(QString("新建%1.py").arg(m_newFileCounter), STRATEGY_TEMPLATE);
@@ -1039,14 +1299,14 @@ namespace tkc
 
     void CStrategyEditorPage::onSaveFile()
     {
-        int idx = m_pTabWidget->currentIndex();
+        r_int32 idx = m_pTabWidget->currentIndex();
         if (idx >= 0)
             saveTab(idx);
     }
 
     void CStrategyEditorPage::onRunScript()
     {
-        int idx = m_pTabWidget->currentIndex();
+        r_int32 idx = m_pTabWidget->currentIndex();
         if (idx < 0)
         {
             appendOutput(">> 没有打开的策略文件");
@@ -1062,6 +1322,12 @@ namespace tkc
             return;
         }
 
+        if (m_pEngine->isRunning())
+        {
+            appendOutput(">> 正在执行中，请等待或停止后再试");
+            return;
+        }
+
         m_pBtnRun->setEnabled(false);
         m_pBtnStop->setEnabled(true);
 
@@ -1070,53 +1336,72 @@ namespace tkc
         appendOutput(">> --- 开始执行 ---");
 
         QString qsCode = tab->editor->toPlainText();
-        SStrategyExecResult result = m_pEngine->execCode(qsCode, qsFilename);
+        // 从当前文件路径推断策略目录 (不依赖 m_qsStrategyDir, 避免跨策略打开文件后过期)
+        QStringList extraPaths;
+        if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
+        {
+            SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
+            if (!meta.m_qsDirPath.isEmpty())
+                extraPaths << meta.m_qsDirPath;
+        }
+        m_pEngine->execCodeAsync(qsCode, qsFilename, extraPaths,
+            [this](const SStrategyExecResult& result) {
+                QMetaObject::invokeMethod(this,
+                    [this, result]() { onExecFinished(result); },
+                    Qt::QueuedConnection);
+            });
+    }
 
+    void CStrategyEditorPage::onExecFinished(const SStrategyExecResult& result)
+    {
         if (!result.qsStdout.isEmpty())
             appendOutput(result.qsStdout.trimmed());
         if (!result.qsStderr.isEmpty())
             appendOutput(">> [stderr] " + result.qsStderr.trimmed());
 
+        bool bKeyboardInterrupt = result.qsStderr.contains("KeyboardInterrupt", Qt::CaseInsensitive)
+            || result.qsErrorMessage.contains("Strategy stopped by user", Qt::CaseInsensitive);
+
         if (result.bSuccess)
         {
             appendOutput(">> --- 执行完毕 ---");
-            if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
-            {
-                SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
-                meta.m_eStatus = STRATEGY_STOPPED;
-                meta.m_dtLastRun = QDateTime::currentDateTime();
-                meta.m_qsLastError = "";
-                m_pStrategyManager->updateStrategy(m_nCurrentStrategyID, meta);
-                if (m_pInfoPanel)
-                    m_pInfoPanel->setStrategyMeta(meta);
-            }
+        }
+        else if (bKeyboardInterrupt)
+        {
+            appendOutput(">> --- 已停止 ---");
         }
         else
         {
             appendOutput(">> [错误] " + result.qsErrorMessage);
 
+            QString qsCombined = result.qsErrorMessage + "\n" + result.qsStderr;
+            QRegularExpression re("No module named '([^']+)'");
+            QRegularExpressionMatch match = re.match(qsCombined);
+            if (match.hasMatch())
             {
-                QString qsCombined = result.qsErrorMessage + "\n" + result.qsStderr;
-                QRegularExpression re("No module named '([^']+)'");
-                QRegularExpressionMatch match = re.match(qsCombined);
-                if (match.hasMatch())
-                {
-                    QString qsModule = match.captured(1);
-                    QString qsHtml = QString(">> 缺少模块: <a href='pip:%1' style='color:#569CD6;'>安装 %1</a>").arg(qsModule);
-                    appendOutput(qsHtml);
-                }
+                QString qsModule = match.captured(1);
+                QString qsHtml = QString(">> 缺少模块: <a href='pip:%1' style='color:#569CD6;'>安装 %1</a>").arg(qsModule);
+                appendOutput(qsHtml);
             }
+        }
 
-            if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
+        if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
+        {
+            SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
+            meta.m_dtLastRun = QDateTime::currentDateTime();
+            if (result.bSuccess || bKeyboardInterrupt)
             {
-                SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
-                meta.m_eStatus = STRATEGY_ERROR;
-                meta.m_dtLastRun = QDateTime::currentDateTime();
-                meta.m_qsLastError = result.qsErrorMessage;
-                m_pStrategyManager->updateStrategy(m_nCurrentStrategyID, meta);
-                if (m_pInfoPanel)
-                    m_pInfoPanel->setStrategyMeta(meta);
+                meta.m_eStatus = STRATEGY_STOPPED;
+                meta.m_qsLastError = "";
             }
+            else
+            {
+                meta.m_eStatus = STRATEGY_ERROR;
+                meta.m_qsLastError = result.qsErrorMessage;
+            }
+            m_pStrategyManager->updateStrategy(m_nCurrentStrategyID, meta);
+            if (m_pInfoPanel)
+                m_pInfoPanel->setStrategyMeta(meta);
         }
 
         m_pBtnRun->setEnabled(true);
@@ -1125,61 +1410,220 @@ namespace tkc
 
     void CStrategyEditorPage::onStopScript()
     {
-        if (m_pEngine)
-            m_pEngine->stop();
-        appendOutput(">> 已停止");
-        m_pBtnRun->setEnabled(true);
-        m_pBtnStop->setEnabled(false);
-
-        if (m_pStrategyManager && m_nCurrentStrategyID >= 0)
+        if (m_pEngine && m_pEngine->isRunning())
         {
-            SStrategyMeta meta = m_pStrategyManager->getStrategy(m_nCurrentStrategyID);
-            meta.m_eStatus = STRATEGY_STOPPED;
-            m_pStrategyManager->updateStrategy(m_nCurrentStrategyID, meta);
-            if (m_pInfoPanel)
-                m_pInfoPanel->setStrategyMeta(meta);
+            m_pEngine->stop();
+            appendOutput(">> 正在停止...");
+        }
+        else
+        {
+            appendOutput(">> 没有正在执行的脚本");
+            m_pBtnRun->setEnabled(true);
+            m_pBtnStop->setEnabled(false);
         }
     }
 
-    void CStrategyEditorPage::onTabChanged(int index) {}
+    void CStrategyEditorPage::resizeEvent(QResizeEvent* e)
+    {
+        CStrategyPageBase::resizeEvent(e);
+        if (m_bDiffActive)
+            positionDiffView();
+    }
 
-    void CStrategyEditorPage::onTabCloseRequested(int index)
+    void CStrategyEditorPage::onTabChanged(r_int32 index) {}
+
+    void CStrategyEditorPage::onTabCloseRequested(r_int32 index)
     {
         EditorTab* tab = getTab(index);
         if (!tab) return;
 
         if (tab->modified)
         {
-            auto ret = QMessageBox::question(this, "未保存",
+            tkb::CMessageBox::StandardButton ret = tkb::CMessageBox::question(this, "未保存",
                 QString("文件 \"%1\" 已修改，是否保存？").arg(m_pTabWidget->tabText(index)),
-                QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
-            if (ret == QMessageBox::Save)
+                tkb::CMessageBox::Save | tkb::CMessageBox::Discard | tkb::CMessageBox::Cancel);
+            if (ret == tkb::CMessageBox::Save)
+            {
                 saveTab(index);
-            else if (ret == QMessageBox::Cancel)
+                // 若保存被取消 (匿名 Tab 弹出保存对话框后用户取消), 不关闭
+                if (tab->modified)
+                    return;
+            }
+            else if (ret == tkb::CMessageBox::Cancel)
                 return;
         }
 
         if (!tab->filePath.isEmpty())
             m_filePathToTab.remove(tab->filePath);
 
+        // 修正后续标签页的 filePath→index 映射 (removeTab 后索引前移)
+        for (QHash<QString, r_int32>::iterator it = m_filePathToTab.begin();
+             it != m_filePathToTab.end(); ++it)
+        {
+            if (it.value() > index)
+                it.value() = it.value() - 1;
+        }
+
+        QWidget* pWidget = m_pTabWidget->widget(index);
         m_pTabWidget->removeTab(index);
-        delete tab;
+        if (pWidget)
+            pWidget->deleteLater();
+        if (tab->editor)
+            tab->editor->deleteLater();
+        if (tab->highlighter)
+            tab->highlighter->deleteLater();
+        safeDeletePtr(tab);
     }
 
-    void CStrategyEditorPage::onFileTreeItemClicked(QTreeWidgetItem* item, int)
+    void CStrategyEditorPage::onFileTreeItemClicked(QTreeWidgetItem* item, r_int32)
     {
-        QVariant data = item->data(0, Qt::UserRole);
-        if (data.isValid())
+        QVariant fileData = item->data(0, Qt::UserRole + 2);
+        QVariant idData   = item->data(0, Qt::UserRole + 1);
+
+        if (fileData.isValid())
         {
-            QString filePath = data.toString();
-            if (!filePath.isEmpty())
-                openFileToTab(filePath);
+            // 文件节点 — 直接打开
+            QVariant data = item->data(0, Qt::UserRole);
+            if (data.isValid())
+            {
+                QString filePath = data.toString();
+                if (!filePath.isEmpty())
+                    openFileToTab(filePath);
+            }
+        }
+        else if (idData.isValid())
+        {
+            // 策略节点 — 调用 loadStrategy 更新当前策略上下文
+            r_int32 nID = idData.toInt();
+            if (nID >= 0)
+                loadStrategy(nID);
+        }
+    }
+
+    void CStrategyEditorPage::onFileTreeContextMenu(const QPoint& pos)
+    {
+        QTreeWidgetItem* pItem = m_pFileTree->itemAt(pos);
+        if (!pItem || !m_pStrategyManager)
+            return;
+
+        tkb::CMenu menu(m_pFileTree);
+
+        // 判断点击的是文件节点还是策略节点
+        QVariant fileData = pItem->data(0, Qt::UserRole + 2);
+        QVariant idData = pItem->data(0, Qt::UserRole + 1);
+
+        if (fileData.isValid())
+        {
+            // 文件节点 — 删除文件 (main.py 不可删)
+            QString qsFileName = fileData.toString();
+            if (qsFileName != "main.py" && idData.isValid())
+            {
+                QAction* pDel = menu.addAction(QStringLiteral("删除文件"));
+                // 同时传递策略 ID 和文件名, 避免用 currentItem() 取到错误项
+                QVariantMap dataMap;
+                dataMap["id"] = idData.toInt();
+                dataMap["file"] = qsFileName;
+                pDel->setData(dataMap);
+                connect(pDel, &QAction::triggered, this, &CStrategyEditorPage::onDeleteFileInTree);
+            }
+        }
+        else if (idData.isValid())
+        {
+            // 策略节点 — 新建文件
+            QAction* pNew = menu.addAction(QStringLiteral("新建文件"));
+            pNew->setData(idData.toInt());
+            connect(pNew, &QAction::triggered, this, &CStrategyEditorPage::onNewFileInTree);
+        }
+
+        if (!menu.actions().isEmpty())
+            menu.exec(m_pFileTree->viewport()->mapToGlobal(pos));
+    }
+
+    void CStrategyEditorPage::onNewFileInTree()
+    {
+        QAction* pAction = qobject_cast<QAction*>(sender());
+        if (!pAction || !m_pStrategyManager)
+            return;
+
+        r_int32 nID = pAction->data().toInt();
+
+        // 输入文件名
+        bool bOk = false;
+        QString qsFileName = tkb::CInputDialog::getText(
+            this, QStringLiteral("新建文件"),
+            QStringLiteral("文件名 (例如 indicators.py):"),
+            QLineEdit::Normal, ".py", &bOk);
+        if (!bOk || qsFileName.isEmpty())
+            return;
+
+        if (!qsFileName.endsWith(".py"))
+            qsFileName += ".py";
+
+        if (m_pStrategyManager->createStrategyFile(nID, qsFileName))
+        {
+            refreshFileTree();
+            // 自动打开新文件
+            SStrategyMeta meta = m_pStrategyManager->getStrategy(nID);
+            if (!meta.m_qsDirPath.isEmpty())
+                openFileToTab(QDir(meta.m_qsDirPath).filePath(qsFileName));
+        }
+    }
+
+    void CStrategyEditorPage::onDeleteFileInTree()
+    {
+        QAction* pAction = qobject_cast<QAction*>(sender());
+        if (!pAction || !m_pStrategyManager)
+            return;
+
+        QVariantMap dataMap = pAction->data().toMap();
+        r_int32 nID = dataMap["id"].toInt();
+        QString qsFileName = dataMap["file"].toString();
+        if (qsFileName.isEmpty())
+            return;
+
+        tkb::CMessageBox::StandardButton btn = tkb::CMessageBox::question(
+            this, QStringLiteral("删除文件"),
+            QStringLiteral("确定删除 '%1' ?").arg(qsFileName));
+        if (btn != tkb::CMessageBox::Yes)
+            return;
+
+        if (m_pStrategyManager->deleteStrategyFile(nID, qsFileName))
+        {
+            // 关闭可能打开的 tab + 清理映射 + 释放内存
+            SStrategyMeta meta = m_pStrategyManager->getStrategy(nID);
+            QString qsFilePath = QDir(meta.m_qsDirPath).filePath(qsFileName);
+            for (r_int32 i = 0; i < m_pTabWidget->count(); ++i)
+            {
+                EditorTab* tab = getTab(i);
+                if (tab && tab->filePath == qsFilePath)
+                {
+                    m_filePathToTab.remove(tab->filePath);
+                    // 修正后续标签页映射索引
+                    for (QHash<QString, r_int32>::iterator it = m_filePathToTab.begin();
+                         it != m_filePathToTab.end(); ++it)
+                    {
+                        if (it.value() > i)
+                            it.value() = it.value() - 1;
+                    }
+                    QWidget* pWidget = m_pTabWidget->widget(i);
+                    m_pTabWidget->removeTab(i);
+                    if (pWidget)
+                        pWidget->deleteLater();
+                    if (tab->editor)
+                        tab->editor->deleteLater();
+                    if (tab->highlighter)
+                        tab->highlighter->deleteLater();
+                    safeDeletePtr(tab);
+                    break;
+                }
+            }
+            refreshFileTree();
         }
     }
 
     void CStrategyEditorPage::onEditorModified()
     {
-        int idx = m_pTabWidget->currentIndex();
+        r_int32 idx = m_pTabWidget->currentIndex();
         EditorTab* tab = getTab(idx);
         if (tab) tab->modified = true;
     }
@@ -1195,7 +1639,7 @@ namespace tkc
         if (qsPackage.isEmpty())
             return;
 
-        appendOutput(">> 正在安装 " + qsPackage + " ...");
+        appendOutput(">> 正在安装 " + qsPackage + " ... (后台执行中)");
 
         if (!m_pEngine)
         {
@@ -1203,7 +1647,16 @@ namespace tkc
             return;
         }
 
-        QString qsResult = m_pEngine->pipInstall(qsPackage);
+        m_pEngine->pipInstallAsync(qsPackage,
+            [this](const QString& qsResult) {
+                QMetaObject::invokeMethod(this,
+                    [this, qsResult]() { onPipInstallFinished(qsResult); },
+                    Qt::QueuedConnection);
+            });
+    }
+
+    void CStrategyEditorPage::onPipInstallFinished(const QString& qsResult)
+    {
         appendOutput(qsResult.trimmed());
         appendOutput(">> 安装完成，请重新运行脚本");
     }

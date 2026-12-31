@@ -21,6 +21,7 @@
 #include "CDockDef.h"
 #include <QWidget/BaseWidget/CFrame.h>
 #include <QWidget/BaseWidget/CWidget.h>
+#include <QtWidgets/qtoolbutton.h>
 
 QT_FORWARD_DECLARE_CLASS(QAbstractButton)
 

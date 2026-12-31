@@ -3,11 +3,6 @@
 #include <QWidget/BaseWidget/CWidget.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 
-#include <QList>
-#include <QString>
-#include <QIcon>
-#include <QFont>
-
 namespace tkc
 {
     struct IndexEntry

@@ -28,6 +28,9 @@
     <Filter Include="_external\QtAwesome">
       <UniqueIdentifier>{e0000000-0000-4000-8000-000000000005}</UniqueIdentifier>
     </Filter>
+    <Filter Include="_external\md4c">
+      <UniqueIdentifier>{e0000000-0000-4000-8000-000000000006}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CBootstrap.h">
@@ -60,6 +63,9 @@
     <ClInclude Include="..\external\include\QtAwesome\QtAwesome.h">
       <Filter>_external\QtAwesome</Filter>
     </ClInclude>
+    <ClInclude Include="..\external\include\md4c\md4c.h">
+      <Filter>_external\md4c</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -82,8 +88,8 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <QtRcc Include="Resource\TradeKScope.qrc">
+    <CustomBuild Include="Resource\TradeKScope.qrc">
       <Filter>Resource Files</Filter>
-    </QtRcc>
+    </CustomBuild>
   </ItemGroup>
 </Project>

@@ -9,11 +9,9 @@
 #ifndef __TKC_UI_STRATEGYPANEL_CHPFSTRATEGYTABLE_H__
 #define __TKC_UI_STRATEGYPANEL_CHPFSTRATEGYTABLE_H__
 
-#include <QtWidgets/qtablewidget.h>
+#include <QWidget/BaseWidget/CTableWidget.h>
 #include <UiResource/IUiResourceHandler.h>
 #include <Strategy/StrategyEngine/CStrategyMeta.h>
-
-#include <QList>
 
 namespace tkb
 {
@@ -23,7 +21,7 @@ namespace tkb
 
 namespace tkc
 {
-    class CHpfStrategyTable : public QTableWidget, public tkb::IUiResourceHandler
+    class CHpfStrategyTable : public tkb::CTableWidget, public tkb::IUiResourceHandler
     {
         Q_OBJECT
 

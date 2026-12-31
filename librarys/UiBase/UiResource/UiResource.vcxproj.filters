@@ -8,6 +8,9 @@
     <ClCompile Include="CQtAwesomeHelper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CMd4cHelper.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="CImage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -35,10 +38,16 @@
     <ClCompile Include="CMetricsCenter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CCodeColorScheme.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\external\src\QtAwesome\QtAwesome.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\..\external\src\QtAwesome\QtAwesomeAnim.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\external\src\md4c\md4c.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -63,9 +72,6 @@
     <ClInclude Include="CImageCenter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="CThemeDef.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="CColorCenter.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -87,6 +93,15 @@
     <ClInclude Include="CQtAwesomeHelper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="CMd4cHelper.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\..\external\include\md4c\md4c.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="CCodeColorScheme.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\..\_runtime\resource\stylesheet\dockmanager_focus_highlighting.css">
@@ -98,6 +113,9 @@
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="CThemeManager.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CThemeDef.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="..\..\..\external\include\QtAwesome\QtAwesome.h" />

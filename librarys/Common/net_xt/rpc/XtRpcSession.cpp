@@ -19,6 +19,7 @@
 
 #include "NetFactory.h"
 #include "IoContextPool.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkn::xt {
 
@@ -46,7 +47,11 @@ void XtRpcSession::setupCallbacks()
         });
 
     m_tcpSession->setCloseHandler(
-        [self](TcpSession::Ptr) {
+        [self](TcpSession::Ptr pClosed) {
+            // 忽略旧会话的关闭回调: 重连时旧会话被替换后, 其 close/handleClosed 仍可能再次回调,
+            // 若不拦截会再次触发 startAutoReconnect, 把刚建立的新连接关掉 → 无限重连+反复 resubscribe
+            if (!self->m_tcpSession || pClosed.get() != self->m_tcpSession.get())
+                return;
             if (self->m_onDisconnected)
                 self->m_onDisconnected({});
             if (self->m_bAutoReconnect)
@@ -54,7 +59,10 @@ void XtRpcSession::setupCallbacks()
         });
 
     m_tcpSession->setErrorHandler(
-        [self](TcpSession::Ptr, std::error_code ec) {
+        [self](TcpSession::Ptr pSession, std::error_code ec) {
+            // 旧会话的延迟错误回调不应污染新连接的状态
+            if (!self->m_tcpSession || pSession.get() != self->m_tcpSession.get())
+                return;
             if (self->m_onError)
                 self->m_onError(ec);
         });
@@ -103,6 +111,10 @@ bool XtRpcSession::connect(std::string_view host, r_uint16 port)
 
     // 5. Wire up decoded/close handlers (uses weak_ptr for safety)
     setupCallbacks();
+
+    // 重连成功日志: 在 onConnected 之前打, 保证先于重新订阅日志输出
+    if (m_reconnectRunning.load())
+        LOGI("[RECONN] reconnect success: host={}, port={}", m_host, m_port);
 
     // 6. Fire connected handler
     if (m_onConnected)
@@ -190,6 +202,8 @@ void XtRpcSession::startAutoReconnect()
         m_reconnectThread.join();
 
     m_reconnectThread = std::thread([this]() {
+        LOGW("[RECONN] reconnect start: host={}, port={}, failures={}",
+             m_host, m_port, m_reconnectPolicy.consecutiveFailures());
         while (m_bAutoReconnect && m_reconnectRunning.load())
         {
             std::chrono::milliseconds delay = m_reconnectPolicy.nextDelay();
@@ -197,9 +211,17 @@ void XtRpcSession::startAutoReconnect()
             {
                 // Circuit breaker open — try half-open probe
                 if (!m_reconnectPolicy.tryHalfOpen())
+                {
+                    LOGW("[RECONN] circuit breaker open, give up (failures={})",
+                         m_reconnectPolicy.consecutiveFailures());
                     break;
+                }
+                LOGI("[RECONN] half-open probe attempt");
                 delay = m_reconnectPolicy.nextDelay();
             }
+
+            LOGI("[RECONN] backoff wait {}ms before attempt (failures={})",
+                 delay.count(), m_reconnectPolicy.consecutiveFailures());
 
             // Sleep with cancellation check (100ms granularity)
             r_int64 totalMs = delay.count();
@@ -207,14 +229,20 @@ void XtRpcSession::startAutoReconnect()
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
             if (!m_reconnectRunning.load() || !m_bAutoReconnect)
+            {
+                LOGI("[RECONN] reconnect cancelled");
                 break;
+            }
 
             // Stop heartbeat from old connection
             stopHeartbeat();
 
             // Clean up old TcpSession before reconnecting
+            // 先摘掉回调再 close: 否则 close() 内部的 handleClosed 会再触发一次 onClose
+            // (重复 onDisconnected + 再次 startAutoReconnect)
             if (m_tcpSession)
             {
+                m_tcpSession->clearHandlers();
                 m_tcpSession->close();
                 m_tcpSession.reset();
             }
@@ -229,6 +257,8 @@ void XtRpcSession::startAutoReconnect()
             else
             {
                 m_reconnectPolicy.recordFailure();
+                LOGW("[RECONN] reconnect attempt failed (failures={})",
+                     m_reconnectPolicy.consecutiveFailures());
             }
         }
         m_reconnectRunning = false;

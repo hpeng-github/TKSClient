@@ -76,16 +76,16 @@ namespace tkb
         impl->m_qsParam = qsParam;
 
         impl->m_pMainLayout = new QVBoxLayout(this);
-        impl->m_pMainLayout->setContentsMargins(14, 12, 14, 12);
+        impl->m_pMainLayout->setContentsMargins(16, 14, 16, 14);
         impl->m_pMainLayout->setSpacing(8);
 
         // Header row: icon + title
         impl->m_pHeaderLayout = new QHBoxLayout();
-        impl->m_pHeaderLayout->setSpacing(8);
+        impl->m_pHeaderLayout->setSpacing(10);
         impl->m_pHeaderLayout->setContentsMargins(0, 0, 0, 0);
 
         impl->m_pIconLabel = new CLabel(actionIcon(nActionID), this);
-        impl->m_pIconLabel->setFixedSize(24, 24);
+        impl->m_pIconLabel->setFixedSize(32, 32);
         impl->m_pIconLabel->setAlignment(Qt::AlignCenter);
 
         impl->m_pTitleLabel = new CLabel(qsTitle, this);
@@ -149,14 +149,13 @@ namespace tkb
             "  border: 1px solid %2;"
             "  border-radius: 10px;"
             "}"
-        ).arg(TK_CLR(CLR_BasicBase).name(),
-              borderColor.name());
+        ).arg(TK_CLR(CLR_BasicBase).name(), borderColor.name());
         setStyleSheet(cardStyle);
 
-        // Title label style
+        // Title label style - use action color for title
         impl->m_pTitleLabel->setStyleSheet(QString(
             "font-weight: bold; font-size: 14px; color: %1; background: transparent; border: none;"
-        ).arg(TK_CLR(CLR_TXT_Normal).name()));
+        ).arg(borderColor.name()));
 
         // Description label style
         impl->m_pDescLabel->setStyleSheet(QString(
@@ -165,8 +164,8 @@ namespace tkb
 
         // Icon label style - colored circular badge
         impl->m_pIconLabel->setStyleSheet(QString(
-            "background-color: %1; border-radius: 12px; border: none;"
-            "  color: #FFFFFF; font-size: 11px; font-weight: bold;"
+            "background-color: %1; border-radius: 16px; border: none;"
+            "  color: #FFFFFF; font-size: 14px; font-weight: bold;"
         ).arg(borderColor.name()));
 
         // Action button style
@@ -200,11 +199,11 @@ namespace tkb
             "#ai_action_btn {"
             "  background-color: %1;"
             "  border: none;"
-            "  border-radius: 6px;"
+            "  border-radius: 8px;"
             "  color: #FFFFFF;"
             "  font-size: 12px;"
             "  font-weight: bold;"
-            "  padding: 5px 16px;"
+            "  padding: 6px 18px;"
             "}"
             "#ai_action_btn:hover { background-color: %2; }"
             "#ai_action_btn:pressed { background-color: %3; }"

@@ -1,13 +1,6 @@
 ﻿#include "CUserSettings.h"
 #include <Env/CPathProvider.h>
 #include <utils/Template/CAutoSingletonT.hpp>
-#include <quoter/QuoteMeta.h>
-#include <QtCore/QCoreApplication>
-#include <QtCore/QFile>
-#include <QtCore/QDir>
-#include <QtCore/QJsonParseError>
-#include <QtCore/QJsonDocument>
-#include <QtCore/QStringList>
 
 IMPL_AUTOSINGLETONT(tksc::CUserSettings);
 

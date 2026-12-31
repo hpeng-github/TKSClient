@@ -1,14 +1,11 @@
 ﻿#include "CInstantQuoteWidget.h"
 #include "CInstantQuoteParts.h"
-#include <QWidget/BaseWidget/CWidgetList.h>
-#include <UiResource/CThemeManager.h>
 #include <DataCenter/CQuotePriceCenter.h>
+#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
 #include <quoter/QuoteFunc.h>
 #include <quoter/SecurityCategory.h>
-#include <QPointer>
-#include <QTimer>
 #include <utils/Log/CLogCenter.h>
-#include <QDebug>
 
 namespace tkc
 {

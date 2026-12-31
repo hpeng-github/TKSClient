@@ -1,6 +1,9 @@
 #ifndef __TKB_UIBASE_AIWIDGET_AIWIDGETDEF_H__
 #define __TKB_UIBASE_AIWIDGET_AIWIDGETDEF_H__
 
+#include <QtCore/qlist.h>
+#include <QtCore/qstring.h>
+
 namespace tkb
 {
     enum EAiMessageRole
@@ -21,7 +24,8 @@ namespace tkb
         AI_CARD_ACTION_SET_ALERT = 6,
         AI_CARD_ACTION_BACKTEST = 7,
         AI_CARD_ACTION_VIEW_POSITION = 8,
-        AI_CARD_ACTION_STOCK_SCREEN = 9
+        AI_CARD_ACTION_STOCK_SCREEN = 9,
+        AI_CARD_ACTION_ADD_WATCHLIST = 10
     };
 
     enum EAiModel
@@ -52,7 +56,19 @@ namespace tkb
         AI_QUICK_ACTION_STOCK_SCREEN = 7,
         AI_QUICK_ACTION_SECTOR_ROTATION = 8,
         AI_QUICK_ACTION_ORDER_FLOW = 9,
-        AI_QUICK_ACTION_FUNDAMENTAL_ANALYSIS = 10
+        AI_QUICK_ACTION_FUNDAMENTAL_ANALYSIS = 10,
+        // 策略编辑器专用
+        AI_QUICK_ACTION_EXPLAIN_CODE = 11,
+        AI_QUICK_ACTION_OPTIMIZE_STRATEGY = 12,
+        AI_QUICK_ACTION_DEBUG_ERROR = 13
+    };
+
+    struct SAiStockItem
+    {
+        QString                 m_qsCode;
+        QString                 m_qsName;
+        QString                 m_qsMarket;
+        r_uint64                m_uKey;
     };
 
     inline QString aiModelDisplayName(r_int32 nModel)
@@ -74,6 +90,22 @@ namespace tkb
         default:                          return QStringLiteral("自动选择");
         }
     }
+
+    // ── 欢迎页可配置卡片 ──────────────────────────────────────
+    struct SAiWelcomeCard
+    {
+        r_int32     nActionID;
+        QString     qsBadge;
+        QString     qsTitle;
+        QString     qsDesc;
+    };
+
+    struct SAiWelcomeConfig
+    {
+        QString                 qsTitle;        // 欢迎页标题
+        QString                 qsSubtitle;     // 欢迎页副标题
+        QList<SAiWelcomeCard>   vCards;         // 功能卡片列表
+    };
 }
 
 #endif // __TKB_UIBASE_AIWIDGET_AIWIDGETDEF_H__

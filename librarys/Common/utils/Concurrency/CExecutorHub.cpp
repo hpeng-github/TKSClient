@@ -50,6 +50,7 @@ namespace tku
             {"data",    POOL_DATA},
             {"net",     POOL_NET},
             {"general", POOL_GENERAL},
+            {"ai",      POOL_AI},
         };
 
         for (const std::pair<const std::string, PoolConfig>& item : configs)

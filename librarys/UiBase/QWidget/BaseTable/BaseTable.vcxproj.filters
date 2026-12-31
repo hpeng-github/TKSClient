@@ -73,6 +73,9 @@
     <ClCompile Include="Delegate\CActionDelegate.cpp">
       <Filter>Source Files\delegate</Filter>
     </ClCompile>
+    <ClCompile Include="Delegate\CStyledItemDelegate.cpp">
+      <Filter>Source Files\delegate</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="IBaseTable.h">
@@ -121,6 +124,9 @@
       <Filter>Header Files\delegate</Filter>
     </ClInclude>
     <ClInclude Include="Delegate\CActionDelegate.h">
+      <Filter>Header Files\delegate</Filter>
+    </ClInclude>
+    <ClInclude Include="Delegate\CStyledItemDelegate.h">
       <Filter>Header Files\delegate</Filter>
     </ClInclude>
   </ItemGroup>

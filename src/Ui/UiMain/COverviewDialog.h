@@ -6,13 +6,13 @@
 #ifndef __TKC_COVERVIEWDIALOG_H__
 #define __TKC_COVERVIEWDIALOG_H__
 
-#include <QtWidgets/QDialog>
-#include <QtWidgets/QLabel>
-#include <QtWidgets/QTableWidget>
+#include <QWidget/BaseDialog/IBaseDialog.h>
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CTableWidget.h>
 
 namespace tkc
 {
-    class DLL_TRANS_UIMAIN COverviewDialog : public QDialog
+    class DLL_TRANS_UIMAIN COverviewDialog : public tkb::IBaseDialog
     {
         Q_OBJECT
 
@@ -23,12 +23,12 @@ namespace tkc
         void refreshData();
 
     private:
-        QLabel*         m_pLblTradeDay;
-        QLabel*         m_pLblInstrumentCount;
-        QLabel*         m_pLblETFCount;
-        QLabel*         m_pLblPriceCount;
-        QLabel*         m_pLblKLineCount;
-        QTableWidget*   m_pTableStats;
+        tkb::CLabel*     m_pLblTradeDay;
+        tkb::CLabel*     m_pLblInstrumentCount;
+        tkb::CLabel*     m_pLblETFCount;
+        tkb::CLabel*     m_pLblPriceCount;
+        tkb::CLabel*     m_pLblKLineCount;
+        tkb::CTableWidget*   m_pTableStats;
     };
 }
 

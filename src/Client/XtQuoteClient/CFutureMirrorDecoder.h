@@ -14,12 +14,9 @@
 #define __TKSC_XTQUOTECLIENT_CFUTUREMIRRORDECODER_H__
 
 #include <jsoncons/json.hpp>
-#include <utils/Func/CTypes.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 #include <boost/shared_ptr.hpp>
-#include <string>
 #include <unordered_map>
-#include <mutex>
 
 namespace tksc
 {

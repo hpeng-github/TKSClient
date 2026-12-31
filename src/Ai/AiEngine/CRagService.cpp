@@ -1,4 +1,5 @@
 #include "CRagService.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {

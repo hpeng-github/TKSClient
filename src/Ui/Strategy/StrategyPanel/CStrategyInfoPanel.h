@@ -12,8 +12,7 @@
 #include <Strategy/StrategyEngine/CStrategyMeta.h>
 
 #include <QWidget/BaseWidget/CWidget.h>
-
-class QLabel;
+#include <QWidget/BaseWidget/CLabel.h>
 
 namespace tkc
 {
@@ -28,10 +27,10 @@ namespace tkc
         void setStrategyMeta(const tkc::SStrategyMeta& meta);
 
     private:
-        QLabel* m_pLblNameValue;
-        QLabel* m_pLblStatusValue;
-        QLabel* m_pLblLastRunValue;
-        QLabel* m_pLblDescValue;
+        tkb::CLabel* m_pLblNameValue;
+        tkb::CLabel* m_pLblStatusValue;
+        tkb::CLabel* m_pLblLastRunValue;
+        tkb::CLabel* m_pLblDescValue;
     };
 }
 

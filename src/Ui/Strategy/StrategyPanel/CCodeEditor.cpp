@@ -10,7 +10,7 @@ namespace tkc
     /* CLineNumberArea                                                      */
     /************************************************************************/
     CLineNumberArea::CLineNumberArea(CCodeEditor* editor)
-        : QWidget(editor), m_pEditor(editor) {}
+        : tkb::CWidget("code_lineno_area", editor), m_pEditor(editor) {}
 
     QSize CLineNumberArea::sizeHint() const
     {
@@ -29,7 +29,7 @@ namespace tkc
     static const QString kKeyColorScheme= "colorScheme";
 
     CCodeEditor::CCodeEditor(QWidget* parent)
-        : QPlainTextEdit(parent)
+        : tkb::CPlainTextEdit(parent)
         , m_pLineNumberArea(nullptr)
         , m_lineNumberBg(QColor(0x1E, 0x1E, 0x1E))
         , m_lineNumberFg(QColor(0x85, 0x85, 0x85))
@@ -72,7 +72,7 @@ namespace tkc
 
     CCodeEditor::~CCodeEditor() {}
 
-    void CCodeEditor::applyFont(const QString& family, int nSize)
+    void CCodeEditor::applyFont(const QString& family, r_int32 nSize)
     {
         QFont font;
         font.setFamilies({ family, "Microsoft YaHei", "Courier New" });
@@ -100,21 +100,21 @@ namespace tkc
         m_pLineNumberArea->update();
     }
 
-    int CCodeEditor::lineNumberAreaWidth()
+    r_int32 CCodeEditor::lineNumberAreaWidth()
     {
-        int digits = 1;
-        int max = qMax(1, blockCount());
+        r_int32 digits = 1;
+        r_int32 max = qMax(1, blockCount());
         while (max >= 10) { max /= 10; ++digits; }
-        int space = 8 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits + 8;
+        r_int32 space = 8 + fontMetrics().horizontalAdvance(QLatin1Char('9')) * digits + 8;
         return space;
     }
 
-    void CCodeEditor::updateLineNumberAreaWidth(int)
+    void CCodeEditor::updateLineNumberAreaWidth(r_int32)
     {
         setViewportMargins(lineNumberAreaWidth(), 0, 0, 0);
     }
 
-    void CCodeEditor::updateLineNumberArea(const QRect& rect, int dy)
+    void CCodeEditor::updateLineNumberArea(const QRect& rect, r_int32 dy)
     {
         if (dy > 0)
             m_pLineNumberArea->scroll(0, dy);
@@ -127,7 +127,7 @@ namespace tkc
 
     void CCodeEditor::resizeEvent(QResizeEvent* e)
     {
-        QPlainTextEdit::resizeEvent(e);
+        tkb::CPlainTextEdit::resizeEvent(e);
         QRect cr = contentsRect();
         m_pLineNumberArea->setGeometry(QRect(cr.left(), cr.top(),
             lineNumberAreaWidth(), cr.height()));
@@ -139,11 +139,11 @@ namespace tkc
         p.fillRect(e->rect(), m_lineNumberBg);
 
         QTextBlock block = firstVisibleBlock();
-        int blockNumber = block.blockNumber();
-        int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
-        int bottom = top + qRound(blockBoundingRect(block).height());
+        r_int32 blockNumber = block.blockNumber();
+        r_int32 top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+        r_int32 bottom = top + qRound(blockBoundingRect(block).height());
 
-        int currentLine = textCursor().blockNumber();
+        r_int32 currentLine = textCursor().blockNumber();
         QFont f = font();
         f.setFixedPitch(true);
 
@@ -193,11 +193,11 @@ namespace tkc
             if (trimmed.endsWith(':'))
                 indent += "    ";
 
-            QPlainTextEdit::keyPressEvent(e);
+            tkb::CPlainTextEdit::keyPressEvent(e);
             insertPlainText(indent);
             return;
         }
 
-        QPlainTextEdit::keyPressEvent(e);
+        tkb::CPlainTextEdit::keyPressEvent(e);
     }
 }

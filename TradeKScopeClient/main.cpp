@@ -9,6 +9,7 @@
 #include <QWidget/BaseWidget/CApplication.h>
 #include <UiComponent/LoginDialog/CLoginDialog.h>
 #include <QResource>
+#include <QtWidgets/qdialog.h>
 
 r_int32 main(r_int32 _Argc, char **_Argv)
 {

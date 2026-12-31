@@ -18,6 +18,7 @@ namespace tkb
 
         r_int32 currentModel() const;
         void setCurrentModel(r_int32 nModel);
+        void setCustomModelDisplayName(const QString& qsName);
         bool isAutoMode() const;
 
     signals:
@@ -26,6 +27,8 @@ namespace tkb
         void settingsClicked();
         void clearChatClicked();
         void closeRequested();
+        void customModelDeleted();
+        void editCustomModel();
 
     protected:
         void paintEvent(QPaintEvent* pEvent) override;

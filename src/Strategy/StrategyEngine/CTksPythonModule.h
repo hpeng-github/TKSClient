@@ -1,8 +1,6 @@
 #ifndef __TKC_STRATEGYENGINE_CTksPythonModule_H__
 #define __TKC_STRATEGYENGINE_CTksPythonModule_H__
 
-#pragma once
-
 namespace tkc
 {
     class CTksPythonModule

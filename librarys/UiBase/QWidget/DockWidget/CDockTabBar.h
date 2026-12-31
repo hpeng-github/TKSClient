@@ -18,6 +18,8 @@
 ** License along with this library; If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
+#include <QtWidgets/qscrollarea.h>
+
 namespace tkb
 {
     TK_CLS_PTR_DECL(CDockTabBarPrivate);

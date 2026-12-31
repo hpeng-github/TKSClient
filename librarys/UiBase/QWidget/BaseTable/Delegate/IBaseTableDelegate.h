@@ -29,6 +29,10 @@ namespace tkb
         virtual r_int32 columnMargin() const { return TABLE_COL_MINIMUM_MARGIN; }
 
     protected:
+        /// 双行单元格行布局: 计算第 nLine 行 (0=上, 1=下) 的绘制矩形
+        /// 两行时各占半高, 并按 nLineSpacing 向中间收紧; 单行时占满整个单元格
+        QRect dualLineRect(const QRect& rect, r_int32 nLine, r_int32 nLineCount, r_int32 nLineSpacing) const;
+
         const r_int32                           m_nColumnID;
         CHpfTableBody*                          m_pBody;
     };

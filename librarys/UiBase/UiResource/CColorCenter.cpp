@@ -247,20 +247,29 @@ namespace tkb
         impl->m_lightThemeColors[EThemeColor::CLR_Price_Flat_Bright] = QColor(0x78, 0x7B, 0x86);
         impl->m_darkThemeColors[EThemeColor::CLR_Price_Flat_Bright] = QColor(0x78, 0x7B, 0x86);
 
-        // 表格专用颜色（对齐 #1F2937 深色风格）
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_GridLine] = QColor(50, 62, 82);       // #323E52 网格线
-        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_GridLine] = QColor(50, 62, 82);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HoverRow] = QColor(0x1A, 0x25, 0x36);   // #1A2536 参考项目hover行
-        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HoverRow] = QColor(0x1A, 0x25, 0x36);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HeaderBg] = QColor(15, 23, 42);       // #0F172A 表头背景
-        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HeaderBg] = QColor(15, 23, 42);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_SelectedBg] = QColor(30, 58, 95);     // #1E3A5F 选中行背景
-        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_SelectedBg] = QColor(30, 58, 95);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_SelectedBorder] = QColor(59, 130, 246);// #3B82F6 选中行边框
+        // 表格专用颜色 — 浅色主题用标准浅色, 深色主题沿用行情深色风格
+        // 行情表格通过 model override 使用 CLR_Quote_* / CLR_WIDGET_Quote
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_RowBg] = QColor(253, 253, 253);         // #FDFDFD 行背景
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_RowBg] = QColor(0x0B, 0x0F, 0x17);       // #0B0F17 深色画布底
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_RowAlt] = QColor(247, 247, 247);        // #F7F7F7 交替行
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_RowAlt] = QColor(0x13, 0x1B, 0x2B);      // #131B2B 深色交替行
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_GridLine] = QColor(229, 229, 229);      // #E5E5E5 浅色网格线
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_GridLine] = QColor(50, 62, 82);          // #323E52 深色网格线
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HoverRow] = QColor(237, 242, 250);      // #EDF2FA 浅色hover
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HoverRow] = QColor(0x1A, 0x25, 0x36);    // #1A2536 深色hover
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HeaderBg] = QColor(238, 238, 238);      // #EEEEEE 浅色表头
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HeaderBg] = QColor(15, 23, 42);          // #0F172A 深色表头
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HeaderGridLine] = QColor(0x2A, 0x34, 0x47); // #2A3447 深色表头网格线
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HeaderGridLine] = QColor(0x32, 0x3E, 0x52);  // #323E52 深色表头网格线
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_HeaderText] = QColor(0xE8, 0xEA, 0xED);   // #E8EAED 深色表头文字
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_HeaderText] = QColor(0xE8, 0xEA, 0xED);    // #E8EAED 深色表头文字
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_SelectedBg] = QColor(210, 225, 245);    // #D2E1F5 浅色选中
+        impl->m_darkThemeColors[EThemeColor::CLR_TABLE_SelectedBg] = QColor(30, 58, 95);        // #1E3A5F 深色选中
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_SelectedBorder] = QColor(59, 130, 246); // #3B82F6 选中边框
         impl->m_darkThemeColors[EThemeColor::CLR_TABLE_SelectedBorder] = QColor(59, 130, 246);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_FlashUp] = QColor(239, 68, 68, 80);    // #EF4444 半透明红 涨闪烁
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_FlashUp] = QColor(239, 68, 68, 80);     // #EF4444 半透明红 涨闪烁
         impl->m_darkThemeColors[EThemeColor::CLR_TABLE_FlashUp] = QColor(239, 68, 68, 80);
-        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_FlashDown] = QColor(34, 197, 94, 80);  // #22C55E 半透明绿 跌闪烁
+        impl->m_lightThemeColors[EThemeColor::CLR_TABLE_FlashDown] = QColor(34, 197, 94, 80);   // #22C55E 半透明绿 跌闪烁
         impl->m_darkThemeColors[EThemeColor::CLR_TABLE_FlashDown] = QColor(34, 197, 94, 80);
 
         // 行情面板专用配色（参考 KLine 参考项目 — 通达信风格深色主题）
@@ -322,6 +331,22 @@ namespace tkb
         impl->m_darkThemeColors[EThemeColor::CLR_Quote_KDnLight]   = QColor(0x50, 0xE6, 0xA0);   // #50E6A0
         impl->m_lightThemeColors[EThemeColor::CLR_Quote_KDnDark]   = QColor(0x23, 0x96, 0x5F);
         impl->m_darkThemeColors[EThemeColor::CLR_Quote_KDnDark]    = QColor(0x23, 0x96, 0x5F);   // #23965F
+
+        // AI 助手专用配色
+        impl->m_lightThemeColors[EThemeColor::CLR_AI_UserBubble]   = QColor(0xed, 0xf3, 0xfe);  // #edf3fe
+        impl->m_darkThemeColors[EThemeColor::CLR_AI_UserBubble]    = QColor(43, 49, 56);        // 深色主题用户气泡
+
+        // 对话框专用配色 — 标题栏/底部栏与内容区有明显色差
+        impl->m_lightThemeColors[EThemeColor::CLR_Dialog_Bg]        = QColor(0xFF, 0xFF, 0xFF);  // 纯白
+        impl->m_darkThemeColors[EThemeColor::CLR_Dialog_Bg]         = QColor(0x12, 0x1A, 0x2A);  // 深蓝灰
+        impl->m_lightThemeColors[EThemeColor::CLR_Dialog_TitleBar]  = QColor(0xE8, 0xEC, 0xF1);  // 浅灰蓝 (比内容区深一档)
+        impl->m_darkThemeColors[EThemeColor::CLR_Dialog_TitleBar]   = QColor(0x0A, 0x0E, 0x16);  // 更深 (比内容区深一档)
+        impl->m_lightThemeColors[EThemeColor::CLR_Dialog_Border]    = QColor(0xD0, 0xD7, 0xDE);  // 边框
+        impl->m_darkThemeColors[EThemeColor::CLR_Dialog_Border]     = QColor(0x30, 0x3B, 0x4F);  // 深色边框
+        impl->m_lightThemeColors[EThemeColor::CLR_Dialog_TitleText] = QColor(0x1E, 0x29, 0x3B);  // 标题文字
+        impl->m_darkThemeColors[EThemeColor::CLR_Dialog_TitleText]  = QColor(0xE2, 0xE8, 0xF0);  // 深色标题文字
+        impl->m_lightThemeColors[EThemeColor::CLR_Dialog_Separator] = QColor(0xD0, 0xD7, 0xDE);  // 分隔线
+        impl->m_darkThemeColors[EThemeColor::CLR_Dialog_Separator]  = QColor(0x30, 0x3B, 0x4F);  // 深色分隔线
     }
 
     void CColorCenter::setCurrentTheme(EThemeMode eThemeMode)

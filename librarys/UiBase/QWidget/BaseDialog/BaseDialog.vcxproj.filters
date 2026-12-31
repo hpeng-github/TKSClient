@@ -24,6 +24,9 @@
     <ClCompile Include="CCustomDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CMessageBox.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="IBaseDialog.h">
@@ -32,5 +35,8 @@
     <ClInclude Include="CCustomDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <QtMoc Include="CMessageBox.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
   </ItemGroup>
 </Project>

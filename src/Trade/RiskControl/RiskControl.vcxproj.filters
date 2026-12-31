@@ -9,7 +9,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="stdafx.cpp" />
     <ClCompile Include="CRiskEngine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -39,9 +38,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="stdafx.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="RiskControlDef.h">
       <Filter>Header Files</Filter>
     </ClInclude>

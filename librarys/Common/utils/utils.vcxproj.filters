@@ -72,6 +72,9 @@
     <ClInclude Include="Func\commonDef.h">
       <Filter>Header Files\Func</Filter>
     </ClInclude>
+    <ClInclude Include="UtilsCommon.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Func\commonFunc.h">
       <Filter>Header Files\Func</Filter>
     </ClInclude>

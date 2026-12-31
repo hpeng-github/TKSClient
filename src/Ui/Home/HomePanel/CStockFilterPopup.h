@@ -1,11 +1,7 @@
 ﻿#ifndef __TKC_UI_HOME_CSTOCKFILTERPOPUP_H__
 #define __TKC_UI_HOME_CSTOCKFILTERPOPUP_H__
 
-#include <QPoint>
-#include <QWidget>
-#include <QSharedPointer>
-#include <QString>
-#include <quoter/QuoteMeta.h>
+#include <QWidget/BaseWidget/CWidget.h>
 
 namespace tkb
 {
@@ -25,7 +21,7 @@ namespace tkc
     };
 
     /// 股票过滤弹窗 — 点击涨跌统计/涨跌分布单元格时弹出, 显示匹配股票列表
-    class CStockFilterPopup : public QWidget
+    class CStockFilterPopup : public tkb::CWidget
     {
     public:
         CStockFilterPopup(const StockFilterCriteria& criteria, const QPoint& globalPos, QWidget* parent = nullptr);
@@ -34,7 +30,7 @@ namespace tkc
     protected:
         void paintEvent(QPaintEvent* e) override;
         void keyPressEvent(QKeyEvent* e) override;
-        void focusOutEvent(QFocusEvent* e) override;
+        bool eventFilter(QObject* obj, QEvent* e) override;
 
     private:
         void createUi();

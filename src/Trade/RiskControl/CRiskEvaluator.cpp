@@ -34,7 +34,7 @@ namespace tkc
     {
         std::lock_guard<std::mutex> lk(m_mtx);
         std::vector<QString> vNames;
-        for (auto* pRule : m_vRules)
+        for (IRiskRule* pRule : m_vRules)
         {
             if (pRule)
                 vNames.push_back(pRule->name());
@@ -52,7 +52,7 @@ namespace tkc
         sFinal.m_nAction = RISK_ACTION_ALLOW;
         sFinal.m_nRiskLevel = RISK_LEVEL_LOW;
 
-        for (auto* pRule : m_vRules)
+        for (IRiskRule* pRule : m_vRules)
         {
             if (!pRule || !pRule->isEnabled())
                 continue;
@@ -70,7 +70,7 @@ namespace tkc
     {
         std::lock_guard<std::mutex> lk(m_mtx);
         std::vector<SRiskCheckResult> vResults;
-        for (auto* pRule : m_vRules)
+        for (IRiskRule* pRule : m_vRules)
         {
             if (!pRule || !pRule->isEnabled())
                 continue;

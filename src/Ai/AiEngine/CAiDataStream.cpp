@@ -1,8 +1,9 @@
 #include "CAiDataStream.h"
+#include <utils/Log/CLogCenter.h>
 
+#include <utils/Concurrency/CExecutorHub.h>
 #include <thread>
 #include <chrono>
-#include <QtCore/qdatetime.h>
 
 namespace tkc
 {
@@ -33,7 +34,7 @@ namespace tkc
 
         m_bRunning = true;
 
-        std::thread([this]() {
+        tku::CExecutorHub::instance()->submit(tku::POOL_AI, [this]() {
             while (m_bRunning)
             {
                 std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -48,7 +49,7 @@ namespace tkc
 
             if (m_fnFinishedCallback)
                 m_fnFinishedCallback();
-        }).detach();
+        });
 
         LOGI("[AI] data stream started (interval=1000ms)");
     }

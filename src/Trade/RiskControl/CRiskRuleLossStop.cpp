@@ -1,4 +1,5 @@
 #include "CRiskRuleLossStop.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -31,7 +32,7 @@ namespace tkc
             return sResult;
 
         // Find the existing position for this symbol.
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             if (sPos.m_qsSymbol != sOrder.m_qsSymbol)
                 continue;
@@ -70,7 +71,7 @@ namespace tkc
         sResult.m_nAction = RISK_ACTION_ALLOW;
         sResult.m_nRiskLevel = RISK_LEVEL_LOW;
 
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             if (sPos.m_fCostPrice <= 0.0 || sPos.m_nQuantity <= 0)
                 continue;

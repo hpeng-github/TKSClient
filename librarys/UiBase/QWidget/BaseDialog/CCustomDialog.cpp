@@ -1,5 +1,6 @@
 ﻿#include "CCustomDialog.h"
 #include <UiResource/CImage.h>
+#include <UiResource/CThemeManager.h>
 
 namespace tkb
 {
@@ -18,6 +19,7 @@ namespace tkb
     )
         : IBaseDialog("", "", parent, Qt::Dialog | Qt::Popup | Qt::FramelessWindowHint)
         , m_backgroundColor(Qt::transparent)
+        , m_borderColor(QColor(0xD8, 0xDE, 0xE8))
         , m_imagePosition(POS_FULL)    // 默认全屏
         , m_nImageSize(-1)
         , m_bBorderVisible(true)
@@ -25,6 +27,10 @@ namespace tkb
         setAttribute(Qt::WA_DeleteOnClose, false);
         setAttribute(Qt::WA_TranslucentBackground);
         setFocusPolicy(Qt::StrongFocus);
+
+        // 默认从主题取边框色
+        const QColor* pClr = TK_COLOR(CLR_Dialog_Border);
+        if (pClr) m_borderColor = *pClr;
 
         m_pBackImg = new CJiuGongImage(szImageFile, nSrcImageX1, nSrcImageX2, nSrcImageY1, nSrcImageY2);
     }
@@ -64,6 +70,16 @@ namespace tkb
         }
     }
 
+    void CCustomDialog::setBorderColor(const QColor& color)
+    {
+        if (m_borderColor != color)
+        {
+            m_borderColor = color;
+            m_cachePixmap = QPixmap();
+            update();
+        }
+    }
+
     void CCustomDialog::paintEvent(QPaintEvent* e)
     {
         // 缓存按设备像素比创建，否则高 DPI 下整张缓存被放大，圆角/边框会发虚、有锯齿
@@ -87,13 +103,10 @@ namespace tkb
             clipPath.addRoundedRect(contentRect, 12, 12);
             cachePainter.setClipPath(clipPath);
 
-            // 绘制背景色（垂直渐变）
+            // 绘制背景色 (纯色, 不渐变)
             if (m_backgroundColor.alpha() > 0)
             {
-                QLinearGradient gradient(0, 0, 0, height());
-                gradient.setColorAt(0, m_backgroundColor.lighter(118));
-                gradient.setColorAt(1, m_backgroundColor.darker(112));
-                cachePainter.fillRect(rect(), gradient);
+                cachePainter.fillRect(rect(), m_backgroundColor);
             }
 
             // 绘制九宫格图片
@@ -132,7 +145,9 @@ namespace tkb
             if (m_bBorderVisible)
             {
                 cachePainter.setClipping(false);
-                cachePainter.setPen(QPen(QColor(0xD8, 0xDE, 0xE8), 1));
+                QPen pen(m_borderColor, 1);
+                pen.setCosmetic(true);
+                cachePainter.setPen(pen);
                 cachePainter.setBrush(Qt::NoBrush);
                 cachePainter.drawRoundedRect(contentRect, 12, 12);
             }

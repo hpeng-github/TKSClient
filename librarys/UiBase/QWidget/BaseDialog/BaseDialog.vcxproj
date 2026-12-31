@@ -114,7 +114,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASEDIALOG;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -126,6 +126,12 @@
       <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
     </Link>
+    <QtMoc>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <QtMocDir>.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+      <ForceInclude>stdafx_ui.h;declspecBase.hpp;%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -133,9 +139,9 @@
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
       <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>TRANS_EXPORT_BASEDIALOG;TRANS_EXPORT_BASEWIDGET;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>TRANS_EXPORT_BASEDIALOG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -147,6 +153,12 @@
       <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
+    <QtMoc>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <QtMocDir>.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+      <ForceInclude>stdafx_ui.h;declspecBase.hpp;%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -158,7 +170,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASEDIALOG;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -172,6 +184,12 @@
       <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
     </Link>
+    <QtMoc>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <QtMocDir>.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+      <ForceInclude>stdafx_ui.h;declspecBase.hpp;%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -183,7 +201,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_BASEDIALOG;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBCOMMON_DIR);$(LIBUIBASE_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
       <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
@@ -197,9 +215,16 @@
       <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
+    <QtMoc>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <QtMocDir>.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+      <ForceInclude>stdafx_ui.h;declspecBase.hpp;%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="CCustomDialog.cpp" />
+    <ClCompile Include="CMessageBox.cpp" />
     <ClCompile Include="IBaseDialog.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -218,6 +243,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CCustomDialog.h" />
+    <QtMoc Include="CMessageBox.h" />
     <ClInclude Include="IBaseDialog.h" />
   </ItemGroup>
   <ItemGroup>
@@ -226,6 +252,9 @@
     </ProjectReference>
     <ProjectReference Include="..\..\UiResource\UiResource.vcxproj">
       <Project>{36041f58-627e-4723-aac5-2b47d7b5c6b2}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\BaseWidget\BaseWidget.vcxproj">
+      <Project>{ddf3fd43-ce6d-4ae4-b54f-d3ba2c36b709}</Project>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

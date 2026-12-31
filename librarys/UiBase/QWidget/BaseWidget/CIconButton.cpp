@@ -30,6 +30,12 @@ namespace tkb
         m_nMargin = nMargin;
     }
 
+    void CIconButton::setIconColor(EThemeColor eColor)
+    {
+        m_eIconColor = eColor;
+        update();
+    }
+
     void CIconButton::paintEvent(QPaintEvent* e)
     {
         QPainter painter(this);
@@ -40,8 +46,8 @@ namespace tkb
             painter.fillRect(rect(), getStatusColor());
         }
 
-        // 加载SVG文件（动态着色，按当前主题）
-        const QPixmap* pix = TK_SVG_PIXMAP(TK_IMAGENAME(m_eImage));
+        // 加载SVG文件（动态着色，按图标指定色）
+        const QPixmap* pix = TK_SVG_PIXMAP(TK_IMAGENAME(m_eImage), m_eIconColor);
         if (!pix || pix->isNull())
             return;
 
@@ -100,5 +106,6 @@ namespace tkb
     void CIconButton::init()
     {
         m_p4StatusColor = nullptr;
+        m_eIconColor = CLR_TXT_Normal;
     }
 }

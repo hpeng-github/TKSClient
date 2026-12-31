@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/logindialog">
+        <file>qml/LoginView.qml</file>
+        <file>qml/LoginHeader.qml</file>
+        <file>qml/LoginForm.qml</file>
+    </qresource>
+</RCC>

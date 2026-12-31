@@ -1,14 +1,13 @@
 ﻿#include "CStockDetailPanel.h"
-#include "CRelevanceWidget.h"
 #include "CInstantQuoteWidget.h"
-#include <UiResource/CThemeManager.h>
-#include <Quote/tks_QuoteStructs.h>
+#include "CRelevanceWidget.h"
 #include <DataCenter/CInstrumentCenter.h>
-#include <QWidget/CustomWidget/CSplitContainer.h>
-#include <QWidget/CustomWidget/CGeneralTabControl.h>
+#include <Quote/tks_QuoteStructs.h>
+#include <UiResource/CThemeManager.h>
 #include <QWidget/CustomWidget/CDraggableContainer.h>
+#include <QWidget/CustomWidget/CGeneralTabControl.h>
+#include <QWidget/CustomWidget/CSplitContainer.h>
 #include <QWidget/KLineWidget/CKLineMainWidget.h>
-#include <QPointer>
 
 namespace tkc
 {

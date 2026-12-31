@@ -1,6 +1,8 @@
 ﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CCOMBOBOX_H__
 #define __TKB_LIBRARY_BASEWIDGET_CCOMBOBOX_H__
 
+#include <QtWidgets/qcombobox.h>
+#include <QtWidgets/qlistview.h>
 #include <UiEvent/CEventWidgetT.h>
 #include <utils_ui/commonStruct.h>
 #include <UiResource/IUiResourceHandler.h>

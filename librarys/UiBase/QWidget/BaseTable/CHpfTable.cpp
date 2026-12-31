@@ -301,6 +301,19 @@ namespace tkb
     {
         TK_NULL(m_pModel);
 
+        const r_int32 nCount = m_pModel->columnCount();
+
+        // 先统一计算各列宽度 (跨列布局需累加被覆盖列宽, 自适应模式也需先初始化全部列宽)
+        QVector<r_int32> vWidths(nCount, 0);
+        for (r_int32 idx = 0; idx < nCount; ++idx)
+            vWidths[idx] = getColumnWidth(idx, bAdaptive);
+
+        // 计算表头/表体被跨列覆盖的列 (这些列在对应部分隐藏, 宽度置 0)
+        QVector<bool> vHeaderCovered(nCount, false);
+        QVector<bool> vBodyCovered(nCount, false);
+        markSpanCoveredColumns(TP_HEADER, nCount, vHeaderCovered);
+        markSpanCoveredColumns(TP_BODY, nCount, vBodyCovered);
+
         r_int32 nX = 0;
         r_int32 nWidth = 0;
         if (hasFlag(TF_SHOW_NUMBER))
@@ -312,17 +325,20 @@ namespace tkb
             nX += nWidth;
         }
 
-        for (r_int32 idx = 0; idx < m_pModel->columnCount(); ++idx)
+        for (r_int32 idx = 0; idx < nCount; ++idx)
         {
-            nWidth = getColumnWidth(idx, bAdaptive);
+            nWidth = vWidths[idx];
             if (idx < nStartIndex)
             {
                 nX += nWidth;
                 continue;
             }
 
-            TK_CALLFUNC(m_header, moveColumn, idx, nX, nWidth);
-            TK_CALLFUNC(m_body, moveColumn, idx, nX, nWidth);
+            // 表头: 默认逐列; 表体: 支持跨列合并
+            TK_CALLFUNC(m_header, moveColumn, idx, nX,
+                        calcSpanLayoutWidth(vWidths, idx, vHeaderCovered[idx], TP_HEADER));
+            TK_CALLFUNC(m_body, moveColumn, idx, nX,
+                        calcSpanLayoutWidth(vWidths, idx, vBodyCovered[idx], TP_BODY));
 
             nX += nWidth;
         }
@@ -333,6 +349,53 @@ namespace tkb
             TK_CALLFUNC(m_header, moveColumn, TABLE_PLACEHOLDER_COL_ID, nX, nWidth);
             TK_CALLFUNC(m_body, moveColumn, TABLE_PLACEHOLDER_COL_ID, nX, nWidth);
         }
+    }
+
+    void CHpfTable::markSpanCoveredColumns(TablePart part, r_int32 nCount, QVector<bool>& vCovered) const
+    {
+        for (r_int32 idx = 0; idx < nCount; ++idx)
+        {
+            if (vCovered[idx])
+                continue;
+            const r_int32 nSpan = columnSpan(idx, part);
+            for (r_int32 k = 1; k < nSpan && idx + k < nCount; ++k)
+                vCovered[idx + k] = true;
+        }
+    }
+
+    r_int32 CHpfTable::calcSpanLayoutWidth(const QVector<r_int32>& vWidths, r_int32 idx,
+                                           bool bCovered, TablePart part) const
+    {
+        if (bCovered)
+            return 0;
+
+        const r_int32 nCount = vWidths.size();
+        r_int32 nWidth = vWidths[idx];
+        const r_int32 nSpan = columnSpan(idx, part);
+        for (r_int32 k = 1; k < nSpan && idx + k < nCount; ++k)
+            nWidth += vWidths[idx + k];
+        return nWidth;
+    }
+
+    void CHpfTable::setColumnSpan(r_int32 nColID, r_int32 nSpan, TablePart part/* = TP_BODY*/)
+    {
+        if (nSpan < 1)
+            nSpan = 1;
+        QMap<r_int32, r_int32>& spans = (TP_HEADER == part) ? m_headerColumnSpans : m_bodyColumnSpans;
+        if (nSpan <= 1)
+            spans.remove(nColID);
+        else
+            spans[nColID] = nSpan;
+
+        if (m_bColumnWidthInited)
+            applyColumnLayout();
+    }
+
+    r_int32 CHpfTable::columnSpan(r_int32 nColID, TablePart part/* = TP_BODY*/) const
+    {
+        const QMap<r_int32, r_int32>& spans = (TP_HEADER == part) ? m_headerColumnSpans : m_bodyColumnSpans;
+        const r_int32 nSpan = spans.value(nColID, 1);
+        return nSpan < 1 ? 1 : nSpan;
     }
 
     void CHpfTable::adjustColumnWidth()

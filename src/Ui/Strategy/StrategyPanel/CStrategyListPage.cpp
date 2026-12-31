@@ -1,23 +1,18 @@
 #include "CStrategyListPage.h"
-#include "CHpfStrategyTable.h"
 #include "CAddStrategyDialog.h"
-
-#include <Strategy/StrategyEngine/CStrategyManager.h>
-
+#include "CHpfStrategyTable.h"
+#include <QtWidgets/qfiledialog.h>
+#include <QWidget/BaseDialog/CMessageBox.h>
+#include <QWidget/BaseWidget/CInputDialog.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
+#include <Strategy/StrategyEngine/CStrategyManager.h>
+#include <UiEvent/eventDef.h>
+#include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeDef.h>
 #include <UiResource/CThemeManager.h>
-#include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
-#include <UiEvent/eventDef.h>
-
-#include <QtWidgets/qpushbutton.h>
-#include <QtWidgets/qlayout.h>
-#include <QtWidgets/qfiledialog.h>
-#include <QtWidgets/qmessagebox.h>
-#include <QtWidgets/qinputdialog.h>
-#include <QtWidgets/qmenu.h>
-#include <QtCore/qfileinfo.h>
 
 namespace tkc
 {
@@ -50,7 +45,7 @@ namespace tkc
 
     void CStrategyListPage::setupToolbar(QWidget* parent)
     {
-        m_pToolbar = new QWidget(parent);
+        m_pToolbar = new tkb::CWidget(QString(), parent);
         m_pToolbar->setObjectName("strategy_list_toolbar");
         m_pToolbar->setFixedHeight(36);
 
@@ -58,12 +53,18 @@ namespace tkc
         pLayout->setSpacing(2);
         pLayout->setContentsMargins(8, 2, 8, 2);
 
-        m_pBtnCreate  = new QPushButton(QStringLiteral("新建"), m_pToolbar);
-        m_pBtnDelete  = new QPushButton(QStringLiteral("删除"), m_pToolbar);
-        m_pBtnImport  = new QPushButton(QStringLiteral("导入"), m_pToolbar);
-        m_pBtnRun     = new QPushButton(QStringLiteral("运行"), m_pToolbar);
-        m_pBtnStop    = new QPushButton(QStringLiteral("停止"), m_pToolbar);
-        m_pBtnRefresh = new QPushButton(QStringLiteral("刷新"), m_pToolbar);
+        m_pBtnCreate  = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnCreate->setText(QStringLiteral("新建"));
+        m_pBtnDelete  = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnDelete->setText(QStringLiteral("删除"));
+        m_pBtnImport  = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnImport->setText(QStringLiteral("导入"));
+        m_pBtnRun     = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnRun->setText(QStringLiteral("运行"));
+        m_pBtnStop    = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnStop->setText(QStringLiteral("停止"));
+        m_pBtnRefresh = new tkb::CPushButton(0, m_pToolbar);
+        m_pBtnRefresh->setText(QStringLiteral("刷新"));
 
         m_pBtnCreate->setIcon(tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, fa::fa_plus));
         m_pBtnCreate->setIconSize(QSize(12, 12));
@@ -102,12 +103,12 @@ namespace tkc
         pLayout->addWidget(m_pBtnRefresh);
         pLayout->addStretch();
 
-        connect(m_pBtnCreate,  &QPushButton::clicked, this, &CStrategyListPage::onCreateStrategy);
-        connect(m_pBtnDelete,  &QPushButton::clicked, this, &CStrategyListPage::onDeleteStrategy);
-        connect(m_pBtnImport,  &QPushButton::clicked, this, &CStrategyListPage::onImportStrategy);
-        connect(m_pBtnRun,     &QPushButton::clicked, this, &CStrategyListPage::onRunStrategy);
-        connect(m_pBtnStop,    &QPushButton::clicked, this, &CStrategyListPage::onStopStrategy);
-        connect(m_pBtnRefresh, &QPushButton::clicked, this, &CStrategyListPage::onRefresh);
+        connect(m_pBtnCreate,  &tkb::CPushButton::clicked, this, &CStrategyListPage::onCreateStrategy);
+        connect(m_pBtnDelete,  &tkb::CPushButton::clicked, this, &CStrategyListPage::onDeleteStrategy);
+        connect(m_pBtnImport,  &tkb::CPushButton::clicked, this, &CStrategyListPage::onImportStrategy);
+        connect(m_pBtnRun,     &tkb::CPushButton::clicked, this, &CStrategyListPage::onRunStrategy);
+        connect(m_pBtnStop,    &tkb::CPushButton::clicked, this, &CStrategyListPage::onStopStrategy);
+        connect(m_pBtnRefresh, &tkb::CPushButton::clicked, this, &CStrategyListPage::onRefresh);
 
         applyToolbarStyle();
     }
@@ -159,7 +160,7 @@ namespace tkc
         m_pTable->setStrategies(strategies);
     }
 
-    void CStrategyListPage::setOpenEditorCallback(std::function<void(r_int32)> fnCallback)
+    void CStrategyListPage::setOpenEditorCallback(boost::function<void(r_int32)> fnCallback)
     {
         m_fnOpenEditor = fnCallback;
     }
@@ -206,15 +207,15 @@ namespace tkc
         QList<r_int32> ids = m_pTable->selectedStrategyIDs();
         if (ids.isEmpty())
         {
-            QMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
+            tkb::CMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
             return;
         }
 
-        QMessageBox::StandardButton btn = QMessageBox::question(this,
+        tkb::CMessageBox::StandardButton btn = tkb::CMessageBox::question(this,
             QStringLiteral("确认删除"),
             QStringLiteral("确定要删除选中的 %1 个策略吗?").arg(ids.size()),
-            QMessageBox::Yes | QMessageBox::No);
-        if (btn != QMessageBox::Yes)
+            tkb::CMessageBox::Yes | tkb::CMessageBox::No);
+        if (btn != tkb::CMessageBox::Yes)
             return;
 
         for (r_int32 nID : ids)
@@ -240,7 +241,7 @@ namespace tkc
         if (m_pManager->importStrategy(qsFilePath, qsName))
             refreshStrategyList();
         else
-            QMessageBox::warning(this, QStringLiteral("导入失败"), QStringLiteral("策略导入失败"));
+            tkb::CMessageBox::warning(this, QStringLiteral("导入失败"), QStringLiteral("策略导入失败"));
     }
 
     void CStrategyListPage::onRunStrategy()
@@ -251,13 +252,23 @@ namespace tkc
         QList<r_int32> ids = m_pTable->selectedStrategyIDs();
         if (ids.isEmpty())
         {
-            QMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
+            tkb::CMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
             return;
         }
 
         for (r_int32 nID : ids)
-            m_pManager->runStrategy(nID);
+        {
+            QPointer<CStrategyListPage> pGuard(this);
+            m_pManager->runStrategyAsync(nID,
+                [pGuard](const SStrategyExecResult&) {
+                    if (!pGuard) return;
+                    QMetaObject::invokeMethod(pGuard.data(),
+                        [pGuard]() { if (pGuard) pGuard->refreshStrategyList(); },
+                        Qt::QueuedConnection);
+                });
+        }
 
+        // Refresh immediately to show RUNNING status
         refreshStrategyList();
     }
 
@@ -269,7 +280,7 @@ namespace tkc
         QList<r_int32> ids = m_pTable->selectedStrategyIDs();
         if (ids.isEmpty())
         {
-            QMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
+            tkb::CMessageBox::information(this, QStringLiteral("提示"), QStringLiteral("请先选择策略"));
             return;
         }
 
@@ -283,7 +294,14 @@ namespace tkc
     {
         if (!m_pManager)
             return;
-        m_pManager->runStrategy(nStrategyID);
+        QPointer<CStrategyListPage> pGuard(this);
+        m_pManager->runStrategyAsync(nStrategyID,
+            [pGuard](const SStrategyExecResult&) {
+                if (!pGuard) return;
+                QMetaObject::invokeMethod(pGuard.data(),
+                    [pGuard]() { if (pGuard) pGuard->refreshStrategyList(); },
+                    Qt::QueuedConnection);
+            });
         refreshStrategyList();
     }
 
@@ -315,7 +333,7 @@ namespace tkc
         if (ids.isEmpty())
             return;
 
-        QMenu menu(this);
+        tkb::CMenu menu(this);
 
         // 移动到分组
         QMenu* pMoveMenu = menu.addMenu(QStringLiteral("移动到分组"));
@@ -324,8 +342,8 @@ namespace tkc
         {
             QAction* pAct = pMoveMenu->addAction(g);
             connect(pAct, &QAction::triggered, this, [this, g, ids]() {
-                for (r_int32 id : ids)
-                    m_pManager->moveStrategyToGroup(id, g);
+                for (r_int32 nID : ids)
+                    m_pManager->moveStrategyToGroup(nID, g);
                 refreshStrategyList();
             });
         }
@@ -333,12 +351,12 @@ namespace tkc
         QAction* pNewGroupAct = pMoveMenu->addAction(QStringLiteral("新建分组..."));
         connect(pNewGroupAct, &QAction::triggered, this, [this, ids]() {
             bool bOk = false;
-            QString g = QInputDialog::getText(this, QStringLiteral("新建分组"),
+            QString g = tkb::CInputDialog::getText(this, QStringLiteral("新建分组"),
                 QStringLiteral("分组名称:"), QLineEdit::Normal, QString(), &bOk);
             if (bOk && !g.trimmed().isEmpty())
             {
-                for (r_int32 id : ids)
-                    m_pManager->moveStrategyToGroup(id, g.trimmed());
+                for (r_int32 nID : ids)
+                    m_pManager->moveStrategyToGroup(nID, g.trimmed());
                 refreshStrategyList();
             }
         });
@@ -353,9 +371,9 @@ namespace tkc
                 continue;
             QAction* pAct = pDelGroupMenu->addAction(g);
             connect(pAct, &QAction::triggered, this, [this, g]() {
-                auto ret = QMessageBox::question(this, QStringLiteral("确认"),
+                tkb::CMessageBox::StandardButton ret = tkb::CMessageBox::question(this, QStringLiteral("确认"),
                     QStringLiteral("确定删除分组 '%1'？\n该分组下的策略将移到默认分组。").arg(g));
-                if (ret == QMessageBox::Yes)
+                if (ret == tkb::CMessageBox::Yes)
                 {
                     m_pManager->deleteGroup(g);
                     refreshStrategyList();

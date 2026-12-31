@@ -10,6 +10,7 @@
 
 #include <QIcon>
 #include <QVariantMap>
+#include <QtAwesome/QtAwesome.h>
 #include <utils/Template/CAutoSingletonT.h>
 
 namespace tkb

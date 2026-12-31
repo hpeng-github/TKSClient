@@ -25,6 +25,7 @@ namespace tkb
         ID_BTN_LINE_WEEKS,          // 周线
         ID_BTN_LINE_MONTHS,         // 月线
         ID_BTN_ADD_FAVORITE,        // 加入自选
+        ID_BTN_AI,                  // AI 助手
     };
 
     /************************************************************************/
@@ -46,7 +47,7 @@ namespace tkb
         tkb::CWidgetList*                                   m_pMainWidgetList;
         tkb::CPushButtonGroup*                              m_pButtonGroup;
         tkb::CPushButton*                                   m_pBtnAddFavorite;
-        tks::CInstrumentDetailPtr                                 m_ptrIns;
+        tks::CInstrumentDetailPtr                           m_ptrIns;
     };
 
 
@@ -58,7 +59,7 @@ namespace tkb
         impl = boost::make_shared<CKLineSwitcherWidgetPrivate>(this);
 
         setFixedHeight(34);
-        setBackgroundColor(tkb::CLR_TABLE_HeaderBg);
+        setBackgroundColor(tkb::CLR_Quote_Strip);
         createUi();
     }
 
@@ -152,6 +153,13 @@ namespace tkb
             return true;
         }
 
+        // AI 助手按钮：向上传递事件，由 K线详情页 (CQuoteChartPanel) 切换 AI 面板
+        if (nSenderID == ID_BTN_AI)
+        {
+            deliverEvent(tkb::EVT_QUOTE_KLINE_AI_TOGGLE, nSenderID, uIntParam, qsParam, pParam);
+            return true;
+        }
+
         // 周期按钮：向上传递事件，由 CKLineMainWidget 处理切换
         if (nSenderID == ID_BTN_LINE_TIME_CHART || nSenderID == ID_BTN_LINE_DAY)
         {
@@ -167,18 +175,18 @@ namespace tkb
         impl->m_pMainWidgetList = new tkb::CWidgetList(Qt::Horizontal, this);
         impl->m_pMainWidgetList->setSpacing(4);
         impl->m_pMainWidgetList->setMargin(8, 4, 8, 4);
-        impl->m_pMainWidgetList->setBackgroundColor(tkb::CLR_TABLE_HeaderBg);
+        impl->m_pMainWidgetList->setBackgroundColor(tkb::CLR_Quote_Strip);
 
         // 按钮组
         impl->m_pButtonGroup = new tkb::CPushButtonGroup(Qt::Horizontal, 6, impl->m_pMainWidgetList);
-        impl->m_pButtonGroup->setBackgroundColor(tkb::CLR_TABLE_HeaderBg);
+        impl->m_pButtonGroup->setBackgroundColor(tkb::CLR_Quote_Strip);
 
         // 按钮背景4态颜色
         tkb::CPushButton::CButtonColor btnColor(
-            tkb::CLR_TABLE_HeaderBg,    // 正常背景 (与容器同色，视觉透明)
+            tkb::CLR_Quote_Strip,       // 正常背景 (与容器同色，视觉透明)
             tkb::CLR_Quote_Hover,       // 悬停背景 #1A2536
-            tkb::CLR_TABLE_SelectedBg,  // 选中背景 #1E3A5F
-            tkb::CLR_TABLE_HeaderBg     // 禁用背景 (与容器同色，视觉透明)
+            tkb::CLR_Quote_Hover,       // 选中背景 (深色面板专用)
+            tkb::CLR_Quote_Strip        // 禁用背景 (与容器同色，视觉透明)
         );
 
         // 按钮文字4态颜色
@@ -193,6 +201,8 @@ namespace tkb
         tkb::CIconButton* pBtnTuckLeft = new tkb::CIconButton(ID_BTN_TUCK_LEFT, tkb::IMG_QuotePackUp, "", impl->m_pButtonGroup);
         pBtnTuckLeft->setToolTip(QString::fromUtf8("收起"));
         pBtnTuckLeft->setFixedSize(30, 26);
+        // 深色背景上不能用默认的日间黑色图标, 与周期按钮文字同色
+        pBtnTuckLeft->setIconColor(tkb::CLR_Quote_TabInactive);
         pBtnTuckLeft->setButtonColor(btnColor);
         impl->m_pButtonGroup->addPushButton(pBtnTuckLeft, false);
 
@@ -204,6 +214,9 @@ namespace tkb
         // 宽度 = 收起(30) + spacing(6) + 分时(44) + spacing(6) + 日线(44) = 130
         impl->m_pButtonGroup->setFixedWidth(130);
         impl->m_pMainWidgetList->addFixedWidget(impl->m_pButtonGroup, tkb::WAC_FILL);
+
+        // 确保分时按钮默认选中 (addPushButton 可能重置 checked 状态)
+        impl->m_pButtonGroup->setCheckedByID(ID_BTN_LINE_TIME_CHART);
 
         // 弹性空间
         impl->m_pMainWidgetList->addStretchSpace(1);
@@ -224,6 +237,17 @@ namespace tkb
         impl->m_pBtnAddFavorite->setButtonDownStyle(tkb::CPushButton::BDS_DOWNUP);
         impl->m_pMainWidgetList->addFixedWidget(impl->m_pBtnAddFavorite, tkb::WAC_FILL);
 
+        // AI 助手按钮 (右侧, 加入自选右边) — 带 AI 图标
+        tkb::CPushButton* pBtnAi = new tkb::CPushButton(ID_BTN_AI, impl->m_pMainWidgetList);
+        pBtnAi->setText(QString::fromUtf8("AI 助手"));
+        pBtnAi->setToolTip(QString::fromUtf8("AI 助手"));
+        pBtnAi->setFixedSize(84, 26);
+        pBtnAi->setButtonColor(btnColor);
+        pBtnAi->setTextColorKey(txtColor);
+        // 4 态图标(正常/悬停/选中/禁用), 颜色与文字状态一致
+        pBtnAi->setIcon(QStringLiteral(":/ai_widget/image/svg/AiWidget/tk_img_ai_btn.svg"), tkb::PIA_BEFORE_TEXT, 4);
+        impl->m_pMainWidgetList->addFixedWidget(pBtnAi, tkb::WAC_FILL);
+
         // 底部留1px给边框线
         setInnerStretchWidget(impl->m_pMainWidgetList, 0, 0, 0, 1);
     }
@@ -232,10 +256,10 @@ namespace tkb
     {
         // 按钮背景4态颜色
         tkb::CPushButton::CButtonColor btnColor(
-            tkb::CLR_TABLE_HeaderBg,    // 正常背景 (与容器同色，视觉透明)
+            tkb::CLR_Quote_Strip,       // 正常背景 (与容器同色，视觉透明)
             tkb::CLR_Quote_Hover,       // 悬停背景 #1A2536
-            tkb::CLR_TABLE_SelectedBg,  // 选中背景 #1E3A5F
-            tkb::CLR_TABLE_HeaderBg     // 禁用背景 (与容器同色，视觉透明)
+            tkb::CLR_Quote_Hover,       // 选中背景 (深色面板专用)
+            tkb::CLR_Quote_Strip        // 禁用背景 (与容器同色，视觉透明)
         );
 
         // 按钮文字4态颜色

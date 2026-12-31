@@ -133,9 +133,13 @@ namespace tkb
         CLR_Badge_Text,
 
         // ========== 表格专用颜色 ==========
+        CLR_TABLE_RowBg,            // 表格行背景（偶数行/画布底色）
+        CLR_TABLE_RowAlt,           // 表格交替行背景（奇数行）
         CLR_TABLE_GridLine,          // 表格网格线（行间分隔线）
         CLR_TABLE_HoverRow,          // 表格 hover 行背景
         CLR_TABLE_HeaderBg,          // 表头背景
+        CLR_TABLE_HeaderGridLine,    // 表头网格线（适配深色表头）
+        CLR_TABLE_HeaderText,        // 表头文字（适配深色表头）
         CLR_TABLE_SelectedBg,        // 选中行背景
         CLR_TABLE_SelectedBorder,    // 选中行边框
         CLR_TABLE_FlashUp,           // 最新价上涨闪烁背景（半透明红）
@@ -178,6 +182,16 @@ namespace tkb
         CLR_Quote_KUpDark,       // 阳线渐变深色 #C81E1E
         CLR_Quote_KDnLight,      // 阴线渐变亮色 #50E6A0
         CLR_Quote_KDnDark,       // 阴线渐变深色 #23965F
+
+        // ========== AI 助手专用配色 ==========
+        CLR_AI_UserBubble,       // 用户消息气泡背景 #edf3fe
+
+        // ========== 对话框专用配色 ==========
+        CLR_Dialog_Bg,           // 对话框背景
+        CLR_Dialog_TitleBar,     // 标题栏/底部栏背景
+        CLR_Dialog_Border,       // 对话框边框
+        CLR_Dialog_TitleText,    // 标题栏文字
+        CLR_Dialog_Separator,    // 区域分隔线
     };
     Q_ENUM_NS(EThemeColor)
 

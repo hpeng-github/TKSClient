@@ -63,6 +63,9 @@ namespace tkb
         const QIcon* getStandardIcon(QStyle::StandardPixmap pixmap, QWidget* pWidget, const QStyleOption* opt = nullptr, double dOpacity = 0.25) const;
         const QPixmap* getPixmap(const QString& qsKey) const;
         const QPixmap* getSvgPixmap(const QString& qsSvgPath, EThemeColor eColor = CLR_TXT_Normal) const;
+        const QPixmap* getSvgPixmap(const QString& qsSvgPath, const QColor& color) const;
+        // 渲染 SVG 到指定大小 QPixmap（不着色，保留原色），用于多彩 Logo 等场景
+        QPixmap renderSvg(const QString& qsSvgPath, int nSize) const;
         const QString getImageName(EThemeImage eImage) const;
 
         // ========== 颜色 ==========

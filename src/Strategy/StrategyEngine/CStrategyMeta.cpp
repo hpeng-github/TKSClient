@@ -1,13 +1,12 @@
 #include "stdafx.h"
 #include "CStrategyMeta.h"
-#include <QtCore/qfileinfo.h>
-#include <QtCore/qdir.h>
 
 namespace tkc
 {
     SStrategyMeta::SStrategyMeta()
         : m_nID(0)
         , m_qsName()
+        , m_qsDirPath()
         , m_qsFilePath()
         , m_qsDescription()
         , m_qsGroup(QStringLiteral("默认分组"))
@@ -22,6 +21,7 @@ namespace tkc
         QJsonObject obj;
         obj["id"]          = static_cast<r_int32>(m_nID);
         obj["name"]        = m_qsName;
+        obj["dirPath"]     = m_qsDirPath;
         obj["filePath"]    = m_qsFilePath;
         obj["description"] = m_qsDescription;
         obj["group"]       = m_qsGroup;
@@ -36,6 +36,7 @@ namespace tkc
         SStrategyMeta meta;
         meta.m_nID          = static_cast<r_int32>(obj["id"].toInt());
         meta.m_qsName       = obj["name"].toString();
+        meta.m_qsDirPath    = obj.value("dirPath").toString();
         meta.m_qsFilePath   = obj["filePath"].toString();
         meta.m_qsDescription = obj["description"].toString();
         meta.m_qsGroup      = obj.value("group").toString(QStringLiteral("默认分组"));
@@ -51,5 +52,10 @@ namespace tkc
         QString qsDir       = fileInfo.absolutePath();
         QString qsBaseName  = fileInfo.completeBaseName();
         return QDir(qsDir).filePath(qsBaseName + ".meta.json");
+    }
+
+    QString SStrategyMeta::strategyMetaPath(const QString& dirPath)
+    {
+        return QDir(dirPath).filePath("strategy.json");
     }
 }

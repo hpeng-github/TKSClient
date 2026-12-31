@@ -17,6 +17,7 @@ namespace tkb
 
         void setImage(EThemeImage eImage);
         void setIconMargin(r_int32 nMargin);
+        void setIconColor(EThemeColor eColor);
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -28,6 +29,7 @@ namespace tkb
 
         r_int32                                           m_nMargin;
         EThemeImage                                   m_eImage;
+        EThemeColor                                     m_eIconColor;
     };
 }
 #endif

@@ -13,15 +13,13 @@
 #include <QWidget/DockWidget/IDockableWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <quoter/SecurityCategory.h>
-#include <QMap>
-#include <QPair>
 
 namespace tkb
 {
     class CFilterTabBar;
 }
 
-class QToolButton;
+#include <QWidget/BaseWidget/CToolButton.h>
 
 namespace tkc
 {
@@ -90,7 +88,7 @@ namespace tkc
         CQuoteSnapshotWidget*                   m_pSnapshotWidget;
         tkb::CWidgetList*                       m_pContainer;
         tkb::CFilterTabBar*                     m_pCategoryBar;
-        QToolButton*                            m_pMktBtn;
+        tkb::CToolButton*                      m_pMktBtn;
         tkq::TKSecuClass                        m_singleTabFilters[8];
         r_int32                                 m_nSingleTabCount;
         QMap<r_int32, QPair<QString,r_int32> >    m_varietyTabMap;

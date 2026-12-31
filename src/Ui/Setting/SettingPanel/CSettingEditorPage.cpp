@@ -11,12 +11,10 @@
 #include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/CustomWidget/CColorPickerPopup.h>
 
-#include <QtWidgets/QPushButton>
-#include <QtWidgets/QListWidget>
-#include <QtWidgets/QHBoxLayout>
-#include <QtWidgets/QVBoxLayout>
-#include <QtGui/QFontDatabase>
-#include <QtGui/QFontInfo>
+#include <QWidget/BaseWidget/CPushButton.h>
+#include <QWidget/BaseWidget/CListWidget.h>
+#include <QWidget/BaseWidget/CListWidgetItem.h>
+#include <functional>
 
 namespace tkc
 {
@@ -129,7 +127,7 @@ namespace tkc
             "}\n"
         },
     };
-    static constexpr int kPreviewCount = sizeof(kPreviewSamples) / sizeof(kPreviewSamples[0]);
+    static constexpr r_int32 kPreviewCount = sizeof(kPreviewSamples) / sizeof(kPreviewSamples[0]);
 
     // ── 语法元素提示 (与 syntaxElementKeys 顺序一致) ──
     static const char* kElementHints[] = {
@@ -217,7 +215,7 @@ namespace tkc
         m_pLangCombo = new tkb::CComboBox(301, m_pLayout);
         m_pLangCombo->setViewWidth(200);
         m_pLangCombo->resize(200, 30);
-        for (int i = 0; i < kPreviewCount; ++i)
+        for (r_int32 i = 0; i < kPreviewCount; ++i)
             m_pLangCombo->addItem(QString::fromUtf8(kPreviewSamples[i].label));
         m_pLangCombo->setCurrentIndex(0);
         addRow(QStringLiteral("适用语言"), m_pLangCombo);
@@ -227,16 +225,17 @@ namespace tkc
         m_pSchemeCombo->setViewWidth(200);
         m_pSchemeCombo->resize(200, 30);
         {
-            auto schemeNames = CCodeColorScheme::names();
-            auto schemeLabels = CCodeColorScheme::labels();
-            for (int i = 0; i < schemeNames.size(); ++i)
+            QStringList schemeNames = CCodeColorScheme::names();
+            QStringList schemeLabels = CCodeColorScheme::labels();
+            for (r_int32 i = 0; i < schemeNames.size(); ++i)
                 m_pSchemeCombo->addItem(schemeLabels[i], schemeNames[i]);
             QString curScheme = stagingGet(kKeyColorScheme, QStringLiteral("auto"));
-            int idx = schemeNames.indexOf(curScheme);
+            r_int32 idx = schemeNames.indexOf(curScheme);
             m_pSchemeCombo->setCurrentIndex(idx >= 0 ? idx : 0);
         }
 
-        m_pRestoreBtn = new QPushButton(QStringLiteral("恢复默认"), m_pLayout);
+        m_pRestoreBtn = new tkb::CPushButton(0, m_pLayout);
+        m_pRestoreBtn->setText(QStringLiteral("恢复默认"));
         m_pRestoreBtn->setCursor(Qt::PointingHandCursor);
         m_pRestoreBtn->setFixedHeight(28);
         m_pRestoreBtn->resize(80, 28);
@@ -256,9 +255,9 @@ namespace tkc
         buildSplitArea();
 
         // ════ 信号连接 ════
-        connect(m_pLangCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CSettingEditorPage::onLanguageChanged);
-        connect(m_pSchemeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CSettingEditorPage::onSchemeChanged);
-        connect(m_pRestoreBtn, &QPushButton::clicked, this, &CSettingEditorPage::onRestoreDefault);
+        connect(m_pLangCombo, QOverload<r_int32>::of(&tkb::CComboBox::currentIndexChanged), this, &CSettingEditorPage::onLanguageChanged);
+        connect(m_pSchemeCombo, QOverload<r_int32>::of(&tkb::CComboBox::currentIndexChanged), this, &CSettingEditorPage::onSchemeChanged);
+        connect(m_pRestoreBtn, &tkb::CPushButton::clicked, this, &CSettingEditorPage::onRestoreDefault);
 
         // 初始状态
         updateStyleControls();
@@ -326,9 +325,9 @@ namespace tkc
             {
                 QFontDatabase db;
                 QString curFont = stagingGet(kKeyFontFamily, QStringLiteral("Consolas"));
-                int curIdx = 0;
-                const auto families = db.families();
-                for (int i = 0; i < families.size(); ++i)
+                r_int32 curIdx = 0;
+                const QStringList families = db.families();
+                for (r_int32 i = 0; i < families.size(); ++i)
                 {
                     const QString& fam = families[i];
                     if (QFontInfo(QFont(fam)).fixedPitch())
@@ -351,9 +350,9 @@ namespace tkc
             m_pSizeCombo->setFixedWidth(72);
             m_pSizeCombo->resize(72, 30);
             {
-                int curSize = stagingGet(kKeyFontSize, "10").toInt();
-                int curIdx = 0;
-                for (int s = 8; s <= 24; ++s)
+                r_int32 curSize = stagingGet(kKeyFontSize, "10").toInt();
+                r_int32 curIdx = 0;
+                for (r_int32 s = 8; s <= 24; ++s)
                 {
                     m_pSizeCombo->addItem(QString::number(s));
                     if (s == curSize) curIdx = m_pSizeCombo->count() - 1;
@@ -366,8 +365,8 @@ namespace tkc
             pRightVL->addFixedWidget(pFontRow, tkb::WAC_FILL);
             pRightVL->addFixedSpace(8);
 
-            connect(m_pFontCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CSettingEditorPage::onFontChanged);
-            connect(m_pSizeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &CSettingEditorPage::onFontChanged);
+            connect(m_pFontCombo, QOverload<r_int32>::of(&tkb::CComboBox::currentIndexChanged), this, &CSettingEditorPage::onFontChanged);
+            connect(m_pSizeCombo, QOverload<r_int32>::of(&tkb::CComboBox::currentIndexChanged), this, &CSettingEditorPage::onFontChanged);
         }
 
         // ── 元素面板 (stretch — 填充右侧剩余高度) ──
@@ -380,13 +379,13 @@ namespace tkc
             pElemHL->setMargin(0, 0, 0, 0);
 
             // 左: 语法元素列表 (VS 风格)
-            m_pElementList = new QListWidget(pPanel);
+            m_pElementList = new tkb::CListWidget(pPanel);
             m_pElementList->setFixedWidth(120);
             m_pElementList->resize(120, 200);
-            auto elemLabels = CCodeColorScheme::syntaxElementLabels();
-            for (const auto& label : elemLabels)
+            QStringList elemLabels = CCodeColorScheme::syntaxElementLabels();
+            for (const QString& label : elemLabels)
             {
-                QListWidgetItem* item = new QListWidgetItem(label, m_pElementList);
+                tkb::CListWidgetItem* item = new tkb::CListWidgetItem(label, m_pElementList);
                 item->setSizeHint(QSize(120, 28));
             }
             m_pElementList->setCurrentRow(0);
@@ -441,13 +440,15 @@ namespace tkc
             pToggleRow->setSpacing(6);
             pToggleRow->setMargin(0, 0, 0, 0);
 
-            m_pBoldBtn = new QPushButton(QStringLiteral("B"), pStyle);
+            m_pBoldBtn = new tkb::CPushButton(0, pStyle);
+            m_pBoldBtn->setText(QStringLiteral("B"));
             m_pBoldBtn->setCheckable(true);
             m_pBoldBtn->setCursor(Qt::PointingHandCursor);
             m_pBoldBtn->resize(32, 26);
             pToggleRow->addFixedWidget(m_pBoldBtn, tkb::WAC_FORWARD);
 
-            m_pItalicBtn = new QPushButton(QStringLiteral("I"), pStyle);
+            m_pItalicBtn = new tkb::CPushButton(0, pStyle);
+            m_pItalicBtn->setText(QStringLiteral("I"));
             m_pItalicBtn->setCheckable(true);
             m_pItalicBtn->setCursor(Qt::PointingHandCursor);
             QFont itFont = m_pItalicBtn->font(); itFont.setItalic(true);
@@ -455,7 +456,8 @@ namespace tkc
             m_pItalicBtn->resize(32, 26);
             pToggleRow->addFixedWidget(m_pItalicBtn, tkb::WAC_FORWARD);
 
-            m_pUnderlineBtn = new QPushButton(QStringLiteral("U"), pStyle);
+            m_pUnderlineBtn = new tkb::CPushButton(0, pStyle);
+            m_pUnderlineBtn->setText(QStringLiteral("U"));
             m_pUnderlineBtn->setCheckable(true);
             m_pUnderlineBtn->setCursor(Qt::PointingHandCursor);
             QFont ulFont = m_pUnderlineBtn->font(); ulFont.setUnderline(true);
@@ -479,7 +481,7 @@ namespace tkc
             pFgLbl->resize(48, 26);
             pFgRow->addFixedWidget(pFgLbl, tkb::WAC_MIDDLE);
 
-            m_pFgColorBtn = new QPushButton(pStyle);
+            m_pFgColorBtn = new tkb::CPushButton(0, pStyle);
             m_pFgColorBtn->setFixedSize(40, 22);
             m_pFgColorBtn->resize(40, 22);
             m_pFgColorBtn->setCursor(Qt::PointingHandCursor);
@@ -499,7 +501,7 @@ namespace tkc
             pBgLbl->resize(48, 26);
             pBgRow->addFixedWidget(pBgLbl, tkb::WAC_MIDDLE);
 
-            m_pBgColorBtn = new QPushButton(pStyle);
+            m_pBgColorBtn = new tkb::CPushButton(0, pStyle);
             m_pBgColorBtn->setFixedSize(40, 22);
             m_pBgColorBtn->resize(40, 22);
             m_pBgColorBtn->setCursor(Qt::PointingHandCursor);
@@ -517,12 +519,12 @@ namespace tkc
             pPanel->setInnerStretchWidget(pElemHL);
             pRightVL->addStretchWidget(pPanel, 1, tkb::WAC_FILL);
 
-            connect(m_pElementList, &QListWidget::currentRowChanged, this, &CSettingEditorPage::onElementSelected);
-            connect(m_pBoldBtn, &QPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
-            connect(m_pItalicBtn, &QPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
-            connect(m_pUnderlineBtn, &QPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
-            connect(m_pFgColorBtn, &QPushButton::clicked, this, &CSettingEditorPage::onFgColorClicked);
-            connect(m_pBgColorBtn, &QPushButton::clicked, this, &CSettingEditorPage::onBgColorClicked);
+            connect(m_pElementList, &tkb::CListWidget::currentRowChanged, this, &CSettingEditorPage::onElementSelected);
+            connect(m_pBoldBtn, &tkb::CPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
+            connect(m_pItalicBtn, &tkb::CPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
+            connect(m_pUnderlineBtn, &tkb::CPushButton::toggled, this, &CSettingEditorPage::onStyleToggled);
+            connect(m_pFgColorBtn, &tkb::CPushButton::clicked, this, &CSettingEditorPage::onFgColorClicked);
+            connect(m_pBgColorBtn, &tkb::CPushButton::clicked, this, &CSettingEditorPage::onBgColorClicked);
         }
 
         pRight->setInnerStretchWidget(pRightVL);
@@ -538,7 +540,7 @@ namespace tkc
 
     void CSettingEditorPage::onLanguageChanged()
     {
-        int idx = m_pLangCombo ? m_pLangCombo->currentIndex() : 0;
+        r_int32 idx = m_pLangCombo ? m_pLangCombo->currentIndex() : 0;
         if (idx < 0 || idx >= kPreviewCount) idx = 0;
         if (m_pPreview)
             m_pPreview->setPlainText(QString::fromUtf8(kPreviewSamples[idx].code));
@@ -560,13 +562,13 @@ namespace tkc
         stagingRemove(kKeyFontFamily);
         stagingRemove(kKeyFontSize);
 
-        auto colorKeys = CCodeColorScheme::colorItemKeys();
+        QStringList colorKeys = CCodeColorScheme::colorItemKeys();
         for (const QString& k : colorKeys)
         {
             stagingRemove(QString("color/%1").arg(k));
             stagingRemove(QString("bgColor/%1").arg(k));
         }
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
         for (const QString& k : elemKeys)
         {
             stagingRemove(QString("style/%1/bold").arg(k));
@@ -575,16 +577,16 @@ namespace tkc
         }
 
         // 刷新 UI 控件
-        auto schemeNames = CCodeColorScheme::names();
-        int idx = schemeNames.indexOf(QStringLiteral("auto"));
+        QStringList schemeNames = CCodeColorScheme::names();
+        r_int32 idx = schemeNames.indexOf(QStringLiteral("auto"));
         m_pSchemeCombo->setCurrentIndex(idx >= 0 ? idx : 0);
 
         QString curFont = stagingGet(kKeyFontFamily, QStringLiteral("Consolas"));
-        int fontIdx = m_pFontCombo->findText(curFont);
+        r_int32 fontIdx = m_pFontCombo->findText(curFont);
         m_pFontCombo->setCurrentIndex(fontIdx >= 0 ? fontIdx : 0);
 
-        int curSize = stagingGet(kKeyFontSize, "10").toInt();
-        int sizeIdx = m_pSizeCombo->findText(QString::number(curSize));
+        r_int32 curSize = stagingGet(kKeyFontSize, "10").toInt();
+        r_int32 sizeIdx = m_pSizeCombo->findText(QString::number(curSize));
         m_pSizeCombo->setCurrentIndex(sizeIdx >= 0 ? sizeIdx : 0);
 
         updateStyleControls();
@@ -607,8 +609,8 @@ namespace tkc
 
     void CSettingEditorPage::onStyleToggled()
     {
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        int idx = m_pElementList ? m_pElementList->currentRow() : -1;
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        r_int32 idx = m_pElementList ? m_pElementList->currentRow() : -1;
         if (idx < 0 || idx >= elemKeys.size()) return;
         QString elem = elemKeys[idx];
 
@@ -635,8 +637,8 @@ namespace tkc
 
     void CSettingEditorPage::onColorPicked(const QColor& color)
     {
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        int idx = m_pElementList ? m_pElementList->currentRow() : -1;
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        r_int32 idx = m_pElementList ? m_pElementList->currentRow() : -1;
         if (idx < 0 || idx >= elemKeys.size()) return;
         QString elem = elemKeys[idx];
 
@@ -651,8 +653,8 @@ namespace tkc
 
     void CSettingEditorPage::onTransparentPicked()
     {
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        int idx = m_pElementList ? m_pElementList->currentRow() : -1;
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        r_int32 idx = m_pElementList ? m_pElementList->currentRow() : -1;
         if (idx < 0 || idx >= elemKeys.size()) return;
         QString elem = elemKeys[idx];
 
@@ -670,9 +672,9 @@ namespace tkc
     void CSettingEditorPage::updateStyleControls()
     {
         if (!m_pElementList || !m_pBoldBtn) return;
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        auto elemLabels = CCodeColorScheme::syntaxElementLabels();
-        int idx = m_pElementList->currentRow();
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        QStringList elemLabels = CCodeColorScheme::syntaxElementLabels();
+        r_int32 idx = m_pElementList->currentRow();
         if (idx < 0 || idx >= elemKeys.size()) return;
         QString elem = elemKeys[idx];
 
@@ -694,8 +696,8 @@ namespace tkc
     void CSettingEditorPage::updateColorButtons()
     {
         if (!m_pElementList || !m_pFgColorBtn) return;
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        int idx = m_pElementList->currentRow();
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        r_int32 idx = m_pElementList->currentRow();
         if (idx < 0 || idx >= elemKeys.size()) return;
         QString elem = elemKeys[idx];
 
@@ -719,11 +721,11 @@ namespace tkc
     //  颜色选择器
     // ══════════════════════════════════════════════════════════════
 
-    void CSettingEditorPage::showColorPicker(QPushButton* btn, bool isBackground)
+    void CSettingEditorPage::showColorPicker(tkb::CPushButton* btn, bool isBackground)
     {
         if (!m_pElementList) return;
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
-        int idx = m_pElementList->currentRow();
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
+        r_int32 idx = m_pElementList->currentRow();
         if (idx < 0 || idx >= elemKeys.size()) return;
 
         m_bEditingBg = isBackground;
@@ -750,7 +752,7 @@ namespace tkc
 
     QString CSettingEditorPage::stagingGet(const QString& key, const QString& def) const
     {
-        auto v = m_staging.value(key);
+        QJsonValue v = m_staging.value(key);
         if (v.isString()) return v.toString();
         if (v.isDouble())  return QString::number(v.toInt());  // fontSize 等数字字段
         return def;
@@ -772,18 +774,18 @@ namespace tkc
         SCodeColors colors = CCodeColorScheme::resolve(
             CCodeColorScheme::fromName(scheme), TK_THEME());
 
-        auto readColor = [this](const QString& key) -> QColor {
+        std::function<QColor(const QString&)> readColor = [this](const QString& key) -> QColor {
             QString hex = stagingGet(key);
             if (hex.isEmpty()) return QColor();
             QColor c(hex);
             return c.isValid() ? c : QColor();
         };
 
-        auto applyFg = [&readColor](QColor& target, const QString& key) {
+        std::function<void(QColor&, const QString&)> applyFg = [&readColor](QColor& target, const QString& key) {
             QColor c = readColor(QString("color/%1").arg(key));
             if (c.isValid()) target = c;
         };
-        auto applyBg = [&readColor](QColor& target, const QString& key) {
+        std::function<void(QColor&, const QString&)> applyBg = [&readColor](QColor& target, const QString& key) {
             QColor c = readColor(QString("bgColor/%1").arg(key));
             target = c;
         };
@@ -813,10 +815,10 @@ namespace tkc
         if (!fam.isEmpty()) colors.fontFamily = fam;
         QString sz = stagingGet(kKeyFontSize);
         bool ok = false;
-        int nSize = sz.toInt(&ok);
+        r_int32 nSize = sz.toInt(&ok);
         if (ok && nSize > 0) colors.fontSize = nSize;
 
-        auto applyStyle = [this](SElementFontStyle& style, const QString& elem) {
+        std::function<void(SElementFontStyle&, const QString&)> applyStyle = [this](SElementFontStyle& style, const QString& elem) {
             QString b = stagingGet(QString("style/%1/bold").arg(elem));
             if (!b.isEmpty()) style.bold = (b == "1");
             QString i = stagingGet(QString("style/%1/italic").arg(elem));
@@ -894,13 +896,13 @@ namespace tkc
         section[kKeyFontFamily]  = stagingGet(kKeyFontFamily, QStringLiteral("Consolas"));
         section[kKeyFontSize]    = stagingGet(kKeyFontSize, "10").toInt();
 
-        auto colorKeys = CCodeColorScheme::colorItemKeys();
+        QStringList colorKeys = CCodeColorScheme::colorItemKeys();
         for (const QString& k : colorKeys)
         {
             section[QString("color/%1").arg(k)]   = stagingGet(QString("color/%1").arg(k));
             section[QString("bgColor/%1").arg(k)] = stagingGet(QString("bgColor/%1").arg(k));
         }
-        auto elemKeys = CCodeColorScheme::syntaxElementKeys();
+        QStringList elemKeys = CCodeColorScheme::syntaxElementKeys();
         for (const QString& k : elemKeys)
         {
             section[QString("style/%1/bold").arg(k)]      = stagingGet(QString("style/%1/bold").arg(k));
@@ -908,7 +910,7 @@ namespace tkc
             section[QString("style/%1/underline").arg(k)] = stagingGet(QString("style/%1/underline").arg(k));
         }
 
-        auto* us = tksc::CUserSettings::instance();
+        tksc::CUserSettings* us = tksc::CUserSettings::instance();
         us->setSection(kSecEditor, section);
         us->save();
     }
@@ -917,17 +919,17 @@ namespace tkc
     {
         loadFromSettings();
 
-        auto schemeNames = CCodeColorScheme::names();
+        QStringList schemeNames = CCodeColorScheme::names();
         QString curScheme = stagingGet(kKeyColorScheme, QStringLiteral("auto"));
-        int idx = schemeNames.indexOf(curScheme);
+        r_int32 idx = schemeNames.indexOf(curScheme);
         m_pSchemeCombo->setCurrentIndex(idx >= 0 ? idx : 0);
 
         QString curFont = stagingGet(kKeyFontFamily, QStringLiteral("Consolas"));
-        int fontIdx = m_pFontCombo->findText(curFont);
+        r_int32 fontIdx = m_pFontCombo->findText(curFont);
         m_pFontCombo->setCurrentIndex(fontIdx >= 0 ? fontIdx : 0);
 
-        int curSize = stagingGet(kKeyFontSize, "10").toInt();
-        int sizeIdx = m_pSizeCombo->findText(QString::number(curSize));
+        r_int32 curSize = stagingGet(kKeyFontSize, "10").toInt();
+        r_int32 sizeIdx = m_pSizeCombo->findText(QString::number(curSize));
         m_pSizeCombo->setCurrentIndex(sizeIdx >= 0 ? sizeIdx : 0);
 
         updateStyleControls();

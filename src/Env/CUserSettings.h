@@ -2,13 +2,7 @@
 #define __TKSC_ENV_CUSERSETTINGS_H__
 
 #include <utils/Template/CAutoSingletonT.h>
-#include <utils/Func/commonFunc.h>
-#include <vector>
 #include <Client/ClientManager/QuoteSourceTypes.h>
-#include <QtCore/QJsonObject>
-#include <QtCore/QJsonArray>
-#include <QtCore/QMutex>
-#include <QtCore/QString>
 #include <boost/signals2.hpp>
 
 namespace tksc

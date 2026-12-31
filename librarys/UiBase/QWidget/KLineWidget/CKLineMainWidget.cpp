@@ -52,6 +52,8 @@ namespace tkb
     CKLineMainWidget::CKLineMainWidget(QWidget* parent /*= nullptr*/)
         : Super("kline_main_widget", parent)
     {
+        // 显式深色底: 关联面板隐藏/布局变化时, 扩展区域先按本控件底色填充, 避免默认浅色闪白
+        setBackgroundColor(tkb::CLR_Quote_Canvas);
         impl = boost::make_shared<CKLineMainWidgetPrivate>(this);
 
         createUi();
@@ -223,6 +225,7 @@ namespace tkb
         tkb::CWidgetList* pMainWidgetList = new tkb::CWidgetList(Qt::Vertical, this);
         pMainWidgetList->setSpacing(0);
         pMainWidgetList->setMargin(0, 0, 0, 0);
+        pMainWidgetList->setBackgroundColor(tkb::CLR_Quote_Canvas);
 
         impl->m_pKLineIndexWidget = new CKLineSwitcherWidget(pMainWidgetList);
         pMainWidgetList->addFixedWidget(impl->m_pKLineIndexWidget, tkb::WAC_FILL);

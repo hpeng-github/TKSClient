@@ -2,35 +2,22 @@
 #include "CHpfFutureListTableModel.h"
 
 #include <algorithm>
-#include <functional>
-
-#include <QFontMetrics>
-#include <QPointer>
-#include <QtWidgets/QMenu>
-
-#include <QSet>
-
-#include <QtAwesome/QtAwesome.h>
-
-#include <utils/Log/CLogCenter.h>
-#include <QDebug>
+#include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
-#include <Client/ClientManager/CClientManager.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Env/CUserSettings.h>
 #include <Quote/tks_QuoteStructs.h>
+#include <UiResource/CQtAwesomeHelper.h>
+#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseTable/CHpfTableBody.h>
+#include <QWidget/BaseTable/CTableDef.h>
+#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <utils/Log/CLogCenter.h>
 #include <quoter/QuoteFunc.h>
 #include <quoter/SecurityCategory.h>
 #include <quoter/SecurityClassifier.h>
-#include <quoter/QuoteMeta.h>
-#include <UiResource/CQtAwesomeHelper.h>
-#include <UiResource/CThemeManager.h>
-#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
-#include <QWidget/BaseTable/CHpfTableBody.h>
-#include <QWidget/BaseTable/CTableDef.h>
-#include <utils/Func/CMathex.h>
-#include <utils/Func/strings.h>
 
 namespace tkc
 {
@@ -454,7 +441,7 @@ namespace tkc
 
         // 按 交易所+品种 缓存列宽: 同一交易所的期货/期权名称长度不同, 需分别缓存
         QString sCacheKey = exchange + QStringLiteral("_%1").arg(nVarietyIndex);
-        auto it = m_columnWidthCache.find(sCacheKey);
+        QHash<QString, QVector<r_int32> >::iterator it = m_columnWidthCache.find(sCacheKey);
         if (it != m_columnWidthCache.end())
         {
             const QVector<r_int32>& widths = it.value();
@@ -585,7 +572,7 @@ namespace tkc
         r_uint64 uKey = tkq::stockHash(pData->m_pInstrument->m_stock.m_strExchangeID,
                                        pData->m_pInstrument->m_stock.m_strInstrumentID);
 
-        QMenu menu(this);
+        tkb::CMenu menu(this);
         menu.setStyleSheet(
             "QMenu { background: #1E2438; border: 1px solid #2D3654; border-radius: 6px; padding: 4px; }"
             "QMenu::item { padding: 6px 24px 6px 8px; border-radius: 4px; color: #C8D0E0; }"

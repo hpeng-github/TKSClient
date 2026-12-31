@@ -17,9 +17,6 @@
 #define __TKSC_XTQUOTECLIENT_XTDATADECODER_H__
 
 #include <jsoncons/json.hpp>
-#include <utils/Func/CTypes.h>
-#include <string>
-#include <vector>
 #include <unordered_map>
 #include <unordered_set>
 

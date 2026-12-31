@@ -1,14 +1,10 @@
 #ifndef __TKC_STRATEGYENGINE_CStrategyManager_H__
 #define __TKC_STRATEGYENGINE_CStrategyManager_H__
 
-#pragma once
-
 #include "IStrategyEngine.h"
 #include "CStrategyMeta.h"
 
-#include <QHash>
-#include <QList>
-#include <QMutex>
+#include <boost/function.hpp>
 
 namespace tkc
 {
@@ -36,16 +32,22 @@ namespace tkc
         bool moveStrategyToGroup(r_int32 id, const QString& group);  // 移动策略到分组
         bool deleteGroup(const QString& group);              // 删除分组（策略移到"默认分组"）
 
-        SStrategyExecResult runStrategy(r_int32 id);
+        void runStrategyAsync(r_int32 id,
+            boost::function<void(const SStrategyExecResult&)> callback);
         void stopStrategy(r_int32 id);
         QString strategyDir() const;
         void loadAll();
+
+        // ── 多文件策略: 文件管理 ──
+        QStringList getStrategyFiles(r_int32 id) const;              // 列出策略目录下所有 .py 文件
+        bool createStrategyFile(r_int32 id, const QString& fileName); // 新建文件
+        bool deleteStrategyFile(r_int32 id, const QString& fileName); // 删除文件 (不允许删 main.py)
 
     private:
         QHash<r_int32, SStrategyMeta> m_mapStrategies;
         r_int32                       m_nNextID;
         IStrategyEngine*              m_pEngine;
-        mutable QMutex                m_mutex;
+        mutable tku::RWMutex                m_mutex;
 
         QString strategyTemplate() const;
         r_int32 nextID();

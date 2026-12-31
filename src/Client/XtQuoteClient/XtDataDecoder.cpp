@@ -19,24 +19,16 @@
  */
 
 #include "XtDataDecoder.h"
+#include "p4delta/p4delta.h"
 #include "XtMetaDef.h"
-
+#include <cstring>
 #include <jsoncons/json.hpp>
 #include <jsoncons_ext/bson/bson.hpp>
-
 #include <utils/Log/CLogCenter.h>
 
 // Qt6Core 导出 zlib 函数带 z_ 前缀, 通过宏映射为标准名
 #define uncompress z_uncompress
 #include <zlib.h>
-
-#include "p4delta/p4delta.h"
-
-#include <string>
-#include <vector>
-#include <cstring>
-#include <chrono>
-#include <functional>
 
 namespace tksc
 {

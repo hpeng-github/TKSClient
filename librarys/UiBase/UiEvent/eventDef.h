@@ -72,6 +72,7 @@ namespace tkb
         EVT_QUOTE_FAVORITE_TOGGLE,                     // 加入/移除自选 (uIntParam=uKey, checked=加入)
         EVT_STATUSBAR_INDEX_CLICK,                     // 状态栏指数区点击
         EVT_STATUSBAR_WATCHLIST_CLICK,                 // 状态栏自选区点击
+        EVT_QUOTE_KLINE_AI_TOGGLE,                     // K线顶栏 AI 助手按钮点击 (切换详情页 AI 面板)
     };
 
     // 通用控件ID

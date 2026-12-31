@@ -20,9 +20,29 @@ namespace tkc
             boost::function<void(const QString&)> fnOnToken,
             boost::function<void()> fnOnDone) override;
 
+        r_int32 getApiFormat() const override;
+        SAiLlmResponse completeWithTools(
+            const std::vector<SAiMessage>& vContext,
+            const QJsonArray& jaToolsJson) override;
+
+        void abortStream() override;
+
     private:
+        // === completeWithTools 内部实现 ===
+        QJsonObject buildOpenAiWithToolsBody(
+            const std::vector<SAiMessage>& vContext,
+            const QJsonArray& jaToolsJson) const;
+
+        QJsonObject buildAnthropicWithToolsBody(
+            const std::vector<SAiMessage>& vContext,
+            const QJsonArray& jaToolsJson) const;
+
+        SAiLlmResponse parseOpenAiWithToolsResponse(const QJsonObject& jsonObj) const;
+        SAiLlmResponse parseAnthropicWithToolsResponse(const QJsonObject& jsonObj) const;
+
         SLlmConfig      m_sConfig;
         bool            m_bInitialized;
+        QNetworkReply*  m_pStreamReply;  // 当前流式请求的 reply, 用于 abort
     };
 }
 

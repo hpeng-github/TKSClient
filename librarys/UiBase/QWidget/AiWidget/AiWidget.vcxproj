@@ -114,8 +114,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIWIDGET;WIN32;_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
-      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(SolutionDir)bufferix\;$(SolutionDir)protocol\;$(SolutionDir)src\UnClassify\;$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp;declspecOrdinary.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -123,8 +123,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Qmld.lib;Qt6Quickd.lib;Qt6QuickWidgetsd.lib;fmtd.lib;Env.lib;utils.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -147,8 +147,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIWIDGET;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
-      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(SolutionDir)bufferix\;$(SolutionDir)protocol\;$(SolutionDir)src\UnClassify\;$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp;declspecOrdinary.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -156,8 +156,8 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Guid.lib;Qt6Cored.lib;Qt6Widgetsd.lib;Qt6Svgd.lib;Qt6Qmld.lib;Qt6Quickd.lib;Qt6QuickWidgetsd.lib;fmtd.lib;Env.lib;utils.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -182,8 +182,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIWIDGET;WIN32;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
-      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(SolutionDir)bufferix\;$(SolutionDir)protocol\;$(SolutionDir)src\UnClassify\;$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp;declspecOrdinary.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -193,8 +193,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Qml.lib;Qt6Quick.lib;Qt6QuickWidgets.lib;fmt.lib;Env.lib;utils.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -219,8 +219,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>TRANS_EXPORT_AIWIDGET;NDEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg</AdditionalIncludeDirectories>
-      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(SolutionDir)external\include;$(LIBRARYS_DIR);$(LIBUIBASE_DIR);$(LIBCOMMON_DIR);$(BOOST180DIR);$(SolutionDir)bufferix\;$(SolutionDir)protocol\;$(SolutionDir)src\UnClassify\;$(QT6DIR)\include;$(QT6DIR)\include\QT;$(QT6DIR)\include\QTCore;$(QT6DIR)\include\QTGui;$(QT6DIR)\include\QTXml;$(QT6DIR)\include\QTQml;$(QT6DIR)\include\QTSvg;$(QT6DIR)\include\QtQuick;$(QT6DIR)\include\QtQuickWidgets</AdditionalIncludeDirectories>
+      <ForcedIncludeFiles>stdafx_ui.h;declspecBase.hpp;declspecOrdinary.hpp</ForcedIncludeFiles>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/Zc:__cplusplus %(AdditionalOptions)</AdditionalOptions>
       <PrecompiledHeaderFile>stdafx_ui.h</PrecompiledHeaderFile>
@@ -230,8 +230,8 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Qt6Widgets.lib;Qt6Core.lib;Qt6Gui.lib;Qt6Svg.lib;Qt6Qml.lib;Qt6Quick.lib;Qt6QuickWidgets.lib;fmt.lib;Env.lib;utils.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)_runtime\$(Platform).$(Configuration);e:\workspace\CppCode\TKS\external\lib\$(Platform)\$(Configuration);$(QT6DIR)\lib;$(BOOST180DIR)\lib64</AdditionalLibraryDirectories>
     </Link>
     <QtMoc>
       <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
@@ -258,12 +258,20 @@
       <ForcedIncludeFiles Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp</ForcedIncludeFiles>
     </ClCompile>
     <ClCompile Include="CAiChatWidget.cpp" />
+    <ClCompile Include="CAiChatView.cpp" />
     <ClCompile Include="CAiModelBar.cpp" />
-    <ClCompile Include="CAiMessageBubble.cpp" />
+    <ClCompile Include="CAiUserBubble.cpp" />
+    <ClCompile Include="CAiAssistantBubble.cpp" />
     <ClCompile Include="CAiStreamLabel.cpp" />
     <ClCompile Include="CAiSuggestionCard.cpp" />
     <ClCompile Include="CAiPromptInput.cpp" />
     <ClCompile Include="CAiInsightPanel.cpp" />
+    <ClCompile Include="CAiInsightView.cpp" />
+    <ClCompile Include="CAiAddModelDialog.cpp" />
+    <ClCompile Include="CAiAddModelView.cpp" />
+    <ClCompile Include="CAiMarkdownWidget.cpp" />
+    <ClCompile Include="CAiStockSelectTable.cpp" />
+    <ClCompile Include="CAiStockSelectDialog.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AiWidgetDef.h" />
@@ -284,7 +292,21 @@
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
     </QtMoc>
-    <QtMoc Include="CAiMessageBubble.h">
+    <QtMoc Include="CAiUserBubble.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
+    <QtMoc Include="CAiAssistantBubble.h">
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
       <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
@@ -368,13 +390,63 @@
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
       <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
     </QtMoc>
+    <QtMoc Include="CAiAddModelDialog.h">
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <QtMocDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\</QtMocDir>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ExecutionDescription Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Moc'ing %(Identity)...</ExecutionDescription>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+      <ForceInclude Condition="'$(Configuration)|$(Platform)'=='Release|x64'">stdafx_ui.h;declspecBase.hpp;../../%(Filename)%(Extension)</ForceInclude>
+    </QtMoc>
+    <QtMoc Include="CAiMarkdownWidget.h" />
+    <QtMoc Include="CAiChatView.h" />
+    <QtMoc Include="CAiInsightView.h" />
+    <QtMoc Include="CAiAddModelView.h" />
+    <QtMoc Include="CAiStockSelectTable.h" />
+    <QtMoc Include="CAiStockSelectDialog.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="AiWidget.qrc">
+      <QtRccDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">.\GeneratedFiles\$(ConfigurationName)\rcc\</QtRccDir>
+      <QtRccDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">.\GeneratedFiles\$(ConfigurationName)\rcc\</QtRccDir>
+      <QtRccDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">.\GeneratedFiles\$(ConfigurationName)\rcc\</QtRccDir>
+      <QtRccDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">.\GeneratedFiles\$(ConfigurationName)\rcc\</QtRccDir>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\AiChatView.qml" />
+    <QtQml Include="qml\AiToolbar.qml" />
+    <QtQml Include="qml\AiWelcomePage.qml" />
+    <QtQml Include="qml\AiMessageDelegate.qml" />
+    <QtQml Include="qml\AiInputArea.qml" />
+    <QtQml Include="qml\AiModelPopup.qml" />
+    <QtQml Include="qml\AiInsightView.qml" />
+    <QtQml Include="qml\AiAddModelView.qml" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BaseWidget\BaseWidget.vcxproj">
       <Project>{ddf3fd43-ce6d-4ae4-b54f-d3ba2c36b709}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\Qml\BaseQml\BaseQml.vcxproj">
+      <Project>{12fb2316-ff39-4e03-8366-a7e2d05062d5}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\CustomWidget\CustomWidget.vcxproj">
       <Project>{5D1FEA50-1595-474E-8D31-D764D2A38F85}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\BaseTable\BaseTable.vcxproj">
+      <Project>{E0ACC5EE-7696-48AC-98D5-5396D645814C}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\bufferix\DataCenter\DataCenter.vcxproj">
+      <Project>{E347E3DC-1E54-4DBF-A92E-DD13274CAC7D}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\..\..\..\protocol\Quote\Quote.vcxproj">
+      <Project>{B0B5F520-D6EA-4DB9-B9E4-386B8237A057}</Project>
     </ProjectReference>
     <ProjectReference Include="..\..\UiEvent\UiEvent.vcxproj">
       <Project>{c5603002-7084-4f40-bf83-2aba4f3686f5}</Project>

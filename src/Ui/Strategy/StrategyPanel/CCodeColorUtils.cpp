@@ -1,5 +1,6 @@
 #include "CCodeColorUtils.h"
 #include <Env/CUserSettings.h>
+#include <functional>
 
 namespace tkc
 {
@@ -8,10 +9,10 @@ namespace tkc
         SCodeColors colors = CCodeColorScheme::resolve(
             CCodeColorScheme::fromName(name), mode);
 
-        auto* us = tksc::CUserSettings::instance();
+        tksc::CUserSettings* us = tksc::CUserSettings::instance();
         const QString sec = "strategy/editor";
 
-        auto readColor = [&us, &sec](const QString& key) -> QColor {
+        std::function<QColor(const QString&)> readColor = [&us, &sec](const QString& key) -> QColor {
             QString hex = us->getString(sec, key);
             if (hex.isEmpty()) return QColor();
             QColor c(hex);
@@ -19,13 +20,13 @@ namespace tkc
         };
 
         // 前景色覆盖
-        auto applyFg = [&readColor](QColor& target, const QString& key) {
+        std::function<void(QColor&, const QString&)> applyFg = [&readColor](QColor& target, const QString& key) {
             QColor c = readColor(QString("color/%1").arg(key));
             if (c.isValid()) target = c;
         };
 
         // 背景色覆盖 (空串 = 透明, 有值 = 覆盖)
-        auto applyBg = [&readColor](QColor& target, const QString& key) {
+        std::function<void(QColor&, const QString&)> applyBg = [&readColor](QColor& target, const QString& key) {
             QColor c = readColor(QString("bgColor/%1").arg(key));
             target = c; // isValid = 有色, invalid = 透明
         };
@@ -56,11 +57,11 @@ namespace tkc
         QString fam = us->getString(sec, "fontFamily");
         if (!fam.isEmpty()) colors.fontFamily = fam;
 
-        int sz = us->getInt(sec, "fontSize", 0);
+        r_int32 sz = us->getInt(sec, "fontSize", 0);
         if (sz > 0) colors.fontSize = sz;
 
         // 字体样式覆盖 (style/keyword/bold = "1"/"0", 空串 = 未设置→保持方案默认)
-        auto applyStyle = [&us, &sec](SElementFontStyle& style, const QString& elem) {
+        std::function<void(SElementFontStyle&, const QString&)> applyStyle = [&us, &sec](SElementFontStyle& style, const QString& elem) {
             QString b = us->getString(sec, QString("style/%1/bold").arg(elem));
             if (!b.isEmpty())      style.bold      = (b == "1");
             QString i = us->getString(sec, QString("style/%1/italic").arg(elem));

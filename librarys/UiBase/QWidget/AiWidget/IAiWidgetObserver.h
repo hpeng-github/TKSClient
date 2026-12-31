@@ -16,6 +16,9 @@ namespace tkb
         virtual void onAiQuickAction(r_int32 nActionID, const QString& qsParam) = 0;
         virtual void onAiSettingsRequested() = 0;
         virtual void onAiClearChatRequested() = 0;
+        virtual void onAiCustomModelDeleted() = 0;
+        virtual void onAiEditCustomModel() = 0;
+        virtual SAiWelcomeConfig welcomeConfig() const = 0;
     };
 }
 

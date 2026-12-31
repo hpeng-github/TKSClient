@@ -55,6 +55,12 @@ namespace tkb
         virtual QVariant::Type columnType(r_int32 nColID) const = 0;
         virtual EThemeFont columnFont(r_int32 nColID) const;
         virtual EThemeColor getBackgroundColor(r_int32 nRowIndex) const;
+        /// hover 行背景色 (子类可 override, 默认 CLR_TABLE_HoverRow)
+        virtual EThemeColor getHoverColor() const;
+        /// 选中行背景色 (子类可 override, 默认 CLR_TABLE_SelectedBg)
+        virtual EThemeColor getSelectedColor() const;
+        /// 表头背景色 (子类可 override, 默认 CLR_TABLE_HeaderBg)
+        virtual EThemeColor getHeaderBackgroundColor() const;
 
         virtual r_int32 rowHeight() const;
         virtual r_int32 rowTotalHeight() const; // 总行高

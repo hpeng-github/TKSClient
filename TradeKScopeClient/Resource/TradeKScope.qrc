@@ -16,6 +16,8 @@
         <file>image/svg/AiWidget/tk_img_ai_send.svg</file>
         <file>image/svg/AiWidget/tk_img_ai_abort.svg</file>
         <file>image/svg/AiWidget/tk_img_ai_assistant.svg</file>
+        <file>image/svg/AiWidget/tk_img_ai_logo.svg</file>
+        <file>image/svg/AiWidget/tk_img_ai_btn.svg</file>
         <file>image/svg/AiWidget/tk_img_ai_user.svg</file>
     </qresource>
     <qresource prefix="/dialog_login">
@@ -73,6 +75,7 @@
     <qresource prefix="/global">
         <file>image/png/logo.png</file>
         <file>image/png/login_logo.png</file>
+        <file>image/svg/app_logo.svg</file>
     </qresource>
     <qresource prefix="/iconfont">
         <file>image/svg/Common/tk_img_common_add.svg</file>
@@ -188,6 +191,7 @@
         <file>image/svg/Common/tk_img_common_meh.svg</file>
         <file>image/svg/Common/tk_img_common_meh_filling.svg</file>
         <file>image/svg/Common/tk_img_common_menu.svg</file>
+        <file>image/svg/Common/tk_img_common_menu_lines.svg</file>
         <file>image/svg/Common/tk_img_common_mic.svg</file>
         <file>image/svg/Common/tk_img_common_minus.svg</file>
         <file>image/svg/Common/tk_img_common_minus_bold.svg</file>

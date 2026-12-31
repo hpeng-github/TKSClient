@@ -31,12 +31,21 @@ namespace tkb
         r_int32 id();
         r_int32 mWidth() const;
         void setShowSeparator(bool bShow);
+        void setTableModel(CHpfTableModelQtr qModel);
 
         /// 设置是否允许拖拽列宽
         void setResizable(bool bResizable) { m_bResizable = bResizable; }
 
         /// 设置是否允许点击排序
         void setSortable(bool bSortable) { m_bSortable = bSortable; }
+
+        /// 设置表头文字对齐方式 (默认居中; 可设为左/右对齐以与列数据保持一致)
+        void setTextAlign(EAligns eAlign, r_int32 nMargin = 6)
+        {
+            m_eAlign = eAlign;
+            m_nTextMargin = nMargin;
+            update();
+        }
 
     protected:
         virtual void paintEvent(QPaintEvent* e) override;
@@ -54,6 +63,8 @@ namespace tkb
         bool                                        m_bShowSeparator;
         bool                                        m_bResizable;
         bool                                        m_bSortable;
+        EAligns                                     m_eAlign;       // 表头文字对齐方式
+        r_int32                                     m_nTextMargin;  // 非居中时的左右边距
 
         // 拖拽状态
         bool                                        m_bDragging;

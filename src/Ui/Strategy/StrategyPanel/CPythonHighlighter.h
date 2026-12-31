@@ -1,11 +1,6 @@
 #ifndef __TKC_UI_STRATEGY_CPYTHONHIGHLIGHTER_H__
 #define __TKC_UI_STRATEGY_CPYTHONHIGHLIGHTER_H__
 
-#include <QtGui/qsyntaxhighlighter.h>
-#include <QtGui/qtextformat.h>
-#include <QtCore/qregularexpression.h>
-#include <vector>
-
 namespace tkc
 {
     struct SCodeColors;

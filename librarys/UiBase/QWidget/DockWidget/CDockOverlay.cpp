@@ -8,6 +8,7 @@
 #include "CDockTabBar.h"
 
 #include <iostream>
+#include <QtWidgets/qlabel.h>
 
 namespace tkb
 {

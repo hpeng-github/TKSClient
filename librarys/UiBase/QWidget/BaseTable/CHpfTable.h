@@ -40,6 +40,14 @@ namespace tkb
         /// 设置列可见性 (隐藏时列宽设为0并 setVisible(false), 显示时恢复自适应宽度)
         void setColumnVisible(r_int32 nColID, bool bVisible);
 
+        /// 设置列跨列数 (默认表体 TP_BODY, nSpan>=1; 1=不跨列)
+        /// nSpan>1 时该列占据后续 nSpan-1 列的宽度, 被覆盖列在该部分隐藏。
+        /// 表头与表体默认独立: 只合并表体时用默认 TP_BODY, 表头仍逐列显示标题
+        void setColumnSpan(r_int32 nColID, r_int32 nSpan, TablePart part = TP_BODY);
+
+        /// 获取列跨列数 (>=1)
+        r_int32 columnSpan(r_int32 nColID, TablePart part = TP_BODY) const;
+
         // 用已设置的列宽重新排列列（非自适应模式）
         virtual void applyColumnLayout();
 
@@ -98,10 +106,19 @@ namespace tkb
         bool                                                    m_bDataDirty;
 
     private:
+        /// 标记被跨列覆盖的列 (跨列列之后 span-1 列在对应部分隐藏)
+        void markSpanCoveredColumns(TablePart part, r_int32 nCount, QVector<bool>& vCovered) const;
+
+        /// 计算列在指定部分的实际布局宽度 (被覆盖列=0; 跨列列=覆盖列宽度之和)
+        r_int32 calcSpanLayoutWidth(const QVector<r_int32>& vWidths, r_int32 idx,
+                                    bool bCovered, TablePart part) const;
+
         // 视图状态（从 TableModel 迁移）
         r_int32                                                 m_nVOffset;
         tku::TIncSumMap<r_int32>                                m_columnWidths;
         bool                                                    m_bColumnWidthInited;  // 列宽是否已初始化
+        QMap<r_int32, r_int32>                                  m_headerColumnSpans;   // 表头列跨列数 (colID -> span, >1 生效)
+        QMap<r_int32, r_int32>                                  m_bodyColumnSpans;     // 表体列跨列数 (colID -> span, >1 生效)
     };
 }
 #endif // __TKB_LIBRARY_BASETABLE_CHPFTABLE_H__

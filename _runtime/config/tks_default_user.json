@@ -1,4 +1,14 @@
 {
+    "ai": {
+        "current_model": 11,
+        "custom": {
+            "api_format": 0,
+            "api_key": "sk-QjLCeOpxl8bRwuVtnusfoTxY7GXj3XsavTP8J11S7B6K0cih",
+            "display_name": "xuntou-auto",
+            "endpoint": "https://xtgateway.xuntou.net:8888/v1",
+            "model": "auto"
+        }
+    },
     "quote": {
         "active": {
             "centralized_idx": 1,

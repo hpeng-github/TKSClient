@@ -1,10 +1,8 @@
 ﻿#include "CHomeSidebar.h"
-#include <QWidget/BaseWidget/CWidgetList.h>
-#include <QWidget/BaseWidget/CLabel.h>
-#include <UiResource/CThemeManager.h>
 #include <UiEvent/eventDef.h>
-#include <QPainter>
-#include <QMouseEvent>
+#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
 
 namespace tkc
 {

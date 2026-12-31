@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/uimain">
+        <file>qml/MainNavView.qml</file>
+        <file>qml/MainTitleBarView.qml</file>
+        <file>qml/GlobalSearchView.qml</file>
+    </qresource>
+</RCC>

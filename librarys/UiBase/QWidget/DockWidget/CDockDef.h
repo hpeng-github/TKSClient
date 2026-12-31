@@ -2,6 +2,11 @@
 #define __TKB_LIBRARY_CUSTOMWIDGET_CDOCKDEF_H__
 
 #include <utils/Func/CFlags.h>
+#include <QtWidgets/qstyle.h>
+#include <QtGui/qpixmap.h>
+#include <QtWidgets/qabstractbutton.h>
+#include <QtWidgets/qwidget.h>
+#include <QtWidgets/qsplitter.h>
 
 /**************************************************************************************************
 |-------------------------------------------------------------------------------------------------

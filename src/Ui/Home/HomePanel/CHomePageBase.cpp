@@ -1,13 +1,9 @@
-﻿#include "CHomePageBase.h"
-#include <QWidget/BaseWidget/CWidgetList.h>
+#include "CHomePageBase.h"
 #include <QWidget/BaseWidget/CLabel.h>
-#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CWidgetList.h>
 #include <UiResource/CQtAwesomeHelper.h>
-#include <QtAwesome/QtAwesome.h>
-#include <QLabel>
-#include <QPainter>
-#include <QLinearGradient>
-#include <QHBoxLayout>
+#include <UiResource/CThemeManager.h>
 namespace tkc
 {
     CHomePageBase::CHomePageBase(const QString& name, const QString& title, QWidget* parent)
@@ -114,13 +110,13 @@ namespace tkc
     {
         if (faIcon != 0 && accent.isValid())
         {
-            QWidget* pContainer = new QWidget(m_pLayout);
+            tkb::CWidget* pContainer = new tkb::CWidget(QString(), m_pLayout);
             pContainer->setFixedHeight(22);
             QHBoxLayout* pHL = new QHBoxLayout(pContainer);
             pHL->setContentsMargins(0, 0, 0, 0);
             pHL->setSpacing(6);
 
-            QLabel* pIcon = new QLabel(pContainer);
+            tkb::CLabel* pIcon = new tkb::CLabel(pContainer);
             QVariantMap opts;
             opts["color"] = QVariant::fromValue(accent);
             QIcon icon = tkb::CQtAwesomeHelper::instance()->icon(fa::fa_solid, faIcon, opts);
@@ -128,7 +124,7 @@ namespace tkc
             pIcon->setFixedSize(16, 16);
             pHL->addWidget(pIcon);
 
-            QLabel* pTitle = new QLabel(title, pContainer);
+            tkb::CLabel* pTitle = new tkb::CLabel(title, pContainer);
             QFont f = pTitle->font();
             f.setPointSize(10);
             f.setBold(true);
@@ -141,7 +137,7 @@ namespace tkc
         }
         else
         {
-            QLabel* pTitle = new QLabel(title, m_pLayout);
+            tkb::CLabel* pTitle = new tkb::CLabel(title, m_pLayout);
             QFont f = pTitle->font();
             f.setPointSize(10);
             f.setBold(true);
@@ -154,11 +150,11 @@ namespace tkc
         m_pLayout->addFixedSpace(6);
     }
 
-    QList<QLabel*> CHomePageBase::addHCardRow(const QStringList& titles,
+    QList<tkb::CLabel*> CHomePageBase::addHCardRow(const QStringList& titles,
                                                const QStringList& values,
                                                const QList<QColor>& colors)
     {
-        QList<QLabel*> valueLabels;
+        QList<tkb::CLabel*> valueLabels;
 
         tkb::CWidget* pRow = new tkb::CWidget("home_hcard_row", m_pLayout);
         pRow->setFixedHeight(80);
@@ -183,7 +179,7 @@ namespace tkc
             pCardHL->setMargin(0, 0, 0, 0);
 
             // 左侧3px彩色竖条
-            QWidget* pAccent = new QWidget(pCardHL);
+            QWidget* pAccent = new tkb::CWidget(QString(), pCardHL);
             pAccent->setFixedWidth(3);
             pAccent->setStyleSheet(QString("background: %1; border-top-left-radius: 8px; border-bottom-left-radius: 8px;")
                 .arg(clr.name()));
@@ -194,13 +190,13 @@ namespace tkc
             pVL->setSpacing(4);
             pVL->setMargin(16, 14, 16, 14);
 
-            QLabel* pTitle = new QLabel(titles[i], pVL);
+            tkb::CLabel* pTitle = new tkb::CLabel(titles[i], pVL);
             QFont tf = pTitle->font(); tf.setPointSize(9);
             pTitle->setFont(tf);
             pTitle->setStyleSheet("color: #6B7280;");
             pVL->addFixedWidget(pTitle, tkb::WAC_MIDDLE);
 
-            QLabel* pValue = new QLabel(values.value(i), pVL);
+            tkb::CLabel* pValue = new tkb::CLabel(values.value(i), pVL);
             QFont vf = pValue->font(); vf.setPointSize(20); vf.setBold(true);
             pValue->setFont(vf);
             pValue->setStyleSheet(QString("color: %1;").arg(clr.name()));

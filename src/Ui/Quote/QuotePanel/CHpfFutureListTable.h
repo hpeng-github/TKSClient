@@ -11,9 +11,6 @@
 #include <Quote/tks_QuoteStructs_Def.h>
 #include "CHpfFutureListTableModel.h"
 
-#include <QHash>
-#include <QTimer>
-
 #include <boost/signals2.hpp>
 
 namespace tkc
@@ -80,7 +77,7 @@ namespace tkc
 
         QHash<r_uint64, r_int32>                                m_rowIndexByHash;
         QList<CHpfFutureListDataQtr>                            m_recycledData;
-        QHash<QString, QVector<r_int32>>                        m_columnWidthCache;  // 按交易所缓存列宽
+        QHash<QString, QVector<r_int32> >                        m_columnWidthCache;  // 按交易所缓存列宽
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTEPANEL_CHPFFUTURELISTTABLE_H__

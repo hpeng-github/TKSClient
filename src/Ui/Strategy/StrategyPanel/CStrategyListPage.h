@@ -12,9 +12,9 @@
 #include "CStrategyPageBase.h"
 #include <Strategy/StrategyEngine/CStrategyMeta.h>
 
-#include <functional>
+#include <boost/function.hpp>
 
-class QPushButton;
+namespace tkb { class CPushButton; }
 class QWidget;
 
 namespace tkc
@@ -31,7 +31,7 @@ namespace tkc
         virtual ~CStrategyListPage();
 
         void refreshStrategyList();
-        void setOpenEditorCallback(std::function<void(r_int32)> fnCallback);
+        void setOpenEditorCallback(boost::function<void(r_int32)> fnCallback);
 
     protected:
         virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID,
@@ -58,14 +58,14 @@ namespace tkc
         CStrategyManager*       m_pManager;
         QWidget*                m_pToolbar;
         CHpfStrategyTable*      m_pTable;
-        QPushButton*            m_pBtnCreate;
-        QPushButton*            m_pBtnDelete;
-        QPushButton*            m_pBtnImport;
-        QPushButton*            m_pBtnRun;
-        QPushButton*            m_pBtnStop;
-        QPushButton*            m_pBtnRefresh;
+        tkb::CPushButton*       m_pBtnCreate;
+        tkb::CPushButton*       m_pBtnDelete;
+        tkb::CPushButton*       m_pBtnImport;
+        tkb::CPushButton*       m_pBtnRun;
+        tkb::CPushButton*       m_pBtnStop;
+        tkb::CPushButton*       m_pBtnRefresh;
 
-        std::function<void(r_int32)> m_fnOpenEditor;
+        boost::function<void(r_int32)> m_fnOpenEditor;
     };
 }
 

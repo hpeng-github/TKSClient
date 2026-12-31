@@ -41,7 +41,7 @@ TKS/
 │   │   └── XtQuoteClient/         # CXtQuoteClient, CMirrorDecoder, XtDataDecoder
 │   ├── Env/                       # CUserSettings 用户配置
 │   ├── Ui/
-│   │   ├── UiMain/                # CMainWindow, CMainTitleBar, CMainNavigationWidget
+│   │   ├── UiMain/                # CMainWindow, CMainTitleBar, CMainNavView
 │   │   ├── BasePanel/             # IBasePanelManager 面板基类
 │   │   ├── Quote/QuotePanel/      # CQuotePanelManager, CQuoteStockListPanel, CQuoteChartPanel
 │   │   ├── Home/HomePanel/        # 主页面板
@@ -156,6 +156,22 @@ TradeKScopeClient → src → librarys(Common + UiBase) → external
 | 枚举值 | 全大写下划线 | `MARKET_DROPDOWN_STOCK` |
 | 常量/宏 | 全大写下划线 | `TABLE_DEFAULT_ROW_HEIGHT` |
 | 命名空间 | 小写 | `tkc`、`tkb`、`tkq`、`tksc` |
+
+### 2.3.1 QML vs C++ 控件命名约定
+
+| 后缀 | 含义 | 基类 | 说明 |
+|---|---|---|---|
+| `Widget` | C++ QWidget 控件 | `CWidget` / `CEventWidgetT<Qxxx>` | 使用 QPainter 自绘，适合高频数据刷新、精确像素控制 |
+| `View` | QML 宿主控件 | `CQmlWidget` | 使用 QML 声明式渲染，适合动画、卡片、流式内容 |
+| `Page` | 页面级容器 | `CWidget` | 不论底层是 C++ 还是 QML，页面级容器统一用 Page |
+| `Dialog` | 弹窗 | `IBaseDialog` / `CCustomDialog` | 不论底层是 C++ 还是 QML，弹窗统一用 Dialog |
+| `Manager` | 管理逻辑类 | 非 widget | 不渲染 UI，只管理面板生命周期和数据路由 |
+
+**规则：**
+- 改造现有 C++ Widget 为 QML 时，类名从 `XxxWidget` 改为 `XxxView`，继承改为 `CQmlWidget`
+- QML 文件放在控件同级目录的 `qml/` 子目录下
+- QML 中通过 `theme.color("CLR_xxx")` 绑定主题颜色，禁止硬编码颜色值
+- View 类通过 `QMetaObject::invokeMethod` 调用 QML 端函数，QML 端通过 context property 调用 C++
 
 ### 2.4 成员变量格式规范
 

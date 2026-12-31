@@ -2,7 +2,7 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
-    <ClCompile Include="CMainNavigationWidget.cpp">
+    <ClCompile Include="CMainNavView.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CMainWindow.cpp">
@@ -26,11 +26,17 @@
     <ClCompile Include="CGlobalSearchDialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CGlobalSearchView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="CMainNavigationWidget.h">
+    <QtMoc Include="CMainNavView.h">
       <Filter>Header Files</Filter>
-    </ClInclude>
+    </QtMoc>
+    <QtMoc Include="CGlobalSearchView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <ClInclude Include="CPanelGroup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -40,9 +46,9 @@
     <ClInclude Include="CUiManager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="CMainTitleBar.h">
+    <QtMoc Include="CMainTitleBar.h">
       <Filter>Header Files</Filter>
-    </ClInclude>
+    </QtMoc>
     <ClInclude Include="CGlobalSearchDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -57,6 +63,25 @@
     <Filter Include="Source Files">
       <UniqueIdentifier>{6c778577-14da-4181-8219-5d12518fe7ab}</UniqueIdentifier>
     </Filter>
+    <Filter Include="QML Files">
+      <UniqueIdentifier>{a1b2c3d4-e5f6-7890-abcd-ef1234567890}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="UiMain.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\MainNavView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\MainTitleBarView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\GlobalSearchView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
   </ItemGroup>
   <ItemGroup>
     <QtMoc Include="CMainWindow.h">

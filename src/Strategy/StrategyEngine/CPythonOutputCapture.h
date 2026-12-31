@@ -1,10 +1,6 @@
 #ifndef __TKC_STRATEGYENGINE_CPythonOutputCapture_H__
 #define __TKC_STRATEGYENGINE_CPythonOutputCapture_H__
 
-#pragma once
-
-#include <QtCore/qstring.h>
-
 namespace tkc
 {
     class CPythonOutputCapture
@@ -28,6 +24,7 @@ namespace tkc
     private:
         QString     m_qsStdout;
         QString     m_qsStderr;
+        tku::RWMutex     m_mutex;        // 保护 m_qsStdout/m_qsStderr 的线程安全
         void*       m_pOldStdout;   // PyObject*
         void*       m_pOldStderr;   // PyObject*
         void*       m_pStdoutWriter; // PyObject*

@@ -1,15 +1,12 @@
 ﻿#include "CClientManager.h"
 #include "CDataInitializer.h"
 #include <Client/XtQuoteClient/CXtQuoteClient.h>
-#include <quoter/QuoteMeta.h>
-#include <utils/Template/CAutoSingletonT.hpp>
-#include <utils/Func/STLHelper.h>
+#include <Env/CUserSettings.h>
 #include <utils/Concurrency/CExecutorHub.h>
 #include <utils/Concurrency/CThreadPool.h>
-#include <Env/CUserSettings.h>
+#include <utils/Func/STLHelper.h>
 #include <utils/Log/CLogCenter.h>
-#include <thread>
-#include <chrono>
+#include <utils/Template/CAutoSingletonT.hpp>
 
 IMPL_AUTOSINGLETONT(tksc::CClientManager);
 

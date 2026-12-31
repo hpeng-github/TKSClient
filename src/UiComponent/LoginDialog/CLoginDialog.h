@@ -1,9 +1,15 @@
-﻿/**
+/**
  *  @file    CLoginDialog.h
  *  @brief   登录对话框类定义
  *  @author  hxp
  *  @since   2022-09-10
+ *
+ *  重构说明（2026-12-21）：
+ *    - 右侧表单由 CLoginView (QML) 渲染，替代手工 C++ 控件
+ *    - CLoginDialog 保留为对话框宿主（窗口圆角 + 背景图 + 拖动）
+ *    - 关闭按钮仍用 C++ CPushButton（QQuickWidget 无法显示在标题栏区域）
  */
+
 #ifndef __TKC_LOGINDIALOG_CLOGINDIALOG_H__
 #define __TKC_LOGINDIALOG_CLOGINDIALOG_H__
 
@@ -12,21 +18,13 @@
 namespace tkb
 {
     class CPushButton;
-    class CImageWidget;
-    class CSoftKeyboardLineEdit;
-    class CCheckBox;
 }
-
-QT_BEGIN_NAMESPACE
-class QLabel;
-QT_END_NAMESPACE
 
 namespace tkc
 {
     using InitManagerFunc = boost::function<void(const QString&)>;
 
-    // 前项声明
-    class CUserLoginComboBox;
+    class CLoginView;
 
     class DLL_TRANS_LOGINDIALOG CLoginDialog : public tkb::CCustomDialog
     {
@@ -52,32 +50,20 @@ namespace tkc
         virtual void mouseMoveEvent(QMouseEvent* e) override;
         virtual void mouseReleaseEvent(QMouseEvent* e) override;
 
-    protected:
-        virtual void resetLayout(QSize size);
-        virtual bool handleEvent(r_int32 nEventID, r_int32 nSenderID, r_uint64 nIntParam, QString qsParam, void* pParam) override;
-        virtual bool handleButtonClicked(r_int32 nSenderID, r_int32 nIntParam, QString qsParam, void* pParam);
-
+    private:
         void createUi();
+        void resetLayout(QSize size);
 
         // 回调
         InitManagerFunc                                      m_funcInitManager;
 
-        // 控件
+        // 对话框宿主控件
         tkb::CPushButton*                                    m_pBtnClose;
-        tkb::CPushButton*                                    m_pBtnLogin;
-        tkb::CImageWidget*                                   m_pLogoWidget;
-        CUserLoginComboBox*                                  m_pUserComboBox;
-        tkb::CSoftKeyboardLineEdit*                          m_pEditPassword;
-        QLabel*                                              m_pTxtUsernameLabel; // 用户名标签
-        QLabel*                                              m_pTxtPasswordLabel; // 密码标签
-        QLabel*                                              m_pTxtForgot;        // 找回密码
-        QLabel*                                              m_pTxtRegister;      // 注册新用户
-        tkb::CCheckBox*                                      m_pChkRememberPwd;   // 记住密码
-        tkb::CCheckBox*                                      m_pChkAutoLogin;     // 自动登录
+        CLoginView*                                          m_pLoginView;
 
         // 拖动相关
-        bool                                                 m_bDragging;         // 是否正在拖动
-        QPoint                                               m_dragStartPoint;    // 拖动起始点
+        bool                                                 m_bDragging;
+        QPoint                                               m_dragStartPoint;
     };
 }
-#endif
+#endif // __TKC_LOGINDIALOG_CLOGINDIALOG_H__

@@ -13,6 +13,10 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
+    <Filter Include="QML Files">
+      <UniqueIdentifier>{9D8A7B5C-3F2E-4A1D-8B6C-5E7F8A9B0C1D}</UniqueIdentifier>
+      <Extensions>qml</Extensions>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -21,10 +25,16 @@
     <ClCompile Include="CAiChatWidget.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="CAiChatView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="CAiModelBar.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="CAiMessageBubble.cpp">
+    <ClCompile Include="CAiUserBubble.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiAssistantBubble.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CAiStreamLabel.cpp">
@@ -37,6 +47,24 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CAiInsightPanel.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiInsightView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiAddModelDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiAddModelView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiStockSelectTable.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiStockSelectDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CAiMarkdownWidget.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -52,10 +80,16 @@
     <QtMoc Include="CAiChatWidget.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="CAiChatView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
     <QtMoc Include="CAiModelBar.h">
       <Filter>Header Files</Filter>
     </QtMoc>
-    <QtMoc Include="CAiMessageBubble.h">
+    <QtMoc Include="CAiUserBubble.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiAssistantBubble.h">
       <Filter>Header Files</Filter>
     </QtMoc>
     <QtMoc Include="CAiStreamLabel.h">
@@ -70,5 +104,54 @@
     <QtMoc Include="CAiInsightPanel.h">
       <Filter>Header Files</Filter>
     </QtMoc>
+    <QtMoc Include="CAiInsightView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiAddModelDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiAddModelView.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiStockSelectTable.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiStockSelectDialog.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CAiMarkdownWidget.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="AiWidget.qrc">
+      <Filter>Resource Files</Filter>
+    </QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\AiChatView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiToolbar.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiWelcomePage.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiMessageDelegate.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiInputArea.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiModelPopup.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiInsightView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
+    <QtQml Include="qml\AiAddModelView.qml">
+      <Filter>QML Files</Filter>
+    </QtQml>
   </ItemGroup>
 </Project>

@@ -7,9 +7,8 @@
 #define __TKC_UI_QUOTEPANEL_CQUOTESNAPSHOTWIDGET_H__
 
 #include <QWidget/BaseWidget/CWidget.h>
+#include <QWidget/BaseWidget/CStackedWidget.h>
 #include <quoter/SecurityCategory.h>
-
-class QStackedWidget;
 
 namespace tkc
 {
@@ -36,7 +35,7 @@ namespace tkc
     private:
         CHpfStockListTable*                     m_pStockTable;    // 股票表格
         CHpfFutureListTable*                    m_pFutureTable;   // 期货表格
-        QStackedWidget*                         m_pStack;         // 切换容器
+        tkb::CStackedWidget*                    m_pStack;         // 切换容器
     };
 } // namespace tkc
 #endif // __TKC_UI_QUOTEPANEL_CQUOTESNAPSHOTWIDGET_H__

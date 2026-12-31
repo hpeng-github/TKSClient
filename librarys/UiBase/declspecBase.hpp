@@ -121,4 +121,14 @@
     #endif
 #endif
 
+#ifdef TRANS_STATIC_BASEQML
+    #define DLL_TRANS_BASEQML
+#else
+    #ifdef TRANS_EXPORT_BASEQML
+        #define DLL_TRANS_BASEQML __declspec(dllexport)
+    #else
+        #define DLL_TRANS_BASEQML __declspec(dllimport)
+    #endif
+#endif
+
 #endif // __TKB_LIBRARY_DECLSPECBASE_HPP__

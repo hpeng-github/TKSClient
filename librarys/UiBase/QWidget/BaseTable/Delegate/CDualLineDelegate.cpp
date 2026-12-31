@@ -42,6 +42,12 @@ namespace tkb
         }
     }
 
+    void CDualLineDelegate::setLineOffsetY(r_int32 nLine, r_int32 nOffsetY)
+    {
+        if (nLine >= 0 && nLine < 2)
+            m_specs[nLine].nOffsetY = nOffsetY;
+    }
+
     void CDualLineDelegate::handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect,
                                         r_uint64 fntHash, const QFont& fnt, const IBaseTableDataQtr& qData)
     {
@@ -59,21 +65,13 @@ namespace tkb
 
         painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing, true);
 
-        r_int32 nMargin = columnMargin();
-        r_int32 nHalfH = rect.height() / 2;
-
         for (r_int32 i = 0; i < nLineCount; ++i)
         {
             const LineSpec& spec = m_specs[i];
 
-            // 双行时按间距紧凑排列: 上行下移、下行上移, 使两行间距 = m_nLineSpacing
-            r_int32 nYOffset = (nLineCount == 2) ? ((i == 0) ? m_nLineSpacing : -m_nLineSpacing) : 0;
-            QRect rtLine(rect.left() + nMargin, rect.top() + i * nHalfH + nYOffset,
-                         rect.width() - nMargin * 2, (i == 0) ? nHalfH : rect.height() - nHalfH);
-
-            // 单行时垂直居中于整个 cell
-            if (nLineCount == 1)
-                rtLine = QRect(rect.left() + nMargin, rect.top(), rect.width() - nMargin * 2, rect.height());
+            // 双行/单行行矩形统一由基类 dualLineRect 计算
+            QRect rtLine = dualLineRect(rect, i, nLineCount, m_nLineSpacing);
+            rtLine.translate(0, spec.nOffsetY);
 
             // 字体
             painter.setFont(spec.useCustomFont ? spec.font : fnt);

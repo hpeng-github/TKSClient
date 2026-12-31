@@ -45,6 +45,7 @@
     <ClInclude Include="..\external\include\spdlog\sinks\stdout_color_sinks.h" />
     <ClInclude Include="..\external\include\spdlog\sinks\daily_file_sink.h" />
     <ClInclude Include="..\external\include\QtAwesome\QtAwesome.h" />
+    <ClInclude Include="..\external\include\md4c\md4c.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Settings.ini" />

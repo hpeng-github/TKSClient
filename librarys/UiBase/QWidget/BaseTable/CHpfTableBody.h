@@ -69,6 +69,10 @@ namespace tkb
         { return TK_GETFUNC(m_qTModel, columnFont, FNT_Normal, nColID); }
         EThemeColor getBackgroundColor(r_int32 nRowIndex) const
         { return TK_GETFUNC(m_qTModel, getBackgroundColor, CLR_NONE, nRowIndex); }
+        EThemeColor getHoverColor() const
+        { return TK_GETFUNC(m_qTModel, getHoverColor, CLR_TABLE_HoverRow); }
+        EThemeColor getSelectedColor() const
+        { return TK_GETFUNC(m_qTModel, getSelectedColor, CLR_TABLE_SelectedBg); }
 
         IBaseTableDataQtr getDataByIndex(r_int32 nRowIndex) const
         { return TK_GETFUNC(m_qTModel, getDataByIndex, IBaseTableDataQtr(), nRowIndex); }

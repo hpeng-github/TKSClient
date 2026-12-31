@@ -7,6 +7,8 @@
 namespace tkb
 {
     class CPushButton;
+    class CLabel;
+    class CListWidget;
 }
 
 namespace tkc
@@ -39,7 +41,7 @@ namespace tkc
         void createUi();
 
         bool                                m_bMousePress;
-        QLabel*                             m_pUserName;
+        tkb::CLabel*                        m_pUserName;
         tkb::CPushButton*                   m_pBtnDelete;
     };
 
@@ -58,7 +60,7 @@ namespace tkc
         void setListViewIndex(r_int32 nIndex);
         void addListViewItem(const QString& qsUser, const QVariant& userData = QVariant());
 
-        QListWidget* listWidget() const;
+        tkb::CListWidget* listWidget() const;
 
     public Q_SLOTS:
         void slotCheckedUser(const QString& qsUser);
@@ -72,7 +74,7 @@ namespace tkc
         void scaleChanged();
         void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd);
 
-        QListWidget*                        m_pListWidget;
+        tkb::CListWidget*                   m_pListWidget;
     };
 }
 #endif

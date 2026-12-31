@@ -10,6 +10,7 @@
 #include "CDockTabPage.h"
 
 #include <iostream>
+#include <QtWidgets/qscrollbar.h>
 
 
 namespace tkb

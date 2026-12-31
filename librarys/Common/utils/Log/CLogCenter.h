@@ -1,6 +1,7 @@
 ﻿#ifndef __TKU_UTILS_LOG_CLOGCENTER_H__
 #define __TKU_UTILS_LOG_CLOGCENTER_H__
 
+#include <utils/UtilsCommon.h>
 #include <utils/Template/CAutoSingletonT.h>
 #include <utils/Func/commonFunc.h>
 #include <string>

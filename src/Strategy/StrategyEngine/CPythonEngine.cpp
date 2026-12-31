@@ -2,12 +2,18 @@
 #include "CPythonEngine.h"
 #include "CTksPythonModule.h"
 #include <Env/CPathProvider.h>
-#include <QtCore/qfileinfo.h>
-#include <QtCore/qprocess.h>
-#include <QtCore/qdir.h>
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
+    // Pending-call callback: raises KeyboardInterrupt in the running Python code.
+    // Called by the Python eval loop between bytecodes (with GIL held).
+    static r_int32 tks_stopCallback(void* /*arg*/)
+    {
+        PyErr_SetString(PyExc_KeyboardInterrupt, "Strategy stopped by user");
+        return -1;  // -1 = exception was set
+    }
+
     CPythonEngine::CPythonEngine()
         : m_mutex()
         , m_bInitialized(false)
@@ -24,7 +30,7 @@ namespace tkc
 
     bool CPythonEngine::initialize()
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
         if (m_bInitialized.load())
         {
             LOGW_OBJ("already initialized");
@@ -76,23 +82,41 @@ namespace tkc
             LOGW_OBJ("tks module import failed (non-fatal)");
         }
 
+        // Release the GIL so worker threads can acquire it for async execution.
+        // After Py_Initialize() the calling thread holds the GIL; without this
+        // release, execCodeAsync's worker thread would deadlock on PyGILState_Ensure.
+        PyEval_SaveThread();
+
         m_bInitialized.store(true);
         return true;
     }
 
     void CPythonEngine::shutdown()
     {
-        QMutexLocker locker(&m_mutex);
+        // Stop any running script and wait for the worker thread to finish.
+        // This must happen BEFORE acquiring m_mutex / finalizing the interpreter,
+        // otherwise Py_FinalizeEx would crash while Python code is still running.
+        if (m_bRunning.load())
+        {
+            LOGW_OBJ("a script is still running, requesting stop");
+            stop();
+        }
+
+        if (m_execThread.joinable())
+        {
+            m_execThread.join();
+        }
+
+        if (m_pipThread.joinable())
+        {
+            m_pipThread.join();
+        }
+
+        tku::WriteLock wl(m_mutex);
 
         if (!m_bInitialized.load())
         {
             return;
-        }
-
-        if (m_bRunning.load())
-        {
-            LOGW_OBJ("a script is still running, requesting stop");
-            m_bStopRequested.store(true);
         }
 
         // Acquire the GIL before finalization; Py_FinalizeEx destroys it
@@ -112,15 +136,11 @@ namespace tkc
         LOGI_OBJ("Python engine shut down");
     }
 
-    SStrategyExecResult CPythonEngine::execCode(const QString& code, const QString& filename)
+    SStrategyExecResult CPythonEngine::execCode(const QString& code, const QString& filename,
+        const QStringList& extraPaths)
     {
         SStrategyExecResult result;
         result.bSuccess = false;
-        result.qsErrorMessage = QString();
-        result.qsStdout = QString();
-        result.qsStderr = QString();
-
-        QMutexLocker locker(&m_mutex);
 
         if (!m_bInitialized.load())
         {
@@ -128,14 +148,97 @@ namespace tkc
             return result;
         }
 
+        if (m_bRunning.load())
+        {
+            result.qsErrorMessage = QStringLiteral("Another execution is already running");
+            return result;
+        }
+
         m_bStopRequested.store(false);
         m_bRunning.store(true);
+
+        result = execCodeInternal(code, filename, extraPaths);
+
+        m_bRunning.store(false);
+        return result;
+    }
+
+    void CPythonEngine::execCodeAsync(const QString& code, const QString& filename,
+        const QStringList& extraPaths,
+        boost::function<void(const SStrategyExecResult&)> callback)
+    {
+        SStrategyExecResult errorResult;
+        errorResult.bSuccess = false;
+
+        if (!m_bInitialized.load())
+        {
+            errorResult.qsErrorMessage = QStringLiteral("Python engine is not initialized");
+            callback(errorResult);
+            return;
+        }
+
+        if (m_bRunning.load())
+        {
+            errorResult.qsErrorMessage = QStringLiteral("Another execution is already running");
+            callback(errorResult);
+            return;
+        }
+
+        m_bStopRequested.store(false);
+        m_bRunning.store(true);
+
+        // Join any previous worker thread before starting a new one
+        if (m_execThread.joinable())
+        {
+            m_execThread.join();
+        }
+
+        m_execThread = std::thread([this, code, filename, extraPaths, callback]() {
+            SStrategyExecResult result = execCodeInternal(code, filename, extraPaths);
+            m_bRunning.store(false);
+            callback(result);
+        });
+    }
+
+    SStrategyExecResult CPythonEngine::execCodeInternal(const QString& code,
+        const QString& filename, const QStringList& extraPaths)
+    {
+        SStrategyExecResult result;
+        result.bSuccess = false;
+        result.qsErrorMessage = QString();
+        result.qsStdout = QString();
+        result.qsStderr = QString();
 
         // Acquire the GIL
         PyGILState_STATE gilState = PyGILState_Ensure();
 
+        // Flush stale pending calls from any previous stop() requests.
+        // If a stale stop callback fires here, it sets KeyboardInterrupt;
+        // we clear it so the current execution is not affected.
+        Py_MakePendingCalls();
+        if (PyErr_ExceptionMatches(PyExc_KeyboardInterrupt))
+            PyErr_Clear();
+
         // Install output capture
         m_outputCapture.install();
+
+        // 将策略目录加入 sys.path, 使 import 生效 (执行后恢复, 避免泄漏)
+        Py_ssize_t nOrigPathLen = 0;
+        if (!extraPaths.isEmpty())
+        {
+            PyObject* pSysPath = PySys_GetObject("path");
+            nOrigPathLen = PyList_Size(pSysPath);
+            for (r_int32 i = 0; i < extraPaths.size(); ++i)
+            {
+                QByteArray baPath = extraPaths.at(i).toUtf8();
+                PyObject* pPath = PyUnicode_FromString(baPath.constData());
+                if (pPath != NULL)
+                {
+                    PyList_Insert(pSysPath, 0, pPath);
+                    Py_DECREF(pPath);
+                }
+            }
+        }
 
         // Get __main__ globals dict
         PyObject* pMainModule = PyImport_AddModule("__main__");
@@ -214,14 +317,23 @@ namespace tkc
         m_outputCapture.uninstall();
 
         // Release the GIL
-        PyGILState_Release(gilState);
+        // 恢复 sys.path 原始长度 (移除插入的 extraPaths, 避免泄漏)
+        if (nOrigPathLen > 0)
+        {
+            PyObject* pSysPath = PySys_GetObject("path");
+            Py_ssize_t nCurLen = PyList_Size(pSysPath);
+            Py_ssize_t nInserted = nCurLen - nOrigPathLen;
+            if (nInserted > 0)
+                PyList_SetSlice(pSysPath, 0, nInserted, NULL);
+        }
 
-        m_bRunning.store(false);
+        PyGILState_Release(gilState);
 
         return result;
     }
 
-    SStrategyExecResult CPythonEngine::execFile(const QString& filePath)
+    SStrategyExecResult CPythonEngine::execFile(const QString& filePath,
+        const QStringList& extraPaths)
     {
         QFile file(filePath);
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -238,12 +350,42 @@ namespace tkc
         QFileInfo fileInfo(filePath);
         QString qsFilename = fileInfo.fileName();
 
-        return execCode(qsCode, qsFilename);
+        return execCode(qsCode, qsFilename, extraPaths);
+    }
+
+    void CPythonEngine::execFileAsync(const QString& filePath,
+        const QStringList& extraPaths,
+        boost::function<void(const SStrategyExecResult&)> callback)
+    {
+        QFile file(filePath);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        {
+            SStrategyExecResult result;
+            result.bSuccess = false;
+            result.qsErrorMessage = QString("Failed to open file: %1").arg(filePath);
+            callback(result);
+            return;
+        }
+
+        QString qsCode = QString::fromUtf8(file.readAll());
+        file.close();
+
+        QFileInfo fileInfo(filePath);
+        QString qsFilename = fileInfo.fileName();
+
+        execCodeAsync(qsCode, qsFilename, extraPaths, callback);
     }
 
     void CPythonEngine::stop()
     {
         m_bStopRequested.store(true);
+        // Py_AddPendingCall is thread-safe and does not require the GIL.
+        // The callback will be executed by the eval loop in whichever thread
+        // is currently running Python code (our worker thread).
+        if (m_bRunning.load())
+        {
+            Py_AddPendingCall(tks_stopCallback, nullptr);
+        }
         LOGI_OBJ("stop requested");
     }
 
@@ -261,6 +403,26 @@ namespace tkc
     {
         QString qsPythonDir = tkc::pythonRuntimeDir();
         QString qsPythonExe = qsPythonDir + QDir::separator() + "python.exe";
+
+        // 检查并修复 python312._pth 文件 (BOM 或缺少 Lib 路径会导致 encodings 模块找不到)
+        QString qsPthFile = qsPythonDir + QDir::separator() + "python312._pth";
+        QFile pthFile(qsPthFile);
+        if (pthFile.exists())
+        {
+            pthFile.open(QIODevice::ReadOnly);
+            QByteArray baContent = pthFile.readAll();
+            pthFile.close();
+            // 检测 BOM 或缺少 Lib 路径
+            bool bHasBOM = baContent.startsWith("\xEF\xBB\xBF");
+            QString qsContent = QString::fromUtf8(baContent);
+            bool bMissingLib = !qsContent.contains("Lib", Qt::CaseSensitive);
+            if (bHasBOM || bMissingLib)
+            {
+                pthFile.open(QIODevice::WriteOnly | QIODevice::Truncate);
+                pthFile.write("Lib\r\nDLLs\r\npython312.zip\r\n.\r\n\r\nimport site\r\n");
+                pthFile.close();
+            }
+        }
 
         QProcess process;
         process.setWorkingDirectory(qsPythonDir);
@@ -292,5 +454,19 @@ namespace tkc
             qsResult = QString(">> pip install %1 完成 (无输出)").arg(packageName);
 
         return qsResult;
+    }
+
+    void CPythonEngine::pipInstallAsync(const QString& packageName,
+        boost::function<void(const QString&)> callback)
+    {
+        if (m_pipThread.joinable())
+        {
+            m_pipThread.join();
+        }
+
+        m_pipThread = std::thread([this, packageName, callback]() {
+            QString qsResult = pipInstall(packageName);
+            callback(qsResult);
+        });
     }
 }

@@ -1,6 +1,7 @@
 ﻿#ifndef __TKU_UTILS_CTIMETOOL_H__
 #define __TKU_UTILS_CTIMETOOL_H__
 
+#include <utils/UtilsCommon.h>
 #include <boost/thread/thread_time.hpp>
 
 namespace tku

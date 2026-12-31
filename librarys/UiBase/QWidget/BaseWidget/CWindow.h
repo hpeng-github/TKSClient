@@ -9,6 +9,7 @@
 #include <UiEvent/CEventWidgetT.h>
 #include <utils_ui/commonStruct.h>
 #include <UiResource/IUiResourceHandler.h>
+#include <QtWidgets/qmainwindow.h>
 
 namespace tkb
 {

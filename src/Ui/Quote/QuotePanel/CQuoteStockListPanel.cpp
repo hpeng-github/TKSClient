@@ -1,23 +1,19 @@
 ﻿#include "CQuoteStockListPanel.h"
-#include "CQuoteSnapshotWidget.h"
 #include "CHpfFutureListTable.h"
+#include "CQuoteSnapshotWidget.h"
+#include <Client/ClientManager/CClientManager.h>
+#include <DataCenter/CWatchlistManager.h>
+#include <utils/Log/CLogCenter.h>
+#include <Env/CUserSettings.h>
+#include <Quote/tks_QuoteStructs.h>
+#include <UiResource/CThemeDef.h>
+#include <UiResource/CThemeManager.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <QWidget/BaseWidget/CToolButton.h>
 #include <QWidget/BaseWidget/CWidget.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
 #include <QWidget/CustomWidget/CFilterTabBar.h>
-#include <UiResource/CThemeManager.h>
-#include <UiResource/CThemeDef.h>
 #include <quoter/SecurityCategory.h>
-#include <quoter/QuoteMeta.h>
-#include <QtCore/qtimer.h>
-#include <Env/CUserSettings.h>
-#include <Client/ClientManager/CClientManager.h>
-#include <DataCenter/CWatchlistManager.h>
-#include <Quote/tks_QuoteStructs.h>
-#include <QtWidgets/QPushButton>
-#include <QtWidgets/QToolButton>
-#include <QtWidgets/QFrame>
-#include <QtWidgets/QMenu>
-#include <QtGui/QAction>
 
 namespace tkc
 {
@@ -124,13 +120,13 @@ namespace tkc
             if (nSenderID > ID_VARIETY_ALL_OPTION)
             {
                 // 套利品种标签
-                QMap<r_int32, QPair<QString,QString>>::iterator itSp = m_spreadTabMap.find(nSenderID);
+                QMap<r_int32, QPair<QString,QString> >::iterator itSp = m_spreadTabMap.find(nSenderID);
                 if (itSp != m_spreadTabMap.end() && m_pSnapshotWidget)
                     m_pSnapshotWidget->setFutureMarket(itSp.value().first, tkc::FVF_SPREAD, itSp.value().second);
                 else
                 {
                     // 常规品种标签
-                    QMap<r_int32, QPair<QString,r_int32>>::iterator it = m_varietyTabMap.find(nSenderID);
+                    QMap<r_int32, QPair<QString,r_int32> >::iterator it = m_varietyTabMap.find(nSenderID);
                     if (it != m_varietyTabMap.end() && m_pSnapshotWidget)
                         m_pSnapshotWidget->setFutureMarket(it.value().first, it.value().second);
                 }
@@ -144,6 +140,7 @@ namespace tkc
     void CQuoteStockListPanel::createUi()
     {
         m_pSnapshotWidget = new CQuoteSnapshotWidget();
+
         m_pCategoryBar = createCategoryBar();
 
         tkb::CWidgetList* pContainer = new tkb::CWidgetList(Qt::Vertical);
@@ -235,6 +232,9 @@ namespace tkc
         };
         static const r_int32 s_varietyLayers[] = { 200100, 200200, 200300, 200400, 200500, 200600 };
 
+        // 品种标签属于第一行 (当前行已是第二行市场行, 切回第0行再追加)
+        m_pCategoryBar->setCurrentRow(0);
+
         for (r_int32 i = 0; i < 6; ++i)
         {
             r_int32 nLayerBase = s_varietyLayers[i];
@@ -260,6 +260,8 @@ namespace tkc
             m_pCategoryBar->setTabVisible(nTabID, false);
         }
 
+        // 恢复当前行为市场行 (第1行)
+        m_pCategoryBar->setCurrentRow(1);
         m_bFutureTabsCreated = true;
     }
 
@@ -284,9 +286,9 @@ namespace tkc
         pBar->newRow();
 
         // 市场类型单选下拉 — 始终可见, 不归组
-        QToolButton* pMktBtn = pBar->addSingleDropdown(QStringLiteral("市场"),
+        tkb::CToolButton* pMktBtn = static_cast<tkb::CToolButton*>(pBar->addSingleDropdown(QStringLiteral("市场"),
             { QStringLiteral("股票"), QStringLiteral("期货"), QStringLiteral("股票期权") }, 0, 0,
-            ":/btn_quote/image/svg/Quote/tk_img_tab_market.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_market.svg"));
         m_pMktBtn = pMktBtn;
 
         QMenu* pMktMenu = pMktBtn->menu();
@@ -322,10 +324,10 @@ namespace tkc
         pBar->selectTab(0);
 
         pBar->addSeparator(100000);
-        QToolButton* pEtfBtn = pBar->addDropdown("所有ETF",
+        tkb::CToolButton* pEtfBtn = static_cast<tkb::CToolButton*>(pBar->addDropdown("所有ETF",
             { "场内ETF", "跨境ETF", "货币ETF", "商品ETF" },
             { true, false, false, false }, 100000,
-            ":/btn_quote/image/svg/Quote/tk_img_tab_etf.svg");
+            ":/btn_quote/image/svg/Quote/tk_img_tab_etf.svg"));
 
         // ── 过滤值存入数组 ──
         tkq::TKSecuClass (*makeFilter)(r_uint64, r_uint64, r_uint64) = [](r_uint64 major, r_uint64 market, r_uint64 minor) {
@@ -346,7 +348,7 @@ namespace tkc
 
         if (pEtfBtn)
         {
-            QObject::connect(pEtfBtn, &QToolButton::clicked, this, [this, pEtfBtn]() {
+            QObject::connect(pEtfBtn, &tkb::CToolButton::clicked, this, [this, pEtfBtn]() {
                 if (pEtfBtn->isChecked())
                 {
                     tkq::SecurityType t;
@@ -459,7 +461,7 @@ namespace tkc
 
         // 套利合约标签: 中金所(0)无组合合约, 其余交易所显示
         m_pCategoryBar->setTabVisible(ID_VARIETY_SPREAD, nTabIndex != 0);
-        for (auto it = m_spreadTabMap.begin(); it != m_spreadTabMap.end(); ++it)
+        for (QMap<r_int32, QPair<QString,QString> >::iterator it = m_spreadTabMap.begin(); it != m_spreadTabMap.end(); ++it)
             m_pCategoryBar->setTabVisible(it.key(), nTabIndex != 0 && it.value().first == s_exchanges[nTabIndex]);
         m_pCategoryBar->endBatchUpdate();
 

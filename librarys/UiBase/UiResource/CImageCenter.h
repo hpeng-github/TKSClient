@@ -35,6 +35,9 @@ namespace tkb
 
         const QPixmap* getSvgPixmap(const QString& qsSvgPath, const QColor& color);
 
+        // 渲染 SVG 到指定大小的 QPixmap（不着色，保留 SVG 原色）
+        static QPixmap renderSvg(const QString& qsSvgPath, int nSize);
+
     private:
         QPixmap createTransparentPixmap(const QPixmap& pixmap, double dOpacity) const;
 

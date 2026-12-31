@@ -5,7 +5,7 @@
 
 namespace tkc
 {
-    class CAiContextManager
+    class DLL_TRANS_AIENGINE CAiContextManager
     {
     public:
         CAiContextManager();
@@ -20,7 +20,7 @@ namespace tkc
     private:
         std::vector<SAiMessage>     m_vHistory;
         QString                     m_qsMarketContext;
-        mutable std::mutex          m_mtx;
+        mutable tku::RWMutex          m_mtx;
     };
 }
 

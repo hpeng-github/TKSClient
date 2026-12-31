@@ -1,6 +1,7 @@
 ﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CPUSHBUTTON_H__
 #define __TKB_LIBRARY_BASEWIDGET_CPUSHBUTTON_H__
 
+#include <QtWidgets/qpushbutton.h>
 #include <UiEvent/CEventWidgetT.h>
 #include <utils_ui/commonDef.h>
 #include <utils_ui/commonStruct.h>

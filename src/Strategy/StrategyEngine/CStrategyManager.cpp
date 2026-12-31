@@ -1,8 +1,7 @@
 #include "stdafx.h"
 #include "CStrategyManager.h"
 #include <Env/CPathProvider.h>
-#include <QtCore/qfileinfo.h>
-#include <QtCore/qdir.h>
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -20,7 +19,7 @@ namespace tkc
 
     void CStrategyManager::setEngine(IStrategyEngine* pEngine)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
         m_pEngine = pEngine;
     }
 
@@ -54,7 +53,10 @@ namespace tkc
 
     bool CStrategyManager::saveMeta(const SStrategyMeta& meta) const
     {
-        QString qsMetaPath = SStrategyMeta::metaFilePath(meta.m_qsFilePath);
+        // 新格式: <策略目录>/strategy.json; 兼容旧格式
+        QString qsMetaPath = meta.m_qsDirPath.isEmpty()
+            ? SStrategyMeta::metaFilePath(meta.m_qsFilePath)
+            : SStrategyMeta::strategyMetaPath(meta.m_qsDirPath);
 
         QJsonObject obj = meta.toJson();
         QJsonDocument doc(obj);
@@ -62,8 +64,7 @@ namespace tkc
         QFile file(qsMetaPath);
         if (!file.open(QIODevice::WriteOnly))
         {
-            LOGE_OBJ("failed to open meta file: {}",
-                          qsMetaPath.toStdString());
+            LOGE_OBJ("failed to open meta file: {}", qsMetaPath.toStdString());
             return false;
         }
 
@@ -103,37 +104,41 @@ namespace tkc
 
     r_int32 CStrategyManager::createStrategy(const QString& name, const QString& description, const QString& group)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
-        QString qsDir = strategyDir();
-        tkc::ensureDir(qsDir);
+        QString qsBaseDir = strategyDir();
+        tkc::ensureDir(qsBaseDir);
 
-        QString qsPyPath = QDir(qsDir).filePath(name + ".py");
-
-        if (QFile::exists(qsPyPath))
+        // 每个策略一个目录
+        QString qsStrategyDir = QDir(qsBaseDir).filePath(name);
+        if (QDir(qsStrategyDir).exists())
         {
-            LOGE_OBJ("strategy file already exists: {}",
-                          qsPyPath.toStdString());
+            LOGE_OBJ("strategy directory already exists: {}", qsStrategyDir.toStdString());
+            return -1;
+        }
+        if (!QDir().mkdir(qsStrategyDir))
+        {
+            LOGE_OBJ("failed to create strategy directory: {}", qsStrategyDir.toStdString());
             return -1;
         }
 
-        QFile file(qsPyPath);
+        // 主文件 main.py
+        QString qsMainPy = QDir(qsStrategyDir).filePath("main.py");
+        QFile file(qsMainPy);
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
         {
-            LOGE_OBJ("failed to create file: {}",
-                          qsPyPath.toStdString());
+            LOGE_OBJ("failed to create main.py: {}", qsMainPy.toStdString());
             return -1;
         }
-
-        QString qsTemplate = strategyTemplate();
-        file.write(qsTemplate.toUtf8());
+        file.write(strategyTemplate().toUtf8());
         file.close();
 
         r_int32 id = nextID();
         SStrategyMeta meta;
         meta.m_nID          = id;
         meta.m_qsName       = name;
-        meta.m_qsFilePath   = qsPyPath;
+        meta.m_qsDirPath    = qsStrategyDir;
+        meta.m_qsFilePath   = qsMainPy;
         meta.m_qsDescription = description;
         meta.m_qsGroup      = group.isEmpty() ? QStringLiteral("默认分组") : group;
         meta.m_eStatus      = STRATEGY_STOPPED;
@@ -149,7 +154,7 @@ namespace tkc
 
     bool CStrategyManager::deleteStrategy(r_int32 id)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
         QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
         if (it == m_mapStrategies.end())
@@ -160,15 +165,25 @@ namespace tkc
 
         SStrategyMeta meta = it.value();
 
-        if (QFile::exists(meta.m_qsFilePath))
+        // 不允许删除正在运行的策略
+        if (meta.m_eStatus == STRATEGY_RUNNING)
         {
-            QFile::remove(meta.m_qsFilePath);
+            LOGW_OBJ("cannot delete strategy {} while running", id);
+            return false;
         }
 
-        QString qsMetaPath = SStrategyMeta::metaFilePath(meta.m_qsFilePath);
-        if (QFile::exists(qsMetaPath))
+        // 删除整个策略目录 (新格式); 兼容旧格式 (单文件)
+        if (!meta.m_qsDirPath.isEmpty() && QDir(meta.m_qsDirPath).exists())
         {
-            QFile::remove(qsMetaPath);
+            QDir(meta.m_qsDirPath).removeRecursively();
+        }
+        else
+        {
+            if (QFile::exists(meta.m_qsFilePath))
+                QFile::remove(meta.m_qsFilePath);
+            QString qsMetaPath = SStrategyMeta::metaFilePath(meta.m_qsFilePath);
+            if (QFile::exists(qsMetaPath))
+                QFile::remove(qsMetaPath);
         }
 
         m_mapStrategies.erase(it);
@@ -180,31 +195,57 @@ namespace tkc
 
     bool CStrategyManager::importStrategy(const QString& sourceFilePath, const QString& name)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
-        QString qsDir = strategyDir();
-        tkc::ensureDir(qsDir);
+        QString qsBaseDir = strategyDir();
+        tkc::ensureDir(qsBaseDir);
 
-        QString qsDestPath = QDir(qsDir).filePath(name + ".py");
-
-        if (QFile::exists(qsDestPath))
+        // 创建策略目录
+        QString qsStrategyDir = QDir(qsBaseDir).filePath(name);
+        if (QDir(qsStrategyDir).exists())
         {
-            QFile::remove(qsDestPath);
+            // 检查是否属于已注册策略
+            bool bRegistered = false;
+            for (QHash<r_int32, SStrategyMeta>::const_iterator it = m_mapStrategies.constBegin();
+                 it != m_mapStrategies.constEnd(); ++it)
+            {
+                if (it.value().m_qsDirPath == qsStrategyDir)
+                {
+                    bRegistered = true;
+                    break;
+                }
+            }
+            if (bRegistered)
+            {
+                LOGE_OBJ("strategy directory already registered: {}", qsStrategyDir.toStdString());
+                return false;
+            }
+            QDir(qsStrategyDir).removeRecursively();
+        }
+        if (!QDir().mkdir(qsStrategyDir))
+        {
+            LOGE_OBJ("failed to create strategy directory: {}", qsStrategyDir.toStdString());
+            return false;
         }
 
-        if (!QFile::copy(sourceFilePath, qsDestPath))
+        // 复制源文件为 main.py
+        QString qsMainPy = QDir(qsStrategyDir).filePath("main.py");
+        if (!QFile::copy(sourceFilePath, qsMainPy))
         {
             LOGE_OBJ("failed to copy '{}' to '{}'",
-                          sourceFilePath.toStdString(), qsDestPath.toStdString());
+                          sourceFilePath.toStdString(), qsMainPy.toStdString());
             return false;
         }
 
         r_int32 id = nextID();
         SStrategyMeta meta;
-        meta.m_nID        = id;
-        meta.m_qsName     = name;
-        meta.m_qsFilePath = qsDestPath;
-        meta.m_eStatus    = STRATEGY_STOPPED;
+        meta.m_nID          = id;
+        meta.m_qsName       = name;
+        meta.m_qsDirPath    = qsStrategyDir;
+        meta.m_qsFilePath   = qsMainPy;
+        meta.m_qsDescription = QStringLiteral("");
+        meta.m_qsGroup      = QStringLiteral("默认分组");
+        meta.m_eStatus      = STRATEGY_STOPPED;
 
         saveMeta(meta);
         m_mapStrategies.insert(id, meta);
@@ -217,7 +258,7 @@ namespace tkc
 
     bool CStrategyManager::updateStrategy(r_int32 id, const SStrategyMeta& meta)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
         QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
         if (it == m_mapStrategies.end())
@@ -237,9 +278,9 @@ namespace tkc
 
     QStringList CStrategyManager::getGroups() const
     {
-        QMutexLocker locker(&m_mutex);
+        tku::ReadLock rl(m_mutex);
         QStringList groups;
-        for (const auto& meta : m_mapStrategies)
+        for (const SStrategyMeta& meta : m_mapStrategies)
         {
             if (!groups.contains(meta.m_qsGroup))
                 groups.append(meta.m_qsGroup);
@@ -252,7 +293,7 @@ namespace tkc
 
     bool CStrategyManager::moveStrategyToGroup(r_int32 id, const QString& group)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
         QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
         if (it == m_mapStrategies.end())
@@ -269,9 +310,9 @@ namespace tkc
         if (group == QStringLiteral("默认分组"))
             return false;  // 不能删除默认分组
 
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
         bool bChanged = false;
-        for (auto& meta : m_mapStrategies)
+        for (SStrategyMeta& meta : m_mapStrategies)
         {
             if (meta.m_qsGroup == group)
             {
@@ -285,7 +326,7 @@ namespace tkc
 
     SStrategyMeta CStrategyManager::getStrategy(r_int32 id) const
     {
-        QMutexLocker locker(&m_mutex);
+        tku::ReadLock rl(m_mutex);
 
         QHash<r_int32, SStrategyMeta>::const_iterator it = m_mapStrategies.find(id);
         if (it != m_mapStrategies.end())
@@ -298,7 +339,7 @@ namespace tkc
 
     QList<SStrategyMeta> CStrategyManager::getAllStrategies() const
     {
-        QMutexLocker locker(&m_mutex);
+        tku::ReadLock rl(m_mutex);
 
         QList<SStrategyMeta> list;
         list.reserve(m_mapStrategies.size());
@@ -313,53 +354,81 @@ namespace tkc
         return list;
     }
 
-    SStrategyExecResult CStrategyManager::runStrategy(r_int32 id)
+    void CStrategyManager::runStrategyAsync(r_int32 id,
+        boost::function<void(const SStrategyExecResult&)> callback)
     {
-        QMutexLocker locker(&m_mutex);
+        SStrategyExecResult errorResult;
+        errorResult.bSuccess = false;
 
-        SStrategyExecResult result;
-        result.bSuccess = false;
-
-        QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
-        if (it == m_mapStrategies.end())
+        // Brief lock to get strategy meta and set status to RUNNING
+        SStrategyMeta meta;
+        QStringList extraPaths;
         {
-            result.qsErrorMessage = QString("Strategy %1 not found").arg(id);
-            return result;
+            tku::WriteLock wl(m_mutex);
+
+            QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
+            if (it == m_mapStrategies.end())
+            {
+                errorResult.qsErrorMessage = QString("Strategy %1 not found").arg(id);
+                callback(errorResult);
+                return;
+            }
+
+            if (m_pEngine == NULL)
+            {
+                errorResult.qsErrorMessage = QStringLiteral("No execution engine set");
+                callback(errorResult);
+                return;
+            }
+
+            SStrategyMeta& ref = it.value();
+            ref.m_eStatus = STRATEGY_RUNNING;
+            ref.m_qsLastError.clear();
+            saveMeta(ref);
+
+            meta = ref;
+            extraPaths = ref.m_qsDirPath.isEmpty()
+                ? QStringList()
+                : QStringList() << ref.m_qsDirPath;
         }
+        // Lock released — execution happens without holding the mutex
 
-        if (m_pEngine == NULL)
-        {
-            result.qsErrorMessage = QStringLiteral("No execution engine set");
-            return result;
-        }
+        // Execute async — no lock held during Python execution
+        m_pEngine->execFileAsync(meta.m_qsFilePath, extraPaths,
+            [this, id, callback](const SStrategyExecResult& result) {
+                // Brief lock to update strategy status after execution
+                {
+                    tku::WriteLock wl(m_mutex);
+                    QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
+                    if (it != m_mapStrategies.end())
+                    {
+                        SStrategyMeta& ref = it.value();
+                        ref.m_dtLastRun = QDateTime::currentDateTime();
 
-        SStrategyMeta& meta = it.value();
+                        bool bKeyboardInterrupt = result.qsStderr.contains("KeyboardInterrupt", Qt::CaseInsensitive)
+                            || result.qsErrorMessage.contains("Strategy stopped by user", Qt::CaseInsensitive);
 
-        meta.m_eStatus    = STRATEGY_RUNNING;
-        meta.m_qsLastError.clear();
-
-        result = m_pEngine->execFile(meta.m_qsFilePath);
-
-        meta.m_dtLastRun = QDateTime::currentDateTime();
-
-        if (result.bSuccess)
-        {
-            meta.m_eStatus = STRATEGY_STOPPED;
-        }
-        else
-        {
-            meta.m_eStatus   = STRATEGY_ERROR;
-            meta.m_qsLastError = result.qsErrorMessage;
-        }
-
-        saveMeta(meta);
-
-        return result;
+                        if (result.bSuccess || bKeyboardInterrupt)
+                        {
+                            ref.m_eStatus = STRATEGY_STOPPED;
+                            if (!result.bSuccess)
+                                ref.m_qsLastError.clear();  // User-interrupted, not an error
+                        }
+                        else
+                        {
+                            ref.m_eStatus = STRATEGY_ERROR;
+                            ref.m_qsLastError = result.qsErrorMessage;
+                        }
+                        saveMeta(ref);
+                    }
+                }
+                callback(result);
+            });
     }
 
     void CStrategyManager::stopStrategy(r_int32 id)
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
         QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
         if (it == m_mapStrategies.end())
@@ -380,55 +449,109 @@ namespace tkc
 
     void CStrategyManager::loadAll()
     {
-        QMutexLocker locker(&m_mutex);
+        tku::WriteLock wl(m_mutex);
 
         m_mapStrategies.clear();
         m_nNextID = 1;
 
-        QString qsDir = strategyDir();
-        tkc::ensureDir(qsDir);
+        QString qsBaseDir = strategyDir();
+        tkc::ensureDir(qsBaseDir);
 
-        QDir dir(qsDir);
-        QStringList filters;
-        filters << "*.py";
-        QFileInfoList files = dir.entryInfoList(filters, QDir::Files);
+        QDir baseDir(qsBaseDir);
+
+        // 1. 自动迁移旧格式: .py 文件 → 目录/main.py
+        QStringList pyFilters;
+        pyFilters << "*.py";
+        QFileInfoList oldFiles = baseDir.entryInfoList(pyFilters, QDir::Files);
+        for (r_int32 i = 0; i < static_cast<r_int32>(oldFiles.size()); ++i)
+        {
+            const QFileInfo& fi = oldFiles.at(i);
+            QString qsName = fi.completeBaseName();
+            QString qsStrategyDir = QDir(qsBaseDir).filePath(qsName);
+
+            if (!QDir(qsStrategyDir).exists())
+            {
+                QDir().mkdir(qsStrategyDir);
+
+                // 移动 .py → main.py
+                QString qsOldPy = fi.absoluteFilePath();
+                QString qsNewPy = QDir(qsStrategyDir).filePath("main.py");
+                QFile::rename(qsOldPy, qsNewPy);
+
+                // 移动 .meta.json → strategy.json
+                QString qsOldMeta = SStrategyMeta::metaFilePath(qsOldPy);
+                if (QFile::exists(qsOldMeta))
+                {
+                    QString qsNewMeta = SStrategyMeta::strategyMetaPath(qsStrategyDir);
+                    QFile::rename(qsOldMeta, qsNewMeta);
+                }
+
+                LOGI_OBJ("migrated strategy '{}' to directory format", qsName.toStdString());
+            }
+            else
+            {
+                // 目录已存在: 将孤立 .py 移入目录 (若目录内无 main.py 则作为 main.py, 否则保留原名)
+                QString qsMainPy = QDir(qsStrategyDir).filePath("main.py");
+                if (!QFile::exists(qsMainPy))
+                {
+                    QFile::rename(fi.absoluteFilePath(), qsMainPy);
+                }
+                else
+                {
+                    // 移入目录保留原文件名
+                    QFile::rename(fi.absoluteFilePath(), QDir(qsStrategyDir).filePath(fi.fileName()));
+                }
+                LOGW_OBJ("orphan .py '{}' merged into existing directory", qsName.toStdString());
+
+                // 清理孤立的 .meta.json
+                QString qsOldMeta = SStrategyMeta::metaFilePath(fi.absoluteFilePath());
+                if (QFile::exists(qsOldMeta))
+                    QFile::remove(qsOldMeta);
+            }
+        }
+
+        // 2. 扫描策略目录 (含 main.py 的子目录)
+        QDir::Filters dirFilters = QDir::Dirs | QDir::NoDotAndDotDot;
+        QFileInfoList dirs = baseDir.entryInfoList(dirFilters);
 
         r_int32 nMaxID = 0;
 
-        for (r_int32 i = 0; i < static_cast<r_int32>(files.size()); ++i)
+        for (r_int32 i = 0; i < static_cast<r_int32>(dirs.size()); ++i)
         {
-            const QFileInfo& fileInfo = files.at(i);
-            QString qsPyPath   = fileInfo.absoluteFilePath();
-            QString qsMetaPath = SStrategyMeta::metaFilePath(qsPyPath);
+            const QFileInfo& dirInfo = dirs.at(i);
+            QString qsStrategyDir = dirInfo.absoluteFilePath();
+            QString qsMainPy = QDir(qsStrategyDir).filePath("main.py");
+
+            if (!QFile::exists(qsMainPy))
+                continue;  // 不是策略目录
+
+            QString qsMetaPath = SStrategyMeta::strategyMetaPath(qsStrategyDir);
 
             SStrategyMeta meta;
             if (QFile::exists(qsMetaPath))
             {
                 if (!loadMeta(meta, qsMetaPath))
                 {
-                    meta.m_nID        = 0;
-                    meta.m_qsName     = fileInfo.completeBaseName();
-                    meta.m_qsFilePath = qsPyPath;
-                    meta.m_eStatus    = STRATEGY_STOPPED;
+                    meta.m_nID       = 0;
+                    meta.m_qsName    = dirInfo.fileName();
+                    meta.m_eStatus   = STRATEGY_STOPPED;
                 }
             }
             else
             {
-                meta.m_nID        = 0;
-                meta.m_qsName     = fileInfo.completeBaseName();
-                meta.m_qsFilePath = qsPyPath;
-                meta.m_eStatus    = STRATEGY_STOPPED;
+                meta.m_nID       = 0;
+                meta.m_qsName    = dirInfo.fileName();
+                meta.m_eStatus   = STRATEGY_STOPPED;
             }
+
+            // 确保路径一致
+            meta.m_qsDirPath  = qsStrategyDir;
+            meta.m_qsFilePath = qsMainPy;
 
             if (meta.m_nID <= 0)
-            {
                 meta.m_nID = ++nMaxID;
-            }
-
             if (meta.m_nID > nMaxID)
-            {
                 nMaxID = meta.m_nID;
-            }
 
             m_mapStrategies.insert(meta.m_nID, meta);
         }
@@ -436,6 +559,106 @@ namespace tkc
         m_nNextID = nMaxID + 1;
 
         LOGI_OBJ("loaded {} strategies from '{}'",
-                     m_mapStrategies.size(), qsDir.toStdString());
+                     m_mapStrategies.size(), qsBaseDir.toStdString());
+    }
+
+    // ── 多文件策略: 文件管理 ──
+
+    QStringList CStrategyManager::getStrategyFiles(r_int32 id) const
+    {
+        tku::ReadLock rl(m_mutex);
+
+        QHash<r_int32, SStrategyMeta>::const_iterator it = m_mapStrategies.find(id);
+        if (it == m_mapStrategies.end())
+            return QStringList();
+
+        const SStrategyMeta& meta = it.value();
+        if (meta.m_qsDirPath.isEmpty())
+            return QStringList() << QFileInfo(meta.m_qsFilePath).fileName();
+
+        QDir dir(meta.m_qsDirPath);
+        QStringList filters;
+        filters << "*.py";
+        QFileInfoList files = dir.entryInfoList(filters, QDir::Files);
+
+        QStringList result;
+        // main.py 排第一位 (仅当文件存在时)
+        if (QFile::exists(QDir(meta.m_qsDirPath).filePath("main.py")))
+            result << QStringLiteral("main.py");
+        for (r_int32 i = 0; i < static_cast<r_int32>(files.size()); ++i)
+        {
+            QString qsName = files.at(i).fileName();
+            if (qsName != QStringLiteral("main.py"))
+                result << qsName;
+        }
+
+        return result;
+    }
+
+    bool CStrategyManager::createStrategyFile(r_int32 id, const QString& fileName)
+    {
+        tku::WriteLock wl(m_mutex);
+
+        QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
+        if (it == m_mapStrategies.end())
+            return false;
+
+        SStrategyMeta& meta = it.value();
+        if (meta.m_qsDirPath.isEmpty())
+            return false;
+
+        // 净化文件名: 仅允许字母/数字/下划线/连字符/点, 防止路径遍历
+        QString qsCleanName = fileName;
+        if (qsCleanName.contains('/') || qsCleanName.contains('\\') ||
+            qsCleanName.contains("..") || qsCleanName.startsWith('.'))
+        {
+            LOGW_OBJ("rejected suspicious file name: {}", fileName.toStdString());
+            return false;
+        }
+
+        QString qsPath = QDir(meta.m_qsDirPath).filePath(qsCleanName);
+        // 二次验证: 确保最终路径仍在策略目录内
+        if (!QDir::cleanPath(qsPath).startsWith(QDir::cleanPath(meta.m_qsDirPath)))
+            return false;
+
+        if (QFile::exists(qsPath))
+            return false;
+
+        QFile file(qsPath);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+            return false;
+
+        file.write("\n", 1);
+        file.close();
+        return true;
+    }
+
+    bool CStrategyManager::deleteStrategyFile(r_int32 id, const QString& fileName)
+    {
+        tku::WriteLock wl(m_mutex);
+
+        QHash<r_int32, SStrategyMeta>::iterator it = m_mapStrategies.find(id);
+        if (it == m_mapStrategies.end())
+            return false;
+
+        SStrategyMeta& meta = it.value();
+        if (meta.m_qsDirPath.isEmpty())
+            return false;
+
+        // 不允许删除 main.py
+        if (fileName == "main.py")
+            return false;
+
+        // 路径遍历防护 (与 createStrategyFile 一致)
+        if (fileName.contains('/') || fileName.contains('\\') ||
+            fileName.contains("..") || fileName.startsWith('.'))
+            return false;
+
+        QString qsPath = QDir(meta.m_qsDirPath).filePath(fileName);
+        QString qsCleanPath = QDir::cleanPath(qsPath);
+        if (!qsCleanPath.startsWith(QDir::cleanPath(meta.m_qsDirPath)))
+            return false;
+
+        return QFile::remove(qsCleanPath);
     }
 }

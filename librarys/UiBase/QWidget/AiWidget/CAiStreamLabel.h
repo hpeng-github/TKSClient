@@ -23,6 +23,10 @@ namespace tkb
         QString responseText() const;
         bool hasThinking() const;
 
+    signals:
+        void stockCodeClicked(const QString& qsCode);
+        void flushed();
+
     protected:
         void paintEvent(QPaintEvent* pEvent) override;
         void themeChanged(tkb::EThemeMode omd, tkb::EThemeMode nmd) override;

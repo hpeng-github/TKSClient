@@ -19,6 +19,7 @@
 ******************************************************************************/
 
 #include "CAutoHideTab.h"
+#include <QtWidgets/qscrollarea.h>
 
 QT_FORWARD_DECLARE_CLASS(QXmlStreamWriter)
 

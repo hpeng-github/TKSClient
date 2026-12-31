@@ -1,6 +1,7 @@
 ﻿#ifndef __TKB_LIBRARY_BASEWIDGET_CFRAME_H__
 #define __TKB_LIBRARY_BASEWIDGET_CFRAME_H__
 
+#include <QtWidgets/qframe.h>
 #include <UiEvent/CEventWidgetT.h>
 #include <utils/Func/commonDef.h>
 #include <utils_ui/commonStruct.h>

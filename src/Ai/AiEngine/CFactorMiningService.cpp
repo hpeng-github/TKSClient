@@ -1,4 +1,5 @@
 #include "CFactorMiningService.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {

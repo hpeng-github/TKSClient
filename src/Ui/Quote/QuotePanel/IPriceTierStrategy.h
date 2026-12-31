@@ -8,7 +8,6 @@
 #define __TKC_UI_QUOTEPANEL_IPRICETIERSTRATEGY_H__
 
 #include <Quote/tks_QuoteStructs_Def.h>
-#include <string>
 
 // 前向声明, 避免环依赖
 class QPainter;

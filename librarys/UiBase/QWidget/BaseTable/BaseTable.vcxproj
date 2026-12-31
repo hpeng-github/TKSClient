@@ -225,6 +225,7 @@
     <ClCompile Include="Delegate\CDualLineDelegate.cpp" />
     <ClCompile Include="Delegate\CCheckBoxDelegate.cpp" />
     <ClCompile Include="Delegate\CActionDelegate.cpp" />
+    <ClCompile Include="Delegate\CStyledItemDelegate.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
@@ -249,6 +250,7 @@
     <ClInclude Include="Delegate\CDualLineDelegate.h" />
     <ClInclude Include="Delegate\CCheckBoxDelegate.h" />
     <ClInclude Include="Delegate\CActionDelegate.h" />
+    <ClInclude Include="Delegate\CStyledItemDelegate.h" />
     <ClInclude Include="CHpfTable.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

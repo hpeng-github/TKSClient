@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/homepanel">
+        <file>qml/HomeView.qml</file>
+        <file>qml/HomeMarketOverviewPage.qml</file>
+        <file>qml/HomeWatchlistPage.qml</file>
+        <file>qml/HomeNewsPage.qml</file>
+        <file>qml/HomeQuickLinksPage.qml</file>
+    </qresource>
+</RCC>

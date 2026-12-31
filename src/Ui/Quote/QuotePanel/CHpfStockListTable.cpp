@@ -2,30 +2,20 @@
 #include "CHpfStockListTableModel.h"
 
 #include <algorithm>
-#include <functional>
-#include <thread>
-
-#include <QFontMetrics>
-#include <QPointer>
-#include <QtWidgets/QMenu>
-
-#include <QtAwesome/QtAwesome.h>
-
-#include <utils/Log/CLogCenter.h>
-#include <QDebug>
 #include <DataCenter/CInstrumentCenter.h>
 #include <DataCenter/CQuotePriceCenter.h>
 #include <DataCenter/CWatchlistManager.h>
 #include <Env/CUserSettings.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <quoter/QuoteFunc.h>
 #include <UiResource/CQtAwesomeHelper.h>
 #include <UiResource/CThemeManager.h>
-#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
 #include <QWidget/BaseTable/CHpfTableBody.h>
 #include <QWidget/BaseTable/CTableDef.h>
-#include <utils/Func/CMathex.h>
-#include <utils/Func/strings.h>
+#include <QWidget/BaseTable/Delegate/CFlashDelegate.h>
+#include <QWidget/BaseWidget/CMenu.h>
+#include <utils/Concurrency/CExecutorHub.h>
+#include <utils/Log/CLogCenter.h>
+#include <quoter/QuoteFunc.h>
 #include <quoter/SecurityCategory.h>
 
 namespace tkc
@@ -153,10 +143,10 @@ namespace tkc
         m_bWatchlistMode = false;
 
         // 捕获过滤条件, 数据准备放到后台线程
-        auto filterCategory = m_filterCategory;
+        tkq::TKSecuClass filterCategory = m_filterCategory;
         QPointer<CHpfStockListTable> pGuard(this);
 
-        std::thread([pGuard, filterCategory]() {
+        tku::CExecutorHub::instance()->submit(tku::POOL_GENERAL, [pGuard, filterCategory]() {
             // === 后台线程: 获取合约 + 创建数据 + 缓存价格 ===
 
             boost::shared_ptr<const std::vector<tks::CStockInstrumentDetailPtr> > instruments =
@@ -245,7 +235,7 @@ namespace tkc
                 pGuard->recalcAndUpdate(pGuard->size());
                 pGuard->update();
             }, Qt::QueuedConnection);
-        }).detach();
+        });
     }
 
     void CHpfStockListTable::setCategoryFilter(tkq::TKSecuClass id)
@@ -359,7 +349,7 @@ namespace tkc
                                        pData->m_pInstrument->m_stock.m_strInstrumentID);
         bool bInWatchlist = tkd::CWatchlistManager::instance()->contains(uKey);
 
-        QMenu menu(this);
+        tkb::CMenu menu(this);
         menu.setStyleSheet(
             "QMenu { background: #1E2438; border: 1px solid #2D3654; border-radius: 6px; padding: 4px; }"
             "QMenu::item { padding: 6px 24px 6px 8px; border-radius: 4px; color: #C8D0E0; }"

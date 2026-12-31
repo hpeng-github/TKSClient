@@ -1,4 +1,5 @@
 #include "CRiskRuleConcentration.h"
+#include <utils/Log/CLogCenter.h>
 
 namespace tkc
 {
@@ -33,7 +34,7 @@ namespace tkc
 
         // Find existing position for this symbol.
         r_float64 fExistingValue = 0.0;
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             if (sPos.m_qsSymbol == sOrder.m_qsSymbol)
             {
@@ -87,7 +88,7 @@ namespace tkc
         r_float64 fMaxMarketValue = 0.0;
         QString qsMaxSymbol;
         QString qsMaxName;
-        for (const auto& sPos : sContext.m_vPositions)
+        for (const SRiskContext::SPosition& sPos : sContext.m_vPositions)
         {
             if (sPos.m_fMarketValue > fMaxMarketValue)
             {

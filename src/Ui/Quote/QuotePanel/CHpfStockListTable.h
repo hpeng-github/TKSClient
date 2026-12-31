@@ -14,9 +14,6 @@
 #include <quoter/SecurityCategory.h>
 #include <Quote/tks_QuoteStructs_Def.h>
 
-#include <QHash>
-#include <QTimer>
-
 #include <boost/signals2.hpp>
 
 namespace tkc

@@ -89,6 +89,21 @@ namespace tkb
         return CLR_NONE;
     }
 
+    EThemeColor CHpfTableModel::getHoverColor() const
+    {
+        return CLR_TABLE_HoverRow;
+    }
+
+    EThemeColor CHpfTableModel::getSelectedColor() const
+    {
+        return CLR_TABLE_SelectedBg;
+    }
+
+    EThemeColor CHpfTableModel::getHeaderBackgroundColor() const
+    {
+        return CLR_TABLE_HeaderBg;
+    }
+
     r_int32 CHpfTableModel::rowHeight() const
     {
         return m_nRowHeight;

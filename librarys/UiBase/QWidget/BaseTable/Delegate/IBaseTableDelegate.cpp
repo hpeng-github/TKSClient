@@ -20,6 +20,21 @@ namespace tkb
 
     }
 
+    QRect IBaseTableDelegate::dualLineRect(const QRect& rect, r_int32 nLine, r_int32 nLineCount, r_int32 nLineSpacing) const
+    {
+        const r_int32 nMargin = columnMargin();
+        if (nLineCount <= 1)
+            return QRect(rect.left() + nMargin, rect.top(), rect.width() - nMargin * 2, rect.height());
+
+        // 双行时按间距紧凑排列: 上行下移、下行上移, 使两行间距 = nLineSpacing
+        const r_int32 nHalfH = rect.height() / 2;
+        const r_int32 nYOffset = (nLine == 0) ? nLineSpacing : -nLineSpacing;
+        return QRect(rect.left() + nMargin,
+                     rect.top() + nLine * nHalfH + nYOffset,
+                     rect.width() - nMargin * 2,
+                     (nLine == 0) ? nHalfH : rect.height() - nHalfH);
+    }
+
     void IBaseTableDelegate::handlePaint(QPainter& painter, r_int32 nRowIndex, const QRect& rect, r_uint64 fntHash, const QFont& fnt, const IBaseTableDataQtr& qData)
     {
         TK_NULL(qData);

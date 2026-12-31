@@ -54,6 +54,8 @@ namespace tkb
         , m_pRefreshTimer(nullptr)
         , m_bDataDirty(false)
     {
+        // 显式深色底: 布局拉伸时先按本控件底色填充, 避免默认浅色闪白
+        setBackgroundColor(tkb::CLR_Quote_Canvas);
         impl = boost::make_shared<CTimeLineWidgetPrivate>(this);
         impl->m_axisMetrics = QSharedPointer<QFontMetrics>::create(TK_FNT(FNT_KLineAxis));
 

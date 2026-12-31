@@ -216,7 +216,7 @@ namespace tkb
 
     const QPixmap* CImageCenter::getSvgPixmap(const QString& qsSvgPath, const QColor& color)
     {
-        QString qsColorHex = color.name(QColor::HexArgb);
+        QString qsColorHex = color.name(QColor::HexRgb);
         QString qsCacheKey = qsSvgPath + "|" + qsColorHex;
 
         // 缓存命中
@@ -256,6 +256,19 @@ namespace tkb
         tku::WriteLock lk(impl->m_mutex);
         auto iter = impl->m_pixmaps.insert(impl->m_pixmaps.end(), qsCacheKey, pixmap);
         return &iter.value();
+    }
+
+    QPixmap CImageCenter::renderSvg(const QString& qsSvgPath, int nSize)
+    {
+        QSvgRenderer renderer(qsSvgPath);
+        if (!renderer.isValid())
+            return QPixmap();
+        QPixmap pixmap(nSize, nSize);
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        renderer.render(&painter);
+        painter.end();
+        return pixmap;
     }
 
     QString CImageCenter::getThemeButton(EThemeImage eImage)

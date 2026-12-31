@@ -215,33 +215,34 @@ namespace tkb
         painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
         painter.setFont(*fnt);
 
-        // 仅填充 update 区域背景 (原来填满整个列)
-        painter.fillRect(rtUpdate, TK_CLR(CLR_WIDGET_Quote));
+        // 仅填充 update 区域背景（用 body 背景色，适配深色行情表格）
+        QColor clrBodyBg = TK_CLR(m_pBody->backgroundColor());
+        painter.fillRect(rtUpdate, clrBodyBg);
 
         for (r_int32 nIndex = nRowStartIndex; nIndex < qMin(nRowEndIndex + 1, m_pBody->rowCount()); ++nIndex)
         {
             QRect rt = cellRect(nIndex);
             QRect rtFull(0, rt.y(), width(), rt.height());  // 背景填满列宽，消除列间间隙
 
-            // 1. 交替行背景
+            // 1. 交替行背景（深色 body 用 lighter 派生交替色）
             if (nIndex % 2 == 0)
-                painter.fillRect(rtFull, TK_CLR(CLR_WIDGET_Quote));
+                painter.fillRect(rtFull, clrBodyBg);
             else
-                painter.fillRect(rtFull, TK_CLR(CLR_Quote_RowAlt));
+                painter.fillRect(rtFull, clrBodyBg.lightness() < 128 ? clrBodyBg.lighter(115) : TK_CLR(CLR_TABLE_RowAlt));
 
             // 2. Data 背景
             EThemeColor bgColor = m_pBody->getBackgroundColor(nIndex);
             if (CLR_NONE != bgColor)
                 painter.fillRect(rtFull, TK_CLR(bgColor));
 
-            // 3. Hover 背景（非选中行）— Quote 专属
+            // 3. Hover 背景（非选中行）
             if (nIndex == nHoverRow && !m_pBody->isRowSelected(nIndex))
-                painter.fillRect(rtFull, TK_CLR(CLR_Quote_Hover));
+                painter.fillRect(rtFull, TK_CLR(m_pBody->getHoverColor()));
 
-            // 4. 选中背景（非下划线模式）— Quote 专属
+            // 4. 选中背景（非下划线模式）
             bool bSelected = m_pBody->isRowSelected(nIndex);
             if (bSelected && !bDrawUnderLine)
-                painter.fillRect(rtFull, TK_CLR(CLR_Quote_SelectedRow));
+                painter.fillRect(rtFull, TK_CLR(m_pBody->getSelectedColor()));
 
             // 5. 文本 (Delegate 负责文本, 可 override handlePaint 叠加背景)
             IBaseTableDataQtr qData = TK_GETFUNC(m_pBody, getDataByIndex, IBaseTableDataQtr(), nIndex);
@@ -292,7 +293,7 @@ namespace tkb
         {
             QRect rtEmpty = cellRect(nEmptyIndex);
             QRect rtFull(0, rtEmpty.y(), width(), rtEmpty.height());
-            painter.fillRect(rtFull, TK_CLR(CLR_WIDGET_Quote));
+            painter.fillRect(rtFull, clrBodyBg);
         }
 
         if (!rtSelect.isEmpty())

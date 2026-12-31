@@ -63,6 +63,10 @@ namespace tkb
 
     void CImageWidget::setPixmap(QPixmap pixmap)
     {
+        if (nullptr == m_pImage)
+        {
+            m_pImage = new CImage(QString());
+        }
         if (nullptr != m_pImage)
         {
             m_pImage->setPixmap(pixmap);

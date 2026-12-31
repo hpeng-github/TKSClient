@@ -13,9 +13,6 @@
 #include <Strategy/StrategyEngine/IStrategyEngine.h>
 #include <Strategy/StrategyEngine/CStrategyMeta.h>
 
-#include <QDateTime>
-#include <QString>
-
 namespace tkc
 {
     enum EStrategyTableColumn

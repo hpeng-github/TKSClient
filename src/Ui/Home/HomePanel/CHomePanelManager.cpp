@@ -1,14 +1,11 @@
 ﻿#include "CHomePanelManager.h"
 #include "CHomeSidebar.h"
-#include "CHomeOverviewPage.h"
-#include "CHomeWatchlistPage.h"
-#include "CHomeNewsPage.h"
-#include "CHomeQuickPage.h"
+#include "CHomeView.h"
 #include <DataCenter/CMarketStatsCollector.h>
 #include <DataCenter/CFutureStatsCollector.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
-#include <QWidget/BaseWidget/CStackedWidget.h>
 #include <UiEvent/eventDef.h>
+#include <utils/Concurrency/CExecutorHub.h>
 #include <thread>
 
 namespace tkc
@@ -19,13 +16,13 @@ namespace tkc
         CHomePanelManagerPrivate(CHomePanelManager* _this)
             : impl(_this)
             , m_pSidebar(nullptr)
-            , m_pStackedWidget(nullptr)
+            , m_pHomeView(nullptr)
         {
         }
 
         CHomePanelManager*                      impl;
         CHomeSidebar*                           m_pSidebar;
-        tkb::CStackedWidget*                    m_pStackedWidget;
+        CHomeView*                              m_pHomeView;
     };
 
     /************************************************************************/
@@ -36,10 +33,10 @@ namespace tkc
     {
         impl = boost::make_shared<CHomePanelManagerPrivate>(this);
         // 统计采集器初始化放到后台线程, 不阻塞主线程 UI 创建
-        std::thread([]() {
+        tku::CExecutorHub::instance()->submit(tku::POOL_GENERAL, []() {
             tkd::CMarketStatsCollector::instance()->init();
             tkd::CFutureStatsCollector::instance()->init();
-        }).detach();
+        });
         createUi();
     }
 
@@ -55,7 +52,7 @@ namespace tkc
             {
                 r_int32 nIndex = nSenderID - ID_HOME_OVERVIEW;
                 impl->m_pSidebar->selectCategory(nIndex);
-                impl->m_pStackedWidget->setCurrentIndex(nIndex);
+                impl->m_pHomeView->setCurrentPageIndex(nIndex);
                 return true;
             }
         }
@@ -72,14 +69,9 @@ namespace tkc
         impl->m_pSidebar = new CHomeSidebar(pMainLayout);
         pMainLayout->addFixedWidget(impl->m_pSidebar, tkb::WAC_FILL);
 
-        // 右侧内容
-        impl->m_pStackedWidget = new tkb::CStackedWidget(pMainLayout);
-        impl->m_pStackedWidget->addWidget(new CHomeOverviewPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CHomeWatchlistPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CHomeNewsPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->addWidget(new CHomeQuickPage(impl->m_pStackedWidget));
-        impl->m_pStackedWidget->setCurrentIndex(0);
-        pMainLayout->addStretchWidget(impl->m_pStackedWidget, 1, tkb::WAC_FILL);
+        // 右侧内容 — QML 视图
+        impl->m_pHomeView = new CHomeView(pMainLayout);
+        pMainLayout->addStretchWidget(impl->m_pHomeView, 1, tkb::WAC_FILL);
 
         setInnerStretchWidget(pMainLayout);
     }

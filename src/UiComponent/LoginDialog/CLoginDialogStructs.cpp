@@ -1,4 +1,7 @@
 ﻿#include "CLoginDialogStructs.h"
+#include <QWidget/BaseWidget/CLabel.h>
+#include <QWidget/BaseWidget/CListWidget.h>
+#include <QWidget/BaseWidget/CListWidgetItem.h>
 #include <QWidget/BaseWidget/CScrollBar.h>
 #include <QWidget/BaseWidget/CPushButton.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
@@ -38,7 +41,7 @@ namespace tkc
             pMainList->setSpacing(0);
             pMainList->setMargin(8, 0, 0, 0);
 
-            m_pUserName = new QLabel(pMainList);
+            m_pUserName = new tkb::CLabel(pMainList);
             m_pUserName->setWordWrap(true);
             m_pUserName->setFixedWidth(160);
             m_pUserName->setStyleSheet("color: #1F2937;");
@@ -125,7 +128,7 @@ namespace tkc
         : tkb::CComboBox(nID, parent)
     {
         removeView();
-        m_pListWidget = new QListWidget();
+        m_pListWidget = new tkb::CListWidget();
         m_pListWidget->setResizeMode(QListView::Adjust);
         m_pListWidget->setVerticalScrollBar(new tkb::CScrollBar(Qt::Vertical, Qt::Vertical, this));
         m_pListWidget->setHorizontalScrollBar(new tkb::CScrollBar(Qt::Horizontal, Qt::Horizontal, this));
@@ -154,7 +157,7 @@ namespace tkc
     void CUserLoginComboBox::addListViewItem(const QString& qsUser, const QVariant& userData /*= QVariant()*/)
     {
         CLoginUserItem* pUserItem = new CLoginUserItem();
-        QListWidgetItem* pListItem = new QListWidgetItem(m_pListWidget);
+        tkb::CListWidgetItem* pListItem = new tkb::CListWidgetItem(QString(), m_pListWidget);
         if (nullptr != pUserItem && nullptr != pListItem)
         {
             pUserItem->setUserName(qsUser);
@@ -166,7 +169,7 @@ namespace tkc
         }
     }
 
-    QListWidget* CUserLoginComboBox::listWidget() const
+    tkb::CListWidget* CUserLoginComboBox::listWidget() const
     {
         return m_pListWidget;
     }
@@ -182,7 +185,7 @@ namespace tkc
         r_int32 nListCount = m_pListWidget->count();
         for (r_int32 nIndex = 0; nIndex < nListCount; ++nIndex)
         {
-            QListWidgetItem* ptrItem = m_pListWidget->item(nIndex);
+            tkb::CListWidgetItem* ptrItem = static_cast<tkb::CListWidgetItem*>(m_pListWidget->item(nIndex));
             if (nullptr == ptrItem)
             {
                 continue;

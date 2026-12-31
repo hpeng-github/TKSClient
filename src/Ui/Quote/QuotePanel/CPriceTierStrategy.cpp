@@ -6,14 +6,10 @@
 
 #include "IPriceTierStrategy.h"
 #include <DataCenter/CQuotePriceCenter.h>
-#include <quoter/QuoteFunc.h>
-#include <quoter/QuoteMeta.h>
-#include <utils/Func/CTypes.h>
-#include <utils/Func/CMathex.h>
 #include <UiResource/CThemeManager.h>
-#include <utils_ui/commonFunc.h>
-#include <QPainter>
 #include <cstring>
+#include <quoter/QuoteFunc.h>
+#include <utils_ui/commonFunc.h>
 
 namespace tkc
 {
@@ -325,12 +321,12 @@ namespace tkc
         QFont valueFont = TK_FNT(tkb::FNT_Normal);
         valueFont.setBold(true);
 
-        auto fmtD = [](double v, r_int32 prec, const QString& placeholder) -> QString {
+        std::function<QString(double, r_int32, const QString&)> fmtD = [](double v, r_int32 prec, const QString& placeholder) -> QString {
             return tkb::formatDouble(v, static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tkb::precisionToFlag(prec)), placeholder);
         };
 
         // 绘制双列统计行的 lambda
-        auto drawRow2 = [&](r_int32 y, const QString& lbl1, const QString& val1, const QColor& clr1,
+        std::function<void(r_int32, const QString&, const QString&, const QColor&, const QString&, const QString&, const QColor&)> drawRow2 = [&](r_int32 y, const QString& lbl1, const QString& val1, const QColor& clr1,
                             const QString& lbl2, const QString& val2, const QColor& clr2) {
             painter->setFont(labelFont);
             painter->setPen(TK_CLR(tkb::CLR_Quote_TabInactive));
@@ -409,12 +405,12 @@ namespace tkc
         QFont valueFont = TK_FNT(tkb::FNT_Normal);
         valueFont.setBold(true);
 
-        auto fmtD = [](double v, r_int32 prec, const QString& placeholder) -> QString {
+        std::function<QString(double, r_int32, const QString&)> fmtD = [](double v, r_int32 prec, const QString& placeholder) -> QString {
             return tkb::formatDouble(v, static_cast<tku::EFormatFlag>(tku::FNF_SHOW_INVALID | tku::FNF_AUTO_TRIM | tkb::precisionToFlag(prec)), placeholder);
         };
 
         // 绘制双列统计行的 lambda
-        auto drawRow2 = [&](r_int32 y, const QString& lbl1, const QString& val1, const QColor& clr1,
+        std::function<void(r_int32, const QString&, const QString&, const QColor&, const QString&, const QString&, const QColor&)> drawRow2 = [&](r_int32 y, const QString& lbl1, const QString& val1, const QColor& clr1,
                             const QString& lbl2, const QString& val2, const QColor& clr2) {
             painter->setFont(labelFont);
             painter->setPen(TK_CLR(tkb::CLR_Quote_TabInactive));
@@ -433,7 +429,7 @@ namespace tkc
         };
 
         // 绘制单列统计行的 lambda (full row)
-        auto drawRow1 = [&](r_int32 y, const QString& lbl, const QString& val, const QColor& clr) {
+        std::function<void(r_int32, const QString&, const QString&, const QColor&)> drawRow1 = [&](r_int32 y, const QString& lbl, const QString& val, const QColor& clr) {
             painter->setFont(labelFont);
             painter->setPen(TK_CLR(tkb::CLR_Quote_TabInactive));
             painter->drawText(QRect(xLeftLabel, y, 50, rowHeight), Qt::AlignLeft | Qt::AlignVCenter, lbl);

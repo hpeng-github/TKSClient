@@ -20,7 +20,11 @@
     <ClCompile Include="CHomeWatchlistPage.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="CHomeNewsPage.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="CHomeQuickPage.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="CHomeView.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="CStockFilterPopup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="CMarketIndexBar.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="CMarketSegmentTable.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="CMarketDistTable.cpp"><Filter>Source Files</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CHomePanelManager.h"><Filter>Header Files</Filter></ClInclude>
@@ -30,6 +34,20 @@
     <ClInclude Include="CHomeWatchlistPage.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="CHomeNewsPage.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="CHomeQuickPage.h"><Filter>Header Files</Filter></ClInclude>
+    <QtMoc Include="CHomeView.h"><Filter>Header Files</Filter></QtMoc>
     <ClInclude Include="CStockFilterPopup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="CMarketIndexBar.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="CMarketSegmentTable.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="CMarketDistTable.h"><Filter>Header Files</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <QtRcc Include="HomePanel.qrc"><Filter>Resource Files</Filter></QtRcc>
+  </ItemGroup>
+  <ItemGroup>
+    <QtQml Include="qml\HomeView.qml"><Filter>Resource Files</Filter></QtQml>
+    <QtQml Include="qml\HomeMarketOverviewPage.qml"><Filter>Resource Files</Filter></QtQml>
+    <QtQml Include="qml\HomeWatchlistPage.qml"><Filter>Resource Files</Filter></QtQml>
+    <QtQml Include="qml\HomeNewsPage.qml"><Filter>Resource Files</Filter></QtQml>
+    <QtQml Include="qml\HomeQuickLinksPage.qml"><Filter>Resource Files</Filter></QtQml>
   </ItemGroup>
 </Project>

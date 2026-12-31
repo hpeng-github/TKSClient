@@ -1,30 +1,27 @@
-﻿#include "CHomeOverviewPage.h"
+#include "CHomeOverviewPage.h"
+#include "CMarketDistTable.h"
 #include "CMarketIndexBar.h"
 #include "CMarketSegmentTable.h"
-#include "CMarketDistTable.h"
-#include <DataCenter/CMarketStatsCollector.h>
-#include <DataCenter/CFutureStatsCollector.h>
-#include <DataCenter/CQuotePriceCenter.h>
-#include <DataCenter/CInstrumentCenter.h>
 #include <Client/ClientManager/CClientManager.h>
-#include <quoter/SecurityCategory.h>
+#include <DataCenter/CFutureStatsCollector.h>
+#include <DataCenter/CInstrumentCenter.h>
+#include <DataCenter/CMarketStatsCollector.h>
+#include <DataCenter/CQuotePriceCenter.h>
 #include <Quote/tks_QuoteStructs.h>
-#include <UiResource/CThemeManager.h>
+#include <UiResource/CQtAwesomeHelper.h>
+#include <QWidget/BaseWidget/CToolButton.h>
+#include <QWidget/BaseWidget/CWidget.h>
 #include <UiResource/CThemeDef.h>
-#include <QtAwesome/QtAwesome.h>
-
-#include <QTimer>
-#include <QToolButton>
-#include <QHBoxLayout>
-#include <QPainter>
+#include <UiResource/CThemeManager.h>
+#include <quoter/SecurityCategory.h>
 
 namespace tkc
 {
     // 下划线 tab 按钮 — 选中蓝字+2px蓝线下划线, 未选中灰字
-    class CMarketTypeTabButton : public QToolButton
+    class CMarketTypeTabButton : public tkb::CToolButton
     {
     public:
-        CMarketTypeTabButton(const QString& qsText, QWidget* parent) : QToolButton(parent)
+        CMarketTypeTabButton(const QString& qsText, QWidget* parent) : CToolButton(0, parent)
         {
             setText(qsText);
             setAutoRaise(true);
@@ -99,7 +96,7 @@ namespace tkc
         , m_pBtnOption(nullptr)
     {
         // ── 顶部: 市场类型切换 (下划线 tab 样式) ──
-        QWidget* pTypeBar = new QWidget(this);
+        tkb::CWidget* pTypeBar = new tkb::CWidget(QString(), this);
         QHBoxLayout* pTypeLayout = new QHBoxLayout(pTypeBar);
         pTypeLayout->setContentsMargins(0, 0, 0, 0);
         pTypeLayout->setSpacing(2);
@@ -108,7 +105,7 @@ namespace tkc
         m_pBtnFuture = new CMarketTypeTabButton(QStringLiteral("期货"), pTypeBar);
         m_pBtnOption = new CMarketTypeTabButton(QStringLiteral("期权"), pTypeBar);
 
-        for (QToolButton* pBtn : { m_pBtnStock, m_pBtnFuture, m_pBtnOption })
+        for (tkb::CToolButton* pBtn : { m_pBtnStock, m_pBtnFuture, m_pBtnOption })
         {
             pBtn->setAutoExclusive(true);
             pTypeLayout->addWidget(pBtn);
@@ -118,13 +115,13 @@ namespace tkc
         addWidget(pTypeBar, 36);
 
         // 切换信号
-        QObject::connect(m_pBtnStock, &QToolButton::clicked, this, [this]() {
+        QObject::connect(m_pBtnStock, &tkb::CToolButton::clicked, this, [this]() {
             tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_EQUITY);
         });
-        QObject::connect(m_pBtnFuture, &QToolButton::clicked, this, [this]() {
+        QObject::connect(m_pBtnFuture, &tkb::CToolButton::clicked, this, [this]() {
             tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_FUTURE);
         });
-        QObject::connect(m_pBtnOption, &QToolButton::clicked, this, [this]() {
+        QObject::connect(m_pBtnOption, &tkb::CToolButton::clicked, this, [this]() {
             tksc::CClientManager::instance()->setSecurityDomain(tkq::TKSD_OPTION);
         });
 
@@ -196,7 +193,7 @@ namespace tkc
         struct MainContractInfo { QString exchange; QString code; QString name; };
         std::unordered_map<std::string, MainContractInfo> found;
 
-        for (const auto& pair : *pFutures)
+        for (const std::pair<const r_uint64, tks::CFutureInstrumentDetailPtr>& pair : *pFutures)
         {
             const tks::CFutureInstrumentDetailPtr& pDetail = pair.second;
             if (!pDetail || pDetail->m_nMainContract != 1)
@@ -236,7 +233,7 @@ namespace tkc
         for (r_int32 i = 0; i < s_nFutureIdxDefCount; ++i)
         {
             std::string key = std::string(s_futureIdxDefs[i].exchange) + "_" + s_futureIdxDefs[i].prefix;
-            auto it = found.find(key);
+            std::unordered_map<std::string, MainContractInfo>::iterator it = found.find(key);
             if (it != found.end())
             {
                 // 使用真实合约代码

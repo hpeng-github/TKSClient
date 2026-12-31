@@ -17,6 +17,8 @@
 #include <iostream>
 
 #include <utils_ui/commonFunc.h>
+#include <QtWidgets/qtoolbutton.h>
+#include <QtWidgets/qmenu.h>
 
 namespace tkb
 {

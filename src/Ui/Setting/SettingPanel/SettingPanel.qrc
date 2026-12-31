@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/setting">
+        <file>qml/SettingView.qml</file>
+        <file>qml/SettingComboBox.qml</file>
+        <file>qml/SettingSpinBox.qml</file>
+    </qresource>
+</RCC>

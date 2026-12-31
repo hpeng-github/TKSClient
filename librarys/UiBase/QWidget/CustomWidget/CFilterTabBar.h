@@ -110,6 +110,9 @@ namespace tkb
         /** 开始新的一行 (后续 add* 调用的控件放在新行, 适用于双排布局) */
         void newRow();
 
+        /** 切换后续 add* 调用的目标行 (支持懒创建标签追加到已存在的行, 如第一行品种标签) */
+        void setCurrentRow(r_int32 nRow);
+
         /** 设置某行的可见性 (整行 show/hide, QVBoxLayout 自动重算) */
         void setRowVisible(r_int32 nRow, bool bVisible);
 

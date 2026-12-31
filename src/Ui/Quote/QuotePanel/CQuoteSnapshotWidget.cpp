@@ -5,7 +5,7 @@
 #include "CHpfFutureListTableModel.h"
 #include <quoter/QuoteFunc.h>
 #include <QWidget/BaseWidget/CWidgetList.h>
-#include <QtWidgets/QStackedWidget>
+#include <QWidget/BaseWidget/CStackedWidget.h>
 
 namespace tkc
 {
@@ -110,7 +110,7 @@ namespace tkc
         pMainList->setMargin(0, 0, 0, 0);
 
         // QStackedWidget 切换股票/期货表格
-        m_pStack = new QStackedWidget(pMainList);
+        m_pStack = new tkb::CStackedWidget(pMainList);
 
         m_pStockTable = new CHpfStockListTable(1, m_pStack);
         // 期货表延迟构造, 首次切到期货行时才创建

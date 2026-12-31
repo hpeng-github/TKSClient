@@ -18,9 +18,21 @@
     <ClInclude Include="targetver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <QtMoc Include="CQmlThemeContext.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
+    <QtMoc Include="CQmlWidget.h">
+      <Filter>Header Files</Filter>
+    </QtMoc>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CQmlThemeContext.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CQmlWidget.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
